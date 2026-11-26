@@ -12,20 +12,14 @@
  */
 
 import * as React from "react";
-import { Blocks, GraduationCap, Info, LogOut } from "lucide-react";
+import { Blocks, GraduationCap } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { AuthBackdrop } from "@/components/auth/auth-backdrop";
 import { siteConfig } from "@/lib/site";
 import { LEARNING_STEPS } from "@/lib/learning-steps";
 import { cn } from "@/lib/utils";
-import {
-  clearAuthToken,
-  clearStudentId,
-  currentAuthToken,
-  rememberAuthToken,
-  rememberStudentId,
-} from "@/lib/client-identity";
+import { rememberAuthToken, rememberStudentId } from "@/lib/client-identity";
 import { useSessionStore } from "@/stores/session";
 import { useFloatingChatStore } from "@/stores/floating-chat";
 
@@ -80,30 +74,6 @@ export default function AuthPage() {
   const [regError, setRegError] = React.useState<string | null>(null);
 
   const [submitting, setSubmitting] = React.useState(false);
-
-  // 当前身份展示。渲染期不读 localStorage（hydration）。
-  const [currentId, setCurrentId] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    let alive = true;
-    void Promise.resolve().then(() => {
-      if (!alive) return;
-      // 优先显示 token 里解析出的 studentId；没有则退回种子身份。
-      const token = currentAuthToken();
-      if (token) {
-        try {
-          const payload = JSON.parse(atob(token.split(".")[1])) as {
-            sub: string;
-          };
-          setCurrentId(payload.sub);
-        } catch {
-          setCurrentId(null);
-        }
-      }
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   function adoptIdentity(id: string, token: string, username: string) {
     rememberStudentId(id, browserStorage());
@@ -200,16 +170,6 @@ export default function AuthPage() {
     } finally {
       setSubmitting(false);
     }
-  }
-
-  function handleLogout() {
-    clearStudentId(browserStorage());
-    clearAuthToken(browserStorage());
-    browserStorage()?.removeItem?.("ai-teaching:currentUsername");
-    // 清空对话缓存，退出后不再显示前一个身份的对话
-    useSessionStore.getState().reset();
-    useFloatingChatStore.getState().reset();
-    window.location.href = "/";
   }
 
   function handleDemoFill(username: string, password: string) {
@@ -469,28 +429,6 @@ export default function AuthPage() {
                 </Button>
               </form>
             )}
-
-            <div className="mt-10 border-t border-rule pt-5">
-              <p className="text-[0.8125rem] font-semibold tracking-wide text-foreground/75 uppercase">
-                当前身份
-              </p>
-              <code className="mt-2 block overflow-x-auto font-mono text-[0.8125rem] text-foreground/70">
-                {currentId ?? "读取中…"}
-              </code>
-              <p className="mt-2 flex items-start gap-1.5 text-[0.8125rem] leading-relaxed text-foreground/70">
-                <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
-                这里显示的是当前学生身份的
-                id。退出登录会把它清空，回到内置的种子学生。
-              </p>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="mt-3 inline-flex items-center gap-1.5 text-[0.8125rem] text-foreground/70 transition-colors hover:text-foreground"
-              >
-                <LogOut className="size-3.5" aria-hidden />
-                退出登录（回到种子身份）
-              </button>
-            </div>
           </div>
         </div>
       </div>
