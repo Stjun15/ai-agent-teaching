@@ -54,7 +54,7 @@ function AdjustmentCard({ adjustment }: { adjustment: PathAdjustment }) {
       <div className="min-w-0 flex-1">
         <p className="font-medium text-foreground">{adjustment.reason}</p>
         <p className="mt-0.5 text-muted-foreground">{adjustment.action}</p>
-        <p className="mt-1 text-[10px] text-muted-foreground/60">
+        <p className="mt-1 text-xs text-muted-foreground/60">
           {formatDate(adjustment.date)}
         </p>
       </div>

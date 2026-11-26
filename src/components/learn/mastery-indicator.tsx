@@ -77,7 +77,7 @@ export function MasteryIndicator({
             indicatorClassName={mastery >= 60 ? "bg-ok" : "bg-warn"}
           />
           {caption ? (
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               {caption}
             </p>
           ) : null}

@@ -183,7 +183,7 @@ export function ObservePanel({
           >
             进入动手模仿→
           </Button>
-          <p className="w-full text-[11px] leading-relaxed text-muted-foreground">
+          <p className="w-full text-xs leading-relaxed text-muted-foreground">
             还没理解？不着急——多读几遍，或在下面的对话框里问导师。
             进入动手模仿之后，也随时可以跳回这一步重看。
           </p>

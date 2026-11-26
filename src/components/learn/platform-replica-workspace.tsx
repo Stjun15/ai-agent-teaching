@@ -238,7 +238,7 @@ export function PlatformReplicaWorkspace({
                       {isDone ? (
                         <CheckCircle2 className="size-5 shrink-0 text-ok" />
                       ) : isActive ? (
-                        <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                        <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                           {i + 1}
                         </div>
                       ) : (
@@ -268,7 +268,7 @@ export function PlatformReplicaWorkspace({
                       }
                     >
                       <div>{p.title}</div>
-                      <div className="mt-0.5 text-[11px] leading-relaxed opacity-70">
+                      <div className="mt-0.5 text-xs leading-relaxed opacity-70">
                         {isDone
                           ? "已完成"
                           : p.goal.length > 28
@@ -373,7 +373,7 @@ export function PlatformReplicaWorkspace({
             <CardContent className="flex min-h-0 gap-0 p-0">
               {showToc && tocItems.length > 0 ? (
                 <nav className="hidden w-52 shrink-0 overflow-y-auto border-r bg-muted/20 py-3 lg:block">
-                  <div className="mb-2 px-3 text-[11px] font-semibold text-muted-foreground">
+                  <div className="mb-2 px-3 text-xs font-semibold text-muted-foreground">
                     目录
                   </div>
                   <ul className="space-y-0.5">
@@ -559,7 +559,7 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className="hidden px-3 py-2 font-mono text-[11px] text-muted-foreground sm:table-cell">
+                    <td className="hidden px-3 py-2 font-mono text-xs text-muted-foreground sm:table-cell">
                       {task.file ?? "—"}
                     </td>
                   </tr>

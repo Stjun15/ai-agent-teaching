@@ -129,7 +129,7 @@ export function TextAnswerArea({
             "提交回答"
           )}
         </Button>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           回答不评分？前面的学习内容有标准答案可对照。—— 也可以点最右边的
           &ldquo;问老师&rdquo;
         </span>

@@ -330,7 +330,7 @@ export function KnowledgeCard({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-md border bg-muted/20 px-3 py-2">
-              <p className="mb-1 text-[11px] font-medium text-muted-foreground">
+              <p className="mb-1 text-xs font-medium text-muted-foreground">
                 你的回答
               </p>
               {studentParts.length > 0 ? (
@@ -346,7 +346,7 @@ export function KnowledgeCard({
               )}
             </div>
             <div className="rounded-md border bg-ok-soft px-3 py-2 dark:bg-ok-soft">
-              <p className="mb-1 text-[11px] font-medium text-ok dark:text-ok">
+              <p className="mb-1 text-xs font-medium text-ok dark:text-ok">
                 参考答案
               </p>
               <ul className="list-inside list-disc space-y-1 text-[12px] leading-relaxed">
@@ -438,7 +438,7 @@ function CompareBlock({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-md border bg-muted/20 px-3 py-2">
-          <p className="mb-1 text-[11px] font-medium text-muted-foreground">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">
             你的回答
           </p>
           <p className="text-[12px] leading-relaxed whitespace-pre-wrap">
@@ -448,7 +448,7 @@ function CompareBlock({
           </p>
         </div>
         <div className="rounded-md border bg-ok-soft px-3 py-2 dark:bg-ok-soft">
-          <p className="mb-1 text-[11px] font-medium text-ok dark:text-ok">
+          <p className="mb-1 text-xs font-medium text-ok dark:text-ok">
             参考答案
           </p>
           <p className="text-[12px] leading-relaxed">{reference}</p>
@@ -476,7 +476,7 @@ function ExplanationToggle({
   return (
     <button
       type="button"
-      className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+      className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
       onClick={onToggle}
     >
       {expanded ? (

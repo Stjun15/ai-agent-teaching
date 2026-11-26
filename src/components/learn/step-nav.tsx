@@ -90,7 +90,7 @@ export function StepNav({
               >
                 <span
                   className={cn(
-                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border text-[10px] transition-colors duration-300",
+                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border text-xs transition-colors duration-300",
                     isDone
                       ? "border-transparent bg-ok text-white"
                       : isCurrent
