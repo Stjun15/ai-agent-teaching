@@ -38,7 +38,10 @@ function CardTitle({ className, ...props }: React.ComponentProps<"h3">) {
     <h3
       data-slot="card-title"
       className={cn(
-        "font-serif text-[1.0625rem] leading-snug font-semibold",
+        // 卡片标题用无衬线：它是界面操作区的标题（「观察示范」「变式练习」），
+        // 与正文一起被快速扫读；h3 默认衬线在中文小字号下会落到宋体、笔画发虚。
+        // 衬线只留给页面级标题。
+        "font-sans text-[1.0625rem] leading-snug font-semibold",
         className,
       )}
       {...props}
