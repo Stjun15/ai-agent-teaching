@@ -147,24 +147,19 @@ export function SettingsView() {
         </p>
       </SettingsSection>
 
-      {/* ---------- 学生身份（只读） ---------- */}
+      {/* ---------- 账号（只读） ---------- */}
       <SettingsSection
-        title="学生身份"
-        description="所有需要认证的接口都用它认人。"
+        title="账号 ID"
+        description="报告、掌握度与作业都记在这个账号下。"
         badge={<Badge variant="muted">只读</Badge>}
       >
         <code className="block overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs">
           {studentId ?? "读取中…"}
         </code>
         <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-          库里目前没有「创建学生」的端点，所以浏览器使用种子学生身份；
-          浏览器本地存了合法 id 时会优先用它。
-          <strong className="font-medium">这是一个有明确边界的临时安排</strong>
-          ，不是假装已经有登录 —— 真正的入口 <code>/onboarding</code>
-          要等创建端点之后才谈得上。
+          退出或切换账号，请使用右上角的用户菜单。
         </p>
       </SettingsSection>
-
     </div>
   );
 }
