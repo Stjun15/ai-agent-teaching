@@ -131,7 +131,7 @@ function Hero() {
                 aria-hidden
                 viewBox="0 0 240 14"
                 fill="none"
-                className="absolute -bottom-2 left-0 h-3 w-full"
+                className="absolute -bottom-3 left-0 h-3 w-full"
                 preserveAspectRatio="none"
               >
                 <path
@@ -198,7 +198,7 @@ function Abilities() {
           <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight sm:text-[2.2rem]">
             六个可迁移的子能力
           </h2>
-          <p className="max-w-[26em] text-[15px] leading-[1.75] text-muted-foreground sm:text-right">
+          <p className="max-w-[26em] text-[15px] leading-[1.75] text-balance text-muted-foreground sm:text-right">
             所有功能都服务于这六个子能力 —— 不训练它们的功能，不做。
           </p>
         </div>
@@ -549,7 +549,7 @@ function Closing() {
         <div className="relative">
           <SectionMark index="IV" label="掌握式学习" />
           <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-12">
-            <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight sm:text-[2.2rem]">
+            <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight text-balance sm:text-[2.2rem]">
               每一讲都走完这七步，掌握度够格才继续往下走。
             </h2>
             <p className="max-w-[26em] text-[15px] leading-[1.75] text-muted-foreground sm:text-right">
@@ -589,10 +589,12 @@ function Closing() {
 function HomeStyles() {
   return (
     <style>{`
-/* 版心的「纸」：中间实心，四边都淡出。
-   直接铺一块实底色会在容器边界剪出一条直边，纹理看着像被切断。
-   横向靠背景色自身的 alpha 渐隐，纵向靠 mask —— 上下没有内边距可借，
-   用固定宽度的雾带，纸就从相邻 section 的纹理里长出来，而不是贴上去。
+/* 版心的「纸」：中间最实，四边淡出。
+   纸不能做成完全不透明：星云是细长的环线，被实底一刀切断后会在版心边缘
+   留下一条笔直的竖缝（课程大纲与收尾区块最明显）。这里让纸保留一成透光，
+   环线从纸面下透出来变成极淡的底纹，版面边界就不再是一条切线。
+   横向渐隐仍保留，纵向靠 mask —— 上下没有内边距可借，用固定宽度的雾带，
+   纸就从相邻 section 的纹理里长出来，而不是贴上去。
    画在 ::before 而不是元素本身：mask 会作用到整棵子树，
    直接加在 .paper-panel 上会把文字一起擦掉。 */
 .paper-panel {
@@ -607,12 +609,14 @@ function HomeStyles() {
   pointer-events: none;
   /* 渐隐带必须窄于内边距，否则首尾的字会压在半透明区上 ——
      版心 px-8 = 32px，容器 1160 宽时 1% ≈ 11.6px，
-     取 1.6%（≈19px）留一点余量，文字的左右边界就全在实底里。 */
+     取 1.6%（≈19px）留一点余量，文字的左右边界就全在纸面里。
+     纸本身 84% 不透明：正文对比度实测仍在 AA 以上，
+     而星云环线透出约一成半，边界从「切断」变成「淡出」。 */
   background-image: linear-gradient(
     to right,
     transparent 0%,
-    var(--background) 1.6%,
-    var(--background) 98.4%,
+    color-mix(in oklch, var(--background) 84%, transparent) 1.6%,
+    color-mix(in oklch, var(--background) 84%, transparent) 98.4%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
