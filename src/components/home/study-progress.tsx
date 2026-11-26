@@ -92,28 +92,29 @@ export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
         </span>
       </div>
 
-      {/* 纯色块：整块实底，把「下一步」从满屏纹理里拎出来 */}
-      <div className="mt-4 rounded-xl bg-primary px-6 py-5 text-primary-foreground">
-        <p className="flex items-center gap-2 text-[13px] font-medium text-primary-foreground/75">
-          <BookOpen className="size-4 shrink-0" />
+      {/* 纸面卡：首屏已经有一块深色终端，这里再用整块实底会出现两个
+          同权重的色块。只把「继续」按钮做实，其余交给纸面与细边框。 */}
+      <div className="mt-4 rounded-xl border border-border bg-card px-6 py-5">
+        <p className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+          <BookOpen className="size-4 shrink-0 text-primary" />
           {started ? `接下来 · 第 ${current.orderLabel} 讲` : "从这一讲开始"}
         </p>
         <p className="mt-2 text-[1.45rem] leading-tight font-semibold tracking-tight text-balance sm:text-[1.75rem]">
           {current.name}
         </p>
         {started && mastery[current.id] ? (
-          <p className="mt-2 flex items-center gap-1.5 text-[13px] text-primary-foreground/80">
-            <CheckCircle2 className="size-3.5 shrink-0" />
+          <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+            <CheckCircle2 className="size-3.5 shrink-0 text-ok" />
             上一轮这里 {masteryToPercent(mastery[current.id].score)}/100
           </p>
         ) : (
-          <p className="mt-2 text-[13px] text-primary-foreground/80">
+          <p className="mt-2 text-[13px] text-muted-foreground">
             过掌握度才解锁下一讲
           </p>
         )}
         <Link
           href={current.href}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary-foreground px-4 py-2 text-sm font-semibold text-primary transition-opacity hover:opacity-90"
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           {started ? "继续这一讲" : "开始第一讲"}
           <ArrowRight className="size-4" />
