@@ -8,7 +8,6 @@ import {
   StudyProgress,
   StudyProgressSkeleton,
 } from "@/components/home/study-progress";
-import { StripeSprite } from "@/components/home/stripe-field";
 import { loadModules } from "@/lib/modules";
 
 const ABILITIES = [
@@ -85,7 +84,6 @@ const TEACHING_FLOW = [
 export default function HomePage() {
   return (
     <main className="relative w-full overflow-x-clip">
-      <StripeSprite />
       <PageTexture />
       <Hero />
       <Abilities />
@@ -119,15 +117,9 @@ function PageTexture() {
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      {/* 首屏的星云只从「右侧」介入，不覆盖左侧正文列。
-          窄屏没有留白可用，整片隐藏 —— 首屏宁可不装饰，也不能压字。
-          原来这里是两片《星月夜》笔触 + 一道柏树，与登录页的星云不是一路；
-          统一后只留一处星云，位置不变、浓度不变。 */}
-      <Nebula
-        className="-top-[30rem] -right-[26rem] hidden h-[76rem] w-[76rem] lg:block"
-        opacity={0.66}
-      />
-
+      {/* 首屏不单独再铺一片星云：整页星云由 `HomeNebulaField` 统一铺排，
+          第一处就落在首屏右侧。这里若再加一片，两片会叠在同一位置，
+          浓度和渲染开销都翻倍。 */}
       <div className="relative mx-auto grid w-full max-w-[1160px] gap-12 px-5 pt-20 pb-20 sm:px-8 sm:pt-28 sm:pb-28 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
         <div>
           <h1 className="max-w-[16em] text-[2.4rem] leading-[1.06] font-semibold tracking-[-0.025em] text-balance sm:text-[3.7rem]">
@@ -482,7 +474,7 @@ async function HomeCurriculum() {
           <SectionMark index="III" label="课程大纲" />
           <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-12">
             <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight sm:text-[2.2rem]">
-              十三讲，按依赖顺序排好
+              {modules.length} 讲加一篇序言，按依赖顺序排好
             </h2>
             <p className="max-w-[26em] text-[15px] leading-[1.75] text-muted-foreground sm:text-right">
               每个模块的前置知识都已经排在它前面，从第一行 Prompt 一路走到完整
@@ -495,7 +487,7 @@ async function HomeCurriculum() {
               <li key={row.id} className="sky-reveal border-b border-border">
                 <Link
                   href={row.href}
-                  className="group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 py-3.5 text-sm transition-colors hover:bg-[oklch(0.98_0.01_250/0.7)]"
+                  className="group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 py-3.5 text-sm transition-colors hover:bg-accent/60"
                 >
                   <span className="font-mono text-[13px] text-primary tabular-nums transition-colors group-hover:text-primary">
                     {row.orderLabel}
@@ -568,7 +560,7 @@ function Closing() {
           {/* 收尾不再开新容器：只是七步流水线的封口，一条线加一个动作 */}
           <div className="mt-12 flex flex-col gap-6 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-[34em] text-[15px] leading-[1.75] text-muted-foreground">
-              十三讲、七步，每一步都有真实点评。学完一讲是一讲，
+              七步走完，每一步都有真实点评。学完一讲是一讲，
               报告里能看到每一讲的掌握度从哪来。
             </p>
             <Link
@@ -639,25 +631,12 @@ function HomeStyles() {
   );
 }
 
-@keyframes sky-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  33% { transform: translate3d(-18px, 13px, 0) rotate(1.1deg); }
-  66% { transform: translate3d(14px, -9px, 0) rotate(-0.8deg); }
-}
 @keyframes sky-spin { to { transform: rotate(360deg); } }
 /* 星云自转：与登录页同速（240s），保证两页的「呼吸节奏」一致。
    转的是几何本身，不是位移 —— 位移会让它撞进版心。 */
 /* 星云自转定义在 components/home/home-nebula.tsx，跟随组件走 */
 
 @media (prefers-reduced-motion: no-preference) {
-  .sky-drift-a, .sky-drift-b, .sky-drift-c {
-    animation-name: sky-drift;
-    animation-duration: 92s;
-    animation-timing-function: ease-in-out;
-    animation-iteration-count: infinite;
-  }
-  .sky-drift-b { animation-duration: 134s; animation-direction: reverse; }
-  .sky-drift-c { animation-duration: 116s; }
   .sky-spin {
     animation-name: sky-spin;
     animation-duration: 240s;
