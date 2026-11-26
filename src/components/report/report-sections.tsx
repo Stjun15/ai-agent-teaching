@@ -98,7 +98,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       <section aria-label="子能力">
         <div className="flex items-baseline gap-2">
           <h2 className="text-sm font-semibold">六项子能力</h2>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             由对应教学模块的真实掌握度聚合，{measuredAbilities} / 6 项有证据 ·
             曲线按截至当日的最新掌握度重算
           </span>
@@ -115,7 +115,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                 <div className="flex items-center gap-3">
                   <span className="w-32 shrink-0 text-xs">{ability.label}</span>
                   {ability.score === null ? (
-                    <span className="flex-1 text-[11px] leading-relaxed text-muted-foreground">
+                    <span className="flex-1 text-xs leading-relaxed text-muted-foreground">
                       未测评 —— 学完 {ability.modules.join(" / ")}{" "}
                       中任意一讲并留下掌握度记录后出现
                     </span>
@@ -128,7 +128,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                       <span className="w-10 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                         {ability.score}
                       </span>
-                      <span className="w-14 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+                      <span className="w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                         {ability.samples} 条
                       </span>
                     </>
@@ -139,19 +139,19 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                     {points.length >= 2 ? (
                       <>
                         <SubAbilitySparkline points={points} />
-                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {first.date} {first.score} → {last.date} {last.score}
                           （{delta !== null && delta > 0 ? "+" : ""}
                           {delta}，{points.length} 个时间点）
                         </span>
                       </>
                     ) : points.length === 1 ? (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {points[0].date} 首次记录 {points[0].score} 分 ——
                         再有新记录才画得出曲线
                       </span>
                     ) : (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         暂无时间点
                       </span>
                     )}
@@ -167,7 +167,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       <section aria-label="评分维度">
         <div className="flex items-baseline gap-2">
           <h2 className="text-sm font-semibold">评分维度</h2>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             点评 Agent 实际打过的维度，满分 {PROMPT_SCORE_MAX}
           </span>
         </div>
@@ -196,7 +196,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                 <span className="w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                   {dimension.averageScore} / {PROMPT_SCORE_MAX}
                 </span>
-                <span className="w-14 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+                <span className="w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                   {dimension.samples} 次
                 </span>
               </li>
@@ -258,7 +258,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
         <section aria-label="路径调整记录">
           <div className="flex items-baseline gap-2">
             <h2 className="text-sm font-semibold">路径调整记录</h2>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               系统自动检测并按紧迫性排序的建议，来自答题评分时的实时分析
             </span>
           </div>
@@ -276,7 +276,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {adj.action}
                   </p>
-                  <p className="mt-1 text-[10px] text-muted-foreground/60">
+                  <p className="mt-1 text-xs text-muted-foreground/60">
                     {adj.date}
                   </p>
                 </div>
@@ -350,7 +350,7 @@ function StatCard({
           ) : null}
         </p>
         {hint ? (
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
             {hint}
           </p>
         ) : null}

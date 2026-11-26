@@ -166,7 +166,7 @@ export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
         ))}
       </ul>
 
-      <figcaption className="text-[11px] text-muted-foreground tabular-nums">
+      <figcaption className="text-xs text-muted-foreground tabular-nums">
         共 {points.length} 天有记录 · 最新 {last.date}：{last.score} /{" "}
         {MASTERY_MAX_SCORE}
       </figcaption>

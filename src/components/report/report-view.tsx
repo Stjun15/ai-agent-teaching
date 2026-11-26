@@ -85,7 +85,7 @@ export function ReportView() {
             重试
           </Button>
         ) : (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             这类错误重试不会有不同结果，请先检查学生身份是否有效。
           </p>
         )}
