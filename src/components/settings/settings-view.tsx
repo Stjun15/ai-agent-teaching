@@ -140,7 +140,7 @@ export function SettingsView() {
             </SettingRow>
           </dl>
         )}
-        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           改模型要改服务端的 <code>DASHSCOPE_TEXT_MODEL</code> 环境变量并重启 ——
           本页不提供下拉框，因为没有路由接受按请求指定模型，
           那样的下拉框点了不会有任何变化。
@@ -156,7 +156,7 @@ export function SettingsView() {
         <code className="block overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs">
           {studentId ?? "读取中…"}
         </code>
-        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           退出或切换账号，请使用右上角的用户菜单。
         </p>
       </SettingsSection>

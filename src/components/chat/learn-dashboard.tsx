@@ -111,7 +111,7 @@ export function LearnDashboard({
               {teachingModule.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full bg-muted px-2 py-0.5 text-[11px]"
+                  className="rounded-full bg-muted px-2 py-0.5 text-xs"
                 >
                   {tag}
                 </span>
