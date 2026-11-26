@@ -221,14 +221,6 @@
   }
 }
 
-/* 首屏线框几何的极慢自转：90 秒一圈，比「看得出来在转」更慢。
-   目的只是让不规则图形不是一张死图，不抢内容注意力。 */
-@keyframes glyph-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* 系统级动效降级：前庭敏感用户面前，所有装饰动画退化为静止 */
 @media (prefers-reduced-motion: reduce) {
   *,
