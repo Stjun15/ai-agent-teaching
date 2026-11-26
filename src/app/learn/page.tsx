@@ -59,7 +59,7 @@ export default async function LearnPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {/* 欢迎卡片：独立页面，不走七步教学流程 */}
             <div>
-              <Card className="group h-full gap-3 border-ring/30 bg-muted/20 transition-all duration-300 hover:-translate-y-1 hover:border-ring/60 hover:shadow-lg hover:shadow-primary/5">
+              <Card className="group h-full gap-3 border-ring/30 bg-muted/20 transition-all duration-300 max-md:border max-md:border-border/70 hover:-translate-y-1 hover:border-ring/60 hover:shadow-lg hover:shadow-primary/5">
                 <CardHeader>
                   <div className="flex items-start justify-between gap-3">
                     <CardTitle className="text-base">

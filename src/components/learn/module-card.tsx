@@ -57,7 +57,7 @@ export function ModuleCard({
 }) {
   return (
     <Card
-      className="group h-full gap-3 overflow-hidden border-t-2 border-t-rule transition-colors duration-300 hover:bg-muted/40"
+      className="group h-full gap-3 overflow-hidden border-t-2 border-t-rule transition-colors duration-300 max-md:border max-md:border-border/70 hover:bg-muted/40"
       style={{
         borderTopColor: accentFor(teachingModule.order),
       }}

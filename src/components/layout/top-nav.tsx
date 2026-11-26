@@ -101,7 +101,7 @@ export function TopNav() {
                 aria-current={active ? "page" : undefined}
                 title={item.label}
                 className={cn(
-                  "relative flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm transition-colors sm:px-2.5",
+                  "relative flex h-10 items-center justify-center gap-1.5 rounded-md px-2.5 text-sm transition-colors sm:h-auto sm:justify-start",
                   active
                     ? "font-medium text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground",
