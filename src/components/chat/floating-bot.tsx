@@ -26,23 +26,37 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   Bot,
   Check,
+  CircleCheck,
   Copy,
   CornerDownLeft,
   GripVertical,
   History,
   Loader2,
+  MessageCircle,
   MessageSquarePlus,
+  ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
 
 import { MarkdownView } from "@/components/chat/markdown-view";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { apiPost, ApiError } from "@/lib/client-api";
+import { currentStudentId } from "@/lib/client-identity";
 import { cn } from "@/lib/utils";
+import { randomUuid } from "@/lib/uuid";
+import {
+  normalizeIssue,
+  normalizeSuggestion,
+  type ValidateResponse,
+} from "@/lib/validation-response";
 import { handleSSE, isAbortError, SSEHttpError } from "@/lib/sse";
+import { useCodeStore } from "@/stores";
 import {
   useFloatingChatStore,
   type FloatingMessage,
@@ -70,6 +84,7 @@ const SUGGESTED_QUESTIONS = [
 const subscribeNoop = () => () => {};
 
 type PanelView = "chat" | "history";
+type PanelMode = "chat" | "agent";
 
 const BUBBLE_SIZE = 56;
 
@@ -79,6 +94,7 @@ export function FloatingChatBot() {
 
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<PanelView>("chat");
+  const [mode, setMode] = useState<PanelMode>("chat");
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -102,37 +118,59 @@ export function FloatingChatBot() {
     return { x: 0, y: 0 };
   });
 
-  const dragRef = useRef({ dragging: false, startX: 0, startY: 0, startPosX: 0, startPosY: 0, moved: false });
+  const dragRef = useRef({
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    startPosX: 0,
+    startPosY: 0,
+    moved: false,
+  });
 
-  const onPointerDown = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    dragRef.current = {
-      dragging: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      startPosX: pos.x,
-      startPosY: pos.y,
-      moved: false,
-    };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [pos]);
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      dragRef.current = {
+        dragging: true,
+        startX: e.clientX,
+        startY: e.clientY,
+        startPosX: pos.x,
+        startPosY: pos.y,
+        moved: false,
+      };
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    },
+    [pos],
+  );
 
-  const onPointerMove = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!dragRef.current.dragging) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-      dragRef.current.moved = true;
-    }
-    setPos({
-      x: Math.min(Math.max(0, dragRef.current.startPosX + dx), window.innerWidth - BUBBLE_SIZE),
-      y: Math.min(Math.max(0, dragRef.current.startPosY + dy), window.innerHeight - BUBBLE_SIZE),
-    });
-  }, []);
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (!dragRef.current.dragging) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        dragRef.current.moved = true;
+      }
+      setPos({
+        x: Math.min(
+          Math.max(0, dragRef.current.startPosX + dx),
+          window.innerWidth - BUBBLE_SIZE,
+        ),
+        y: Math.min(
+          Math.max(0, dragRef.current.startPosY + dy),
+          window.innerHeight - BUBBLE_SIZE,
+        ),
+      });
+    },
+    [],
+  );
 
-  const onPointerUp = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    dragRef.current.dragging = false;
-    (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-  }, []);
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      dragRef.current.dragging = false;
+      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+    },
+    [],
+  );
 
   const store = useFloatingChatStore;
   const activeSessionId = useFloatingChatStore((s) => s.activeSessionId);
@@ -157,66 +195,69 @@ export function FloatingChatBot() {
     return store.getState().sessions[id]?.messages ?? [];
   }, [store]);
 
-  const handleSend = useCallback(async (contentOverride?: string) => {
-    const trimmed = (contentOverride ?? text).trim();
-    if (trimmed === "" || status === "streaming") return;
+  const handleSend = useCallback(
+    async (contentOverride?: string) => {
+      const trimmed = (contentOverride ?? text).trim();
+      if (trimmed === "" || status === "streaming") return;
 
-    if (!contentOverride) setText("");
-    const controller = new AbortController();
-    abortRef.current = controller;
+      if (!contentOverride) setText("");
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-    store.getState().beginTurn(trimmed);
+      store.getState().beginTurn(trimmed);
 
-    try {
-      await handleSSE(
-        "/api/chat",
-        {
-          content: trimmed,
-          history: buildHistory(getActiveHistory()),
-        },
-        (event) => {
-          if (!mountedRef.current) return;
-          switch (event.type) {
-            case "token":
-              store
-                .getState()
-                .appendToken(event.data.content, event.data.messageId);
-              return;
-            case "done":
-              store.getState().completeTurn(event.data.messageId);
-              return;
-            case "error":
-              store.getState().failTurn(event.data.message);
-              return;
-          }
-        },
-        {
-          signal: controller.signal,
-          onInvalidFrame: () => {},
-        },
-      );
+      try {
+        await handleSSE(
+          "/api/chat",
+          {
+            content: trimmed,
+            history: buildHistory(getActiveHistory()),
+            // 悬浮球只在复刻页出现：把模块带进请求，答疑会读这一讲的教材。
+            moduleId: "platform-replica",
+            phaseContext: buildPhaseContext(),
+          },
+          (event) => {
+            if (!mountedRef.current) return;
+            switch (event.type) {
+              case "token":
+                store
+                  .getState()
+                  .appendToken(event.data.content, event.data.messageId);
+                return;
+              case "done":
+                store.getState().completeTurn(event.data.messageId);
+                return;
+              case "error":
+                store.getState().failTurn(event.data.message);
+                return;
+            }
+          },
+          {
+            signal: controller.signal,
+            onInvalidFrame: () => {},
+          },
+        );
 
-      if (
-        mountedRef.current &&
-        store.getState().status === "streaming"
-      ) {
-        store.getState().completeTurn("");
+        if (mountedRef.current && store.getState().status === "streaming") {
+          store.getState().completeTurn("");
+        }
+      } catch (error) {
+        if (!mountedRef.current) return;
+        if (isAbortError(error)) {
+          store.getState().abortTurn();
+          return;
+        }
+        const msg =
+          error instanceof SSEHttpError
+            ? error.message
+            : "网络异常，请稍后重试";
+        store.getState().failTurn(msg);
+      } finally {
+        abortRef.current = null;
       }
-    } catch (error) {
-      if (!mountedRef.current) return;
-      if (isAbortError(error)) {
-        store.getState().abortTurn();
-        return;
-      }
-      const msg =
-        error instanceof SSEHttpError
-          ? error.message
-          : "网络异常，请稍后重试";
-      store.getState().failTurn(msg);
-    } finally {
-      abortRef.current = null;
-    }
-  }, [text, status, store, getActiveHistory]);
+    },
+    [text, status, store, getActiveHistory],
+  );
 
   const handleAbort = useCallback(() => {
     abortRef.current?.abort();
@@ -268,13 +309,13 @@ export function FloatingChatBot() {
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || !open || view !== "chat") return;
+    if (!el || !open || view !== "chat" || mode !== "chat") return;
     el.scrollTop = el.scrollHeight;
-  }, [messages.length, open, view]);
+  }, [messages.length, open, view, mode]);
 
   useEffect(() => {
-    if (open && view === "chat") inputRef.current?.focus();
-  }, [open, view]);
+    if (open && view === "chat" && mode === "chat") inputRef.current?.focus();
+  }, [open, view, mode]);
 
   if (!isReplicaPage) return null;
 
@@ -288,25 +329,29 @@ export function FloatingChatBot() {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         className={cn(
-          "fixed z-50 flex size-14 select-none items-center justify-center",
+          "fixed z-50 flex size-14 items-center justify-center select-none",
           "rounded-full border border-input bg-background shadow-lg",
           "transition-shadow duration-200 hover:shadow-xl",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           "touch-none",
-          open && "scale-0 opacity-0 pointer-events-none",
+          open && "pointer-events-none scale-0 opacity-0",
         )}
-        style={hydrated ? { left: pos.x, top: pos.y } : { left: 0, top: 0, visibility: "hidden" }}
+        style={
+          hydrated
+            ? { left: pos.x, top: pos.y }
+            : { left: 0, top: 0, visibility: "hidden" }
+        }
       >
-        <GripVertical className="absolute -top-1 left-1/2 size-3 -translate-x-1/2 text-muted-foreground/30 pointer-events-none" />
-        <Bot className="size-6 text-primary pointer-events-none" />
+        <GripVertical className="pointer-events-none absolute -top-1 left-1/2 size-3 -translate-x-1/2 text-muted-foreground/30" />
+        <Bot className="pointer-events-none size-6 text-primary" />
       </button>
 
       {open && (
         <div
           className={cn(
-            "fixed bottom-6 right-6 z-50 flex flex-col overflow-hidden",
+            "fixed right-6 bottom-6 z-50 flex flex-col overflow-hidden",
             "rounded-xl border border-input bg-background shadow-2xl",
-            "animate-in slide-in-from-bottom-4 duration-300",
+            "animate-in duration-300 slide-in-from-bottom-4",
           )}
           style={{ width: PANEL_WIDTH, height: PANEL_HEIGHT }}
         >
@@ -320,7 +365,7 @@ export function FloatingChatBot() {
               onDelete={handleDeleteSession}
               onNew={handleNewSession}
             />
-          ) : (
+          ) : mode === "chat" ? (
             <ChatView
               messages={messages}
               status={status}
@@ -335,6 +380,14 @@ export function FloatingChatBot() {
               onClose={() => setOpen(false)}
               inputRef={inputRef}
               scrollRef={scrollRef}
+              mode={mode}
+              onModeChange={setMode}
+            />
+          ) : (
+            <AgentView
+              mode={mode}
+              onModeChange={setMode}
+              onClose={() => setOpen(false)}
             />
           )}
         </div>
@@ -360,9 +413,7 @@ function HistoryView({
   onDelete: (id: string, e: React.MouseEvent) => void;
   onNew: () => void;
 }) {
-  const list = sessionOrder
-    .map((id) => sessions[id])
-    .filter(Boolean);
+  const list = sessionOrder.map((id) => sessions[id]).filter(Boolean);
 
   return (
     <>
@@ -372,7 +423,7 @@ function HistoryView({
             type="button"
             aria-label="返回对话"
             onClick={onBack}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
           </button>
@@ -382,7 +433,7 @@ function HistoryView({
           type="button"
           aria-label="新建对话"
           onClick={onNew}
-          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <MessageSquarePlus className="size-4" />
         </button>
@@ -416,7 +467,7 @@ function HistoryView({
                     }
                   }}
                   className={cn(
-                    "w-full px-4 py-3 text-left transition-colors hover:bg-muted/50 cursor-pointer",
+                    "w-full cursor-pointer px-4 py-3 text-left transition-colors hover:bg-muted/50",
                     isActive && "bg-muted/30",
                   )}
                 >
@@ -439,7 +490,7 @@ function HistoryView({
                         type="button"
                         aria-label="删除对话"
                         onClick={(e) => onDelete(session.id, e)}
-                        className="rounded p-0.5 text-muted-foreground/40 hover:text-destructive transition-colors"
+                        className="rounded p-0.5 text-muted-foreground/40 transition-colors hover:text-destructive"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -472,6 +523,8 @@ function ChatView({
   onClose,
   inputRef,
   scrollRef,
+  mode,
+  onModeChange,
 }: {
   messages: FloatingMessage[];
   status: string;
@@ -486,6 +539,8 @@ function ChatView({
   onClose: () => void;
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
   scrollRef: React.RefObject<HTMLDivElement | null>;
+  mode: PanelMode;
+  onModeChange: (mode: PanelMode) => void;
 }) {
   const handleAutoResize = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -512,7 +567,7 @@ function ChatView({
   return (
     <>
       <div className="flex items-center justify-between border-b px-4 py-3">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex min-w-0 items-center gap-2">
           <Bot className="size-4 shrink-0 text-primary" />
           <span className="truncate text-sm font-semibold">
             {activeSession?.title ?? "AI 助教"}
@@ -524,7 +579,7 @@ function ChatView({
               type="button"
               aria-label="停止生成"
               onClick={onAbort}
-              className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Loader2 className="size-4 animate-spin" />
             </button>
@@ -533,7 +588,7 @@ function ChatView({
             type="button"
             aria-label="历史对话"
             onClick={onHistory}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <History className="size-4" />
           </button>
@@ -541,7 +596,7 @@ function ChatView({
             type="button"
             aria-label="新建对话"
             onClick={onNew}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <MessageSquarePlus className="size-4" />
           </button>
@@ -549,16 +604,18 @@ function ChatView({
             type="button"
             aria-label="关闭"
             onClick={onClose}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="size-4" />
           </button>
         </div>
       </div>
 
+      <ModeTabs mode={mode} onChange={onModeChange} />
+
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto px-4 py-3 space-y-4"
+        className="flex-1 space-y-4 overflow-y-auto px-4 py-3"
       >
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3">
@@ -599,9 +656,9 @@ function ChatView({
             disabled={status === "streaming"}
             spellCheck={false}
             className={cn(
-              "min-h-[40px] max-h-[120px] flex-1 resize-none rounded-md border-0 bg-muted/50",
+              "max-h-[120px] min-h-[40px] flex-1 resize-none rounded-md border-0 bg-muted/50",
               "px-3 py-2 text-sm placeholder:text-muted-foreground",
-              "focus:outline-none focus:ring-1 focus:ring-ring",
+              "focus:ring-1 focus:ring-ring focus:outline-none",
               "disabled:opacity-50",
             )}
           />
@@ -627,6 +684,416 @@ function ChatView({
   );
 }
 
+function ModeTabs({
+  mode,
+  onChange,
+}: {
+  mode: PanelMode;
+  onChange: (mode: PanelMode) => void;
+}) {
+  const tabs = [
+    { key: "chat" as const, label: "答疑", icon: MessageCircle },
+    { key: "agent" as const, label: "验收", icon: ShieldCheck },
+  ];
+
+  return (
+    <div className="flex gap-1 border-b bg-muted/30 p-1.5">
+      {tabs.map(({ key, label, icon: Icon }) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={mode === key}
+          onClick={() => onChange(key)}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
+            mode === key
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Icon className="size-3.5" aria-hidden />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const AGENT_MODULE_ID = "platform-replica";
+/** 验收意图：只处理「验收/批改/点评/过没过」这类句子。 */
+const ACCEPT_INTENT = /验收|批改|点评|评一下|过没过|通过吗|能不能过/;
+
+type AgentTurn =
+  | { id: string; role: "student"; content: string }
+  | { id: string; role: "assistant"; content: string }
+  | { id: string; role: "result"; response: ValidateResponse };
+
+/**
+ * 验收 Agent。
+ *
+ * 复刻页的提交内容在 `useCodeStore` 里（工具箱的交付与检验单编辑器），
+ * 所以这里不读页面、也不要求用户跑验收脚本：直接取 store 的内容提交给
+ * `/api/agent/validate`，结果就地渲染。
+ */
+function AgentView({
+  mode,
+  onModeChange,
+  onClose,
+}: {
+  mode: PanelMode;
+  onModeChange: (mode: PanelMode) => void;
+  onClose: () => void;
+}) {
+  const [turns, setTurns] = useState<AgentTurn[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sessionRef = useRef<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turns.length, busy]);
+
+  const validateSubmission = useCallback(async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const studentId = currentStudentId();
+      if (!studentId) throw new Error("还没有学生身份，刷新页面后再试。");
+
+      const store = useCodeStore.getState();
+      if (store.moduleId !== AGENT_MODULE_ID) {
+        setTurns((prev) => [
+          ...prev,
+          {
+            id: randomUuid(),
+            role: "assistant",
+            content:
+              "还没读到复刻项目的提交内容。先在右侧「工具箱 → 交付与检验单」里打开编辑器，把证据写好，再回来验收。",
+          },
+        ]);
+        return;
+      }
+
+      const content = store.code.trim();
+      if (content === "") {
+        setTurns((prev) => [
+          ...prev,
+          {
+            id: randomUuid(),
+            role: "assistant",
+            content:
+              "复刻项目的编辑器里还没有内容。先写下 8 条验收清单的逐条证据，再让我验收。",
+          },
+        ]);
+        return;
+      }
+
+      setTurns((prev) => [
+        ...prev,
+        {
+          id: randomUuid(),
+          role: "assistant",
+          content: "正在按复刻项目的验收清单检查你的提交…",
+        },
+      ]);
+
+      if (sessionRef.current === null) {
+        const created = await apiPost<{ sessionId: string }>("/api/session", {
+          studentId,
+          moduleId: AGENT_MODULE_ID,
+        });
+        sessionRef.current = created.sessionId;
+      }
+
+      const response = await apiPost<ValidateResponse>("/api/agent/validate", {
+        studentId,
+        sessionId: sessionRef.current,
+        moduleId: AGENT_MODULE_ID,
+        taskType: store.taskType,
+        content,
+      });
+
+      setTurns((prev) => [
+        ...prev,
+        { id: randomUuid(), role: "result", response },
+      ]);
+    } catch (err: unknown) {
+      setError(
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : "验收请求失败，请稍后重试。",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const handleSend = useCallback(() => {
+    const trimmed = text.trim();
+    if (trimmed === "" || busy) return;
+
+    setText("");
+    setTurns((prev) => [
+      ...prev,
+      { id: randomUuid(), role: "student", content: trimmed },
+    ]);
+
+    if (!ACCEPT_INTENT.test(trimmed)) {
+      setTurns((prev) => [
+        ...prev,
+        {
+          id: randomUuid(),
+          role: "assistant",
+          content:
+            "验收模式只做批改。想问概念、报错或实现思路，切到上面的「答疑」。",
+        },
+      ]);
+      return;
+    }
+
+    void validateSubmission();
+  }, [text, busy, validateSubmission]);
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    },
+    [handleSend],
+  );
+
+  return (
+    <>
+      <div className="flex items-center justify-between border-b px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <ShieldCheck className="size-4 shrink-0 text-primary" />
+          <span className="truncate text-sm font-semibold">验收 Agent</span>
+        </div>
+        <button
+          type="button"
+          aria-label="关闭"
+          onClick={onClose}
+          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+
+      <ModeTabs mode={mode} onChange={onModeChange} />
+
+      <div
+        ref={scrollRef}
+        className="flex-1 space-y-3 overflow-y-auto px-4 py-3"
+      >
+        <div className="rounded-md border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
+          验收范围仅限教学平台复刻的交付内容。结果会写入报告与掌握度，请确认提交的是最终版。
+        </div>
+
+        {turns.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-6 text-center">
+            <ShieldCheck className="size-8 text-primary/30" />
+            <p className="text-sm font-medium">
+              把复刻的检验单写好后，直接说验收
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {["帮我验收这一讲", "看看我哪里没过"].map((question) => (
+                <button
+                  key={question}
+                  type="button"
+                  onClick={() => {
+                    setText(question);
+                    inputRef.current?.focus();
+                  }}
+                  className="rounded-full border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
+                >
+                  {question}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          turns.map((turn) => {
+            if (turn.role === "result") {
+              return <AgentResultCard key={turn.id} response={turn.response} />;
+            }
+            const isStudent = turn.role === "student";
+            return (
+              <div
+                key={turn.id}
+                className={cn(
+                  "flex",
+                  isStudent ? "justify-end" : "justify-start",
+                )}
+              >
+                <div
+                  className={cn(
+                    "max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
+                    isStudent
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-foreground",
+                  )}
+                >
+                  {turn.content}
+                </div>
+              </div>
+            );
+          })
+        )}
+
+        {busy ? (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="size-3.5 animate-spin" />
+            正在验收，通常需要 6–10 秒…
+          </div>
+        ) : null}
+
+        {error ? (
+          <p className="rounded-md bg-red-50 px-2.5 py-1.5 text-xs text-red-700 dark:bg-red-950/30 dark:text-red-300">
+            {error}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="border-t px-3 py-2.5">
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="例如：帮我验收这一讲"
+            rows={1}
+            disabled={busy}
+            spellCheck={false}
+            className={cn(
+              "max-h-[120px] min-h-[40px] flex-1 resize-none rounded-md border-0 bg-muted/50",
+              "px-3 py-2 text-sm placeholder:text-muted-foreground",
+              "focus:ring-1 focus:ring-ring focus:outline-none",
+              "disabled:opacity-50",
+            )}
+          />
+          <Button
+            size="icon"
+            variant="default"
+            className="size-9 shrink-0"
+            disabled={text.trim() === "" || busy}
+            onClick={handleSend}
+          >
+            {busy ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <CornerDownLeft className="size-4" />
+            )}
+          </Button>
+        </div>
+        <p className="mt-1.5 text-right text-[11px] text-muted-foreground/50">
+          Enter 发送 · Shift + Enter 换行
+        </p>
+      </div>
+    </>
+  );
+}
+
+function AgentResultCard({ response }: { response: ValidateResponse }) {
+  const issues = response.issues.map(normalizeIssue);
+  const suggestions = response.suggestions.map(normalizeSuggestion);
+  const passed = response.isCorrect;
+
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border bg-background px-3 py-2.5">
+      {response.usedFallback ? (
+        <p className="flex items-start gap-1.5 rounded-md bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          这次没能连上点评模型，以下是系统兜底的占位结果，分数仅供参考。
+        </p>
+      ) : null}
+
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="text-2xl font-semibold tabular-nums">
+          {response.totalScore}
+          <span className="text-xs font-normal text-muted-foreground">
+            {" "}
+            / 100
+          </span>
+        </span>
+        <span className="text-xs font-medium text-muted-foreground">
+          {response.level}
+        </span>
+        {passed ? (
+          <span className="flex items-center gap-1 text-xs font-medium text-ok">
+            <CircleCheck className="size-3.5" aria-hidden />
+            通过
+          </span>
+        ) : (
+          <span className="flex items-center gap-1 text-xs font-medium text-warn">
+            <AlertTriangle className="size-3.5" aria-hidden />
+            还没通过
+          </span>
+        )}
+      </div>
+
+      {response.dimensions.length > 0 ? (
+        <ul className="flex flex-col gap-1.5">
+          {response.dimensions.map((dimension) => (
+            <li key={dimension.name} className="flex items-center gap-2">
+              <span className="w-20 shrink-0 text-xs">{dimension.name}</span>
+              <Progress
+                value={dimension.score}
+                label={`${dimension.name} ${dimension.score} / 100`}
+                className="h-1.5 flex-1"
+              />
+              <span className="w-10 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+                {dimension.score}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {issues.length > 0 ? (
+        <ul className="flex flex-col gap-1.5">
+          {issues.map((issue, index) => (
+            <li
+              key={`${issue.type}-${index}`}
+              className="text-xs leading-relaxed"
+            >
+              <span className="mr-1 font-medium">
+                {issue.type}
+                {issue.deduction > 0 ? ` −${issue.deduction} 分` : ""}
+              </span>
+              <span className="text-muted-foreground">
+                影响「{issue.relatedDimension}」
+              </span>
+              <div>{issue.detail}</div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {suggestions.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-medium">下一步建议</span>
+          <ul className="flex list-disc flex-col gap-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+            {suggestions.map((suggestion) => (
+              <li key={suggestion}>{suggestion}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function TypingIndicator() {
   return (
     <div className="flex gap-3">
@@ -649,6 +1116,18 @@ function buildHistory(
     role: m.role,
     content: m.content,
   }));
+}
+
+/**
+ * 复刻页的当前阶段（`?phase=N`）→ 一句位置上下文。
+ * 只报位置，不带教材内容；教材由 `/api/chat` 按 moduleId 注入。
+ */
+function buildPhaseContext(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  const raw = new URLSearchParams(window.location.search).get("phase");
+  const index = Number(raw);
+  if (!Number.isInteger(index) || index < 0) return undefined;
+  return `教学平台复刻当前处于第 ${index + 1} 阶段。`;
 }
 
 function formatDate(iso: string): string {
@@ -692,7 +1171,7 @@ function FloatingMessageItem({ message }: { message: FloatingMessage }) {
   return (
     <div
       className={cn(
-        "flex gap-3 group",
+        "group flex gap-3",
         isStudent ? "flex-row-reverse text-right" : "flex-row",
       )}
     >
@@ -737,7 +1216,7 @@ function FloatingMessageItem({ message }: { message: FloatingMessage }) {
             onClick={handleCopy}
             className={cn(
               "mt-1 flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground/40",
-              "opacity-0 group-hover:opacity-100 transition-opacity",
+              "opacity-0 transition-opacity group-hover:opacity-100",
               "hover:bg-muted hover:text-muted-foreground",
             )}
           >
