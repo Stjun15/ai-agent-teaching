@@ -43,10 +43,14 @@ import {
   isDashScopeApiKeyConfigured,
 } from "@/lib/agent/dashscope-config";
 import { runAgentLoop, type AgentLoopOptions } from "@/lib/agent/loop";
-import { resolveStepAgent, resolveFollowUpPrompt } from "@/lib/agent/step-prompt";
+import {
+  resolveStepAgent,
+  resolveFollowUpPrompt,
+} from "@/lib/agent/step-prompt";
 import { runVisionReview } from "@/lib/agent/vision-review";
 import { jsonError } from "@/lib/api-error";
 import { clientKeyFrom, enforceRateLimit } from "@/lib/security/rate-limit";
+import { isReplicaDocPath } from "@/lib/replica-docs";
 import { buildTeachingScript, parseSections } from "@/lib/teaching-script";
 import { ChatRequestSchema } from "@/schemas";
 import { listPages, type WikiPage } from "@/wiki";
@@ -103,7 +107,6 @@ function formatCitationBlock(drafts: readonly CitationDraft[]): string {
     ),
   ].join("\n");
 }
-
 
 // Agent 内核依赖 node:sqlite 与 pi SDK，不能跑在 Edge Runtime。
 export const runtime = "nodejs";
@@ -187,6 +190,7 @@ export async function POST(req: Request): Promise<Response> {
   const citationsPromise = retrieveCitations(
     parsed.data.content,
     DEFAULT_CITATION_COUNT,
+    parsed.data.moduleId === "platform-replica" ? "replica" : "default",
   );
 
   // 读概念页作为教学脚本注入系统提示词。
@@ -206,50 +210,69 @@ export async function POST(req: Request): Promise<Response> {
     } else {
       conceptScript = result.script;
     }
-  } else if (!parsed.data.moduleId) {
-    // 悬浮助教模式：注入课程目录 + 精简知识库。
-    // 优化策略：
-    // - platform-replica（83KB）只保留「定义」+「为什么需要」两节，
-    //   砍掉 80KB 逐步骤操作手册——学生不在复刻页面时这些内容用不上。
-    // - 其余 11 篇概念页保留全文，它们都是通用知识（单篇最大 21KB）。
-    // - 顶部加课程目录，让 AI 一眼看清自己能回答哪些领域的问题。
+  } else {
+    // 悬浮助教模式（无 step）：注入课程目录 + 知识库。
+    // 复刻页悬浮球会带 moduleId 但不带 step，这里按复刻范围收敛：
+    // 目录只列复刻的 8 篇，正文只注入总览（定义/为什么）与验收 rubric，
+    // 阶段讲义细节交给本轮 RAG 检索，避免把 80KB 操作手册塞进提示词。
+    const isReplicaFloating = parsed.data.moduleId === "platform-replica";
     try {
       const allPages = await listPages();
-      if (allPages.length > 0) {
+      const scopedPages = isReplicaFloating
+        ? allPages.filter((page) => isReplicaDocPath(page.path))
+        : allPages;
+      if (scopedPages.length > 0) {
         // 课程目录：每篇标题 + 首段摘要
-        const catalogLines = allPages.map((page) => {
+        const catalogLines = scopedPages.map((page) => {
           const name = pageTitle(page);
           const teaser = pageTeaser(page.body);
           return `- **${name}**：${teaser}`;
         });
 
         // 知识库正文
-        const pageTexts = allPages.map((page) => {
-          const title = pageTitle(page);
-          const isReplica = page.frontmatter.id === "platform-replica";
-          const body = isReplica
-            ? extractSections(page.body, [
-                "定义（开始前先看！）",
-                "为什么需要：最终目标",
-              ]) || page.body // 降级：小节提取失败时回退全文
-            : page.body;
-          return `## ${title}\n\n${body}`;
-        });
+        const pageTexts = isReplicaFloating
+          ? scopedPages.flatMap((page) => {
+              const title = pageTitle(page);
+              if (page.frontmatter.id === "platform-replica") {
+                const body =
+                  extractSections(page.body, [
+                    "定义（开始前先看！）",
+                    "为什么需要：最终目标",
+                  ]) || page.body; // 降级：小节提取失败时回退全文
+                return [`## ${title}\n\n${body}`];
+              }
+              if (page.path.endsWith("platform-replica-rubric.md")) {
+                return [`## ${title}\n\n${page.body}`];
+              }
+              return [];
+            })
+          : allPages.map((page) => {
+              const title = pageTitle(page);
+              const isReplica = page.frontmatter.id === "platform-replica";
+              const body = isReplica
+                ? extractSections(page.body, [
+                    "定义（开始前先看！）",
+                    "为什么需要：最终目标",
+                  ]) || page.body // 降级：小节提取失败时回退全文
+                : page.body;
+              return `## ${title}\n\n${body}`;
+            });
 
-        conceptScript =
-          [
-            "## 课程知识库",
-            "你是本课程的教学助教。以下是课程目录和全部教学文档。",
-            "请基于这些文档回答学生问题，引用时指出出自哪篇文档。",
-            "如果学生的问题与文档无关，可以用通用知识回答。",
-            "",
-            "### 课程目录",
-            ...catalogLines,
-            "",
-            "---",
-            "",
-            ...pageTexts,
-          ].join("\n");
+        conceptScript = [
+          isReplicaFloating ? "## 复刻项目知识库" : "## 课程知识库",
+          isReplicaFloating
+            ? "你正在复刻页面的悬浮助教里回答学生问题。以下是复刻项目的文档目录、项目总览与验收标准；阶段操作细节以本轮检索资料为准。"
+            : "你是本课程的教学助教。以下是课程目录和全部教学文档。",
+          "请基于这些文档回答学生问题，引用时指出出自哪篇文档。",
+          "如果学生的问题与文档无关，可以用通用知识回答。",
+          "",
+          isReplicaFloating ? "### 文档目录" : "### 课程目录",
+          ...catalogLines,
+          "",
+          "---",
+          "",
+          ...pageTexts,
+        ].join("\n");
       }
     } catch {
       // listPages 失败：静默回退到纯身份层提示词。
@@ -298,7 +321,10 @@ export async function POST(req: Request): Promise<Response> {
     if (mcpCustomTools.length > 0) {
       const names = mcpCustomTools.map((t) => t.name);
       loopOptions.extraTools = [...(loopOptions.extraTools ?? []), ...names];
-      loopOptions.extraCustomTools = [...(loopOptions.extraCustomTools ?? []), ...mcpCustomTools];
+      loopOptions.extraCustomTools = [
+        ...(loopOptions.extraCustomTools ?? []),
+        ...mcpCustomTools,
+      ];
     }
     if (mcpError) {
       console.warn("[mcp] Wiki 工具发现失败（对话不受影响）:", mcpError);
