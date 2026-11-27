@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DifficultyBadge } from "@/components/learn/difficulty-badge";
 
 import type { TeachingModule } from "@/lib/modules";
+import { visibleTagLabels } from "@/lib/tag-labels";
 
 export interface LearnDashboardProps {
   teachingModule: TeachingModule;
@@ -22,6 +23,8 @@ export function LearnDashboard({
   currentStepLabel,
   onToggleCollapse,
 }: LearnDashboardProps) {
+  const tagLabels = visibleTagLabels(teachingModule.tags);
+
   return (
     <>
       {/* 本节目标 */}
@@ -106,14 +109,14 @@ export function LearnDashboard({
             <span>难度</span>
             <DifficultyBadge difficulty={teachingModule.difficulty} />
           </div>
-          {teachingModule.tags.length > 0 ? (
+          {tagLabels.length > 0 ? (
             <div className="flex flex-wrap gap-1">
-              {teachingModule.tags.map((tag) => (
+              {tagLabels.map((label) => (
                 <span
-                  key={tag}
+                  key={label}
                   className="rounded-full bg-muted px-2 py-0.5 text-xs"
                 >
-                  {tag}
+                  {label}
                 </span>
               ))}
             </div>

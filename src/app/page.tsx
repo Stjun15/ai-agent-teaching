@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 
 import { AgentLoop } from "@/components/home/agent-loop";
 import { HomeNebulaField, Nebula } from "@/components/home/home-nebula";
+import { difficultyLevelLabel } from "@/components/learn/difficulty-badge";
 import {
   StudyProgress,
   StudyProgressSkeleton,
@@ -504,17 +505,10 @@ async function HomeCurriculum() {
                   </span>
                   <span className="flex shrink-0 items-center gap-4">
                     <span
-                      aria-label={`难度 ${row.difficulty} / 5`}
-                      className="hidden items-center gap-1 sm:flex"
+                      aria-label={`难度：${difficultyLevelLabel(row.difficulty)}`}
+                      className="hidden text-xs text-muted-foreground sm:inline"
                     >
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <span
-                          key={i}
-                          className={`h-2.5 w-1 ${
-                            i < row.difficulty ? "bg-primary" : "bg-border"
-                          }`}
-                        />
-                      ))}
+                      {difficultyLevelLabel(row.difficulty)}
                     </span>
                     <ArrowRight className="size-3.5 text-primary/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                   </span>
@@ -670,6 +664,42 @@ function HomeStyles() {
   to { stroke-dashoffset: 0; }
 }
 .sky-arc { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+/* 静态回退。
+   view() 时间线在「页面没有滚动」时，会把首屏以下的元素停在 opacity 0；
+   整页截图（以及打印）正好不滚动，于是长表后半段在截图里是空白
+   （.screenshots/new-1440.png 就是这个现象）。打印直接关动画；
+   自动化截图可以 emulateMedia({ media: "print" })，或在 <html> 上
+   加 .sky-static 类，两种方式都落到同一条规则上。 */
+@media print {
+  .sky-reveal,
+  .sky-arc {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .sky-spin { animation: none !important; }
+  /* content-visibility: auto 在「没有视口」的整页打印里会把版心以下
+     的 section 直接按 contain-intrinsic-size 留白（截图里是大块空白）。
+     打印时全部展开渲染。 */
+  .content-auto {
+    content-visibility: visible !important;
+    contain-intrinsic-size: auto !important;
+  }
+}
+.sky-static .sky-reveal,
+.sky-static .sky-arc {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  stroke-dashoffset: 0 !important;
+}
+.sky-static .sky-spin { animation: none !important; }
+.sky-static .content-auto {
+  content-visibility: visible !important;
+  contain-intrinsic-size: auto !important;
+}
 `}</style>
   );
 }

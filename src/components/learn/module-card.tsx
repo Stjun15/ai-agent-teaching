@@ -6,6 +6,7 @@ import { ModuleProgress } from "@/components/learn/module-progress";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { TeachingModule } from "@/lib/modules";
+import { visibleTagLabels } from "@/lib/tag-labels";
 
 /**
  * 讲次索引色：同一色相里从浅到深。
@@ -57,7 +58,7 @@ export function ModuleCard({
 }) {
   return (
     <Card
-      className="group h-full gap-3 overflow-hidden border-t-2 border-t-rule transition-colors duration-300 max-md:border max-md:border-border/70 hover:bg-muted/40"
+      className="group h-full gap-3 overflow-hidden border-t-2 border-t-rule transition-colors duration-300 hover:bg-muted/40"
       style={{
         borderTopColor: accentFor(teachingModule.order),
       }}
@@ -113,12 +114,12 @@ export function ModuleCard({
           </div>
 
           <div className="flex flex-wrap gap-1.5 text-muted-foreground">
-            {teachingModule.tags.map((tag) => (
+            {visibleTagLabels(teachingModule.tags).map((label) => (
               <span
-                key={tag}
+                key={label}
                 className="rounded bg-muted px-1.5 py-0.5 text-xs"
               >
-                {tag}
+                {label}
               </span>
             ))}
           </div>
@@ -130,7 +131,7 @@ export function ModuleCard({
         </div>
       </CardContent>
 
-      <div className="mt-auto border-t px-5 pt-3">
+      <div className="mt-auto border-t border-rule px-5 pt-3">
         <Link
           href={teachingModule.href}
           className="flex items-center justify-between text-sm font-medium transition-colors group-hover:text-primary"

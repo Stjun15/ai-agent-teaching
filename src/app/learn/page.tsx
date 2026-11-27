@@ -59,7 +59,9 @@ export default async function LearnPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {/* 欢迎卡片：独立页面，不走七步教学流程 */}
             <div>
-              <Card className="group h-full gap-3 border-ring/30 bg-muted/20 transition-all duration-300 max-md:border max-md:border-border/70 hover:-translate-y-1 hover:border-ring/60 hover:shadow-lg hover:shadow-primary/5">
+              {/* 与教学模块卡同一套纸片语言：发丝裁切边 + 底色差；
+                  序言用徽标区分，不靠另一种边框色或悬浮投影。 */}
+              <Card className="group h-full gap-3 bg-muted/30 transition-colors duration-300 hover:bg-muted/50">
                 <CardHeader>
                   <div className="flex items-start justify-between gap-3">
                     <CardTitle className="text-base">
@@ -87,28 +89,19 @@ export default async function LearnPage() {
                     这门课最后要做成什么？你正在用的这个网页就是你的期末作业——用
                     AI 教 AI，用 Agent 教 Agent。
                   </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    它不走七步流程，也不计掌握度 —— 读完再回到下面第一讲即可。
+                  </p>
 
                   <div className="mt-auto flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <span>前置：</span>
                       <span>无（从这里开始）</span>
                     </div>
-
-                    <div className="flex flex-wrap gap-1.5 text-muted-foreground">
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                        intro
-                      </span>
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                        overview
-                      </span>
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
-                        goal
-                      </span>
-                    </div>
                   </div>
                 </CardContent>
 
-                <div className="mt-auto border-t px-5 pt-3">
+                <div className="mt-auto border-t border-rule px-5 pt-3">
                   <Link
                     href="/learn/welcome"
                     className="flex items-center justify-between text-sm font-medium transition-colors group-hover:text-primary"
