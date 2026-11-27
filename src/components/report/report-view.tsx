@@ -85,7 +85,7 @@ export function ReportView() {
             重试
           </Button>
         ) : (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             这类错误重试不会有不同结果，请先检查学生身份是否有效。
           </p>
         )}
@@ -102,7 +102,7 @@ export function ReportView() {
 
   if (!hasAnything) {
     return (
-      <div className="max-w-xl rounded-xl border bg-card p-6">
+      <div className="max-w-xl rounded-lg border border-rule bg-card p-6">
         <p className="text-sm font-medium">还没有可汇总的学习数据</p>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           这份报告的全部数字都来自真实记录（掌握度、答题、错题、Prompt 历史），

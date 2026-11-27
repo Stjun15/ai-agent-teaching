@@ -98,7 +98,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       <section aria-label="子能力">
         <div className="flex items-baseline gap-2">
           <h2 className="text-sm font-semibold">六项子能力</h2>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             由对应教学模块的真实掌握度聚合，{measuredAbilities} / 6 项有证据 ·
             曲线按截至当日的最新掌握度重算
           </span>
@@ -115,7 +115,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                 <div className="flex items-center gap-3">
                   <span className="w-32 shrink-0 text-xs">{ability.label}</span>
                   {ability.score === null ? (
-                    <span className="flex-1 text-[11px] leading-relaxed text-muted-foreground">
+                    <span className="flex-1 text-xs leading-relaxed text-muted-foreground">
                       未测评 —— 学完 {ability.modules.join(" / ")}{" "}
                       中任意一讲并留下掌握度记录后出现
                     </span>
@@ -128,7 +128,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                       <span className="w-10 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                         {ability.score}
                       </span>
-                      <span className="w-14 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+                      <span className="w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                         {ability.samples} 条
                       </span>
                     </>
@@ -139,19 +139,19 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                     {points.length >= 2 ? (
                       <>
                         <SubAbilitySparkline points={points} />
-                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {first.date} {first.score} → {last.date} {last.score}
                           （{delta !== null && delta > 0 ? "+" : ""}
                           {delta}，{points.length} 个时间点）
                         </span>
                       </>
                     ) : points.length === 1 ? (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {points[0].date} 首次记录 {points[0].score} 分 ——
                         再有新记录才画得出曲线
                       </span>
                     ) : (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         暂无时间点
                       </span>
                     )}
@@ -167,7 +167,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       <section aria-label="评分维度">
         <div className="flex items-baseline gap-2">
           <h2 className="text-sm font-semibold">评分维度</h2>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             点评 Agent 实际打过的维度，满分 {PROMPT_SCORE_MAX}
           </span>
         </div>
@@ -177,8 +177,15 @@ export function ReportSections({ report }: { report: ReportResponse }) {
           </p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
-            {report.promptDimensions.map((dimension) => (
-              <li key={dimension.name} className="flex items-center gap-3">
+            {report.promptDimensions.map((dimension, index) => (
+              // key 不能只用 dimension.name：同一维度名可能在多讲里各出现一次
+              // （例如「代码质量：边界处理」在 1 讲和 12 讲都有），
+              // name 相同就会触发 React 的 duplicate key 警告（本轮实测 7 条）。
+              // 加 index 兜底：顺序稳定，且不需要维度名唯一。
+              <li
+                key={`${dimension.name}-${index}`}
+                className="flex items-center gap-3"
+              >
                 <span className="w-32 shrink-0 text-xs">{dimension.name}</span>
                 {/* 维度分本身就是 0~100（`ReviewerOutputSchema`），
                     不再过 `masteryToPercent` —— 那是给 0~5 的掌握度用的。 */}
@@ -189,7 +196,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                 <span className="w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                   {dimension.averageScore} / {PROMPT_SCORE_MAX}
                 </span>
-                <span className="w-14 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+                <span className="w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
                   {dimension.samples} 次
                 </span>
               </li>
@@ -220,7 +227,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                 <li key={weak.concept}>
                   <Link
                     href={`/learn/${weak.concept}`}
-                    className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors hover:border-ring/60"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-rule px-3 py-2 text-xs transition-colors hover:border-ring/60"
                   >
                     <span className="font-medium">{weak.concept}</span>
                     <Badge variant="levelMid">{weak.issue}</Badge>
@@ -237,7 +244,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
             {report.recommendations.map((recommendation) => (
               <li
                 key={recommendation}
-                className="rounded-lg border px-3 py-2 text-xs leading-relaxed"
+                className="rounded-lg border border-rule px-3 py-2 text-xs leading-relaxed"
               >
                 {recommendation}
               </li>
@@ -251,7 +258,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
         <section aria-label="路径调整记录">
           <div className="flex items-baseline gap-2">
             <h2 className="text-sm font-semibold">路径调整记录</h2>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               系统自动检测并按紧迫性排序的建议，来自答题评分时的实时分析
             </span>
           </div>
@@ -259,7 +266,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
             {report.adjustments.map((adj, i) => (
               <div
                 key={`${adj.date}-${i}`}
-                className="flex gap-2.5 rounded-lg border bg-muted/20 px-4 py-3"
+                className="flex gap-2.5 rounded-lg border border-rule bg-muted/20 px-4 py-3"
               >
                 <span className="mt-0.5">{pickAdjustmentIcon(adj)}</span>
                 <div className="min-w-0">
@@ -269,7 +276,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {adj.action}
                   </p>
-                  <p className="mt-1 text-[10px] text-muted-foreground/60">
+                  <p className="mt-1 text-xs text-muted-foreground/60">
                     {adj.date}
                   </p>
                 </div>
@@ -284,15 +291,15 @@ export function ReportSections({ report }: { report: ReportResponse }) {
 
 function pickAdjustmentIcon(adj: PathAdjustment) {
   if (adj.reason.includes("连续") && adj.reason.includes("校验")) {
-    return <AlertTriangle className="size-4 shrink-0 text-amber-500" />;
+    return <AlertTriangle className="size-4 shrink-0 text-warn" />;
   }
   if (adj.reason.includes("错题")) {
     return <Lightbulb className="size-4 shrink-0 text-blue-500" />;
   }
   if (adj.reason.includes("下降")) {
-    return <RotateCcw className="size-4 shrink-0 text-rose-500" />;
+    return <RotateCcw className="size-4 shrink-0 text-danger" />;
   }
-  return <ArrowRight className="size-4 shrink-0 text-emerald-500" />;
+  return <ArrowRight className="size-4 shrink-0 text-ok" />;
 }
 
 /** 一个总览数字。`hint` 用来交代这个数量纲是什么，避免读者自己猜。 */
@@ -320,7 +327,7 @@ function StatCard({
   const Icon = STAT_ICONS[label];
 
   return (
-    <Card className="group relative overflow-hidden transition-shadow hover:shadow-md">
+    <Card className="group relative overflow-hidden transition-colors hover:bg-muted/30">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
           {Icon ? (
@@ -343,7 +350,7 @@ function StatCard({
           ) : null}
         </p>
         {hint ? (
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
             {hint}
           </p>
         ) : null}

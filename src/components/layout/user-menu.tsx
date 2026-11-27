@@ -122,7 +122,7 @@ export function UserMenu({ className }: Props) {
           window.location.href = "/auth";
         }}
         className={cn(
-          "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground",
+          "flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors sm:h-auto sm:py-1.5 hover:bg-accent/60 hover:text-foreground",
           className,
         )}
       >
@@ -139,7 +139,7 @@ export function UserMenu({ className }: Props) {
         onClick={() => setMenuOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
-        className="flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+        className="flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors sm:h-9 hover:bg-accent/60 hover:text-foreground"
       >
         <span className="flex size-5 items-center justify-center rounded-full bg-muted text-[11px]">
           {username.slice(0, 1)}

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
 import { ReportView } from "@/components/report/report-view";
+import {
+  ErrorCardPattern,
+  ReportNebula,
+} from "@/components/report/report-nebula";
 
 export const metadata: Metadata = {
   title: "学习报告",
@@ -17,21 +21,26 @@ export const metadata: Metadata = {
  */
 export default function ReportPage() {
   return (
-    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-10 sm:px-6">
-      <section className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-10 sm:px-6">
+    // 与首页、登录页、学习中心同构：外层铺满承载星云，内层限宽放内容。
+    <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden">
+      <ReportNebula />
+      <ErrorCardPattern />
+      <div className="mx-auto w-full max-w-[1120px] px-5 py-12 sm:px-8 sm:py-16">
         <header className="max-w-2xl">
-          <h1 className="text-2xl font-semibold tracking-tight">学习报告</h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <h1 className="text-[2rem] tracking-tight sm:text-[2.4rem]">
+            学习报告
+          </h1>
+          <p className="mt-4 leading-relaxed text-pretty text-muted-foreground">
             这份报告不预测、不评估潜力，只汇总已经发生的事：掌握度、答题数、
             错题与 Prompt 得分。没有数据的地方会写「尚无记录」，而不是显示 0 ——
             0 分与还没测过是两件事。
           </p>
         </header>
 
-        <div className="mt-8">
+        <div className="mt-10">
           <ReportView />
         </div>
-      </section>
+      </div>
     </main>
   );
 }

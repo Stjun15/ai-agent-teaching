@@ -27,8 +27,8 @@ export function ModuleProgress({
     return (
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-muted-foreground">学习进度</span>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className="text-xs text-muted-foreground">学习进度</span>
+          <span className="text-xs text-muted-foreground tabular-nums">
             0 / {MASTERY_MAX_SCORE}
           </span>
         </div>
@@ -38,6 +38,9 @@ export function ModuleProgress({
           label={`${moduleName} 的学习进度`}
           className="h-1.5"
         />
+        {/* 未开始时也占一行，和有掌握度时的档位标签同高，
+            否则同一行卡片的进度条会差一个行高。 */}
+        <span className="text-xs text-muted-foreground">未开始</span>
       </div>
     );
   }
@@ -56,8 +59,8 @@ export function ModuleProgress({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] text-muted-foreground">学习进度</span>
-        <span className="text-[11px] text-muted-foreground tabular-nums">
+        <span className="text-xs text-muted-foreground">学习进度</span>
+        <span className="text-xs text-muted-foreground tabular-nums">
           {score} / {MASTERY_MAX_SCORE}
         </span>
       </div>
@@ -66,11 +69,9 @@ export function ModuleProgress({
         max={MASTERY_MAX_SCORE}
         label={`${moduleName} 的学习进度 ${score} / ${MASTERY_MAX_SCORE}`}
         className="h-1.5"
-        indicatorClassName={passed ? "bg-emerald-500" : "bg-amber-500"}
+        indicatorClassName={passed ? "bg-ok" : "bg-warn"}
       />
-      <span
-        className={`text-[11px] ${passed ? "text-emerald-600" : "text-amber-600"}`}
-      >
+      <span className={`text-xs ${passed ? "text-ok" : "text-warn"}`}>
         {levelLabel[level ?? ""] ?? level}
       </span>
     </div>

@@ -14,7 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ValidateSubmit } from "@/components/code/validate-submit";
 
-import type { ReplicaPhase } from "@/lib/platform-replica-phases";
+import {
+  REPLICA_PHASES,
+  type ReplicaPhase,
+} from "@/lib/platform-replica-phases";
 import {
   extractCodeBlockFromMarkdown,
   isStandalonePhase,
@@ -39,6 +42,42 @@ type SkillSnapshot = {
   error: string | null;
 };
 
+/**
+ * 复制文本。
+ *
+ * `navigator.clipboard` 只在安全上下文（HTTPS / localhost）存在；
+ * 公网裸 IP 的 HTTP 部署下它是 undefined，直接调用会抛错。这里退回
+ * textarea + execCommand，保证「一键复制」在 http 环境也能用。
+ */
+async function copyText(text: string): Promise<boolean> {
+  if (
+    typeof navigator !== "undefined" &&
+    window.isSecureContext &&
+    navigator.clipboard
+  ) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 权限被拒等异常，继续走下面的兜底
+    }
+  }
+
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export function ReplicaToolbox({
   phase,
   moduleId,
@@ -51,10 +90,12 @@ export function ReplicaToolbox({
   );
   const [scriptCopied, setScriptCopied] = useState(false);
   const [skill, setSkill] = useState<SkillSnapshot | null>(null);
-  const [copiedSections, setCopiedSections] = useState<Record<number, boolean>>({});
+  const [copiedSections, setCopiedSections] = useState<Record<number, boolean>>(
+    {},
+  );
   const [standaloneCopied, setStandaloneCopied] = useState(false);
 
-  const isLastPhase = phase.index === 5;
+  const isLastPhase = phase.index === REPLICA_PHASES.length - 1;
   const isStandalone = isStandalonePhase(phase.index);
 
   const skillId = `platform-replica-${String(phase.index).padStart(2, "0")}-check`;
@@ -113,13 +154,13 @@ export function ReplicaToolbox({
 
   const copyScript = useCallback(async () => {
     if (!phase.acceptanceScript) return;
-    await navigator.clipboard.writeText(phase.acceptanceScript);
+    if (!(await copyText(phase.acceptanceScript))) return;
     setScriptCopied(true);
     setTimeout(() => setScriptCopied(false), 2000);
   }, [phase.acceptanceScript]);
 
   const copySection = useCallback(async (index: number, code: string) => {
-    await navigator.clipboard.writeText(code);
+    if (!(await copyText(code))) return;
     setCopiedSections((prev) => ({ ...prev, [index]: true }));
     setTimeout(() => {
       setCopiedSections((prev) => ({ ...prev, [index]: false }));
@@ -127,7 +168,7 @@ export function ReplicaToolbox({
   }, []);
 
   const copyStandalone = useCallback(async (code: string) => {
-    await navigator.clipboard.writeText(code);
+    if (!(await copyText(code))) return;
     setStandaloneCopied(true);
     setTimeout(() => setStandaloneCopied(false), 2000);
   }, []);
@@ -171,7 +212,7 @@ export function ReplicaToolbox({
               type="button"
               onClick={() => setActiveTab(tab.key)}
               className={
-                "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-base font-medium transition-colors " +
+                "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium transition-colors sm:px-3 " +
                 (activeTab === tab.key
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground")
@@ -186,10 +227,10 @@ export function ReplicaToolbox({
         {/* 验收脚本 Tab */}
         {activeTab === "script" && phase.acceptanceScript ? (
           <div className="flex flex-col gap-2">
-            <p className="text-base text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               在项目目录下打开终端，逐条运行。每条标注了预期输出。
             </p>
-            <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-3 font-mono text-base leading-relaxed dark:border-slate-800 dark:bg-slate-900/50">
+            <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-3 font-mono text-sm leading-relaxed dark:border-slate-800 dark:bg-slate-900/50">
               {phase.acceptanceScript}
             </pre>
             <Button
@@ -211,7 +252,7 @@ export function ReplicaToolbox({
               )}
             </Button>
             {phase.acceptanceDesc ? (
-              <p className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-base text-blue-800 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
+              <p className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
                 {phase.acceptanceDesc}
               </p>
             ) : null}
@@ -240,8 +281,10 @@ export function ReplicaToolbox({
               </div>
             ) : skillParsed ? (
               <>
-                <p className="text-base text-muted-foreground">
-                  {"intro" in skillParsed ? (skillParsed as { intro: string }).intro : ""}
+                <p className="text-sm text-muted-foreground">
+                  {"intro" in skillParsed
+                    ? (skillParsed as { intro: string }).intro
+                    : ""}
                 </p>
 
                 {/* ── 独立脚本模式：一个大代码块 + 运行方式 + 预期输出 ── */}
@@ -252,13 +295,13 @@ export function ReplicaToolbox({
                       return (
                         <div className="flex flex-col gap-5">
                           <div className="flex items-center justify-between">
-                            <span className="text-base font-medium text-muted-foreground">
+                            <span className="text-sm font-medium text-muted-foreground">
                               验收脚本
                             </span>
                             <Button
                               variant="outline"
                               size="sm"
-                              className="h-7 text-base"
+                              className="h-7 text-sm"
                               onClick={() => copyStandalone(content.script)}
                             >
                               {standaloneCopied ? (
@@ -274,28 +317,32 @@ export function ReplicaToolbox({
                               )}
                             </Button>
                           </div>
-                          <pre className="max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-slate-100 p-2.5 font-mono text-base leading-relaxed whitespace-pre-wrap dark:border-slate-800 dark:bg-slate-900/50">
+                          <pre className="max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-slate-100 p-2.5 font-mono text-sm leading-relaxed whitespace-pre-wrap dark:border-slate-800 dark:bg-slate-900/50">
                             {content.script}
                           </pre>
 
                           {content.runInstructions ? (
-                            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/30">
-                              <div className="mb-2 text-base font-medium text-amber-800 dark:text-amber-400">
+                            <div className="rounded-lg border border-warn bg-warn-soft p-3 dark:border-warn dark:bg-warn-soft">
+                              <div className="mb-2 text-sm font-medium text-warn dark:text-warn">
                                 怎么运行
                               </div>
-                              <div className="whitespace-pre-wrap font-mono text-base leading-relaxed text-amber-700 dark:text-amber-300">
-                                {extractCodeBlockFromMarkdown(content.runInstructions)}
+                              <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap text-warn dark:text-warn">
+                                {extractCodeBlockFromMarkdown(
+                                  content.runInstructions,
+                                )}
                               </div>
                             </div>
                           ) : null}
 
                           {content.expectedOutput ? (
                             <div className="rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-950/30">
-                              <div className="mb-2 text-base font-medium text-green-800 dark:text-green-400">
+                              <div className="mb-2 text-sm font-medium text-green-800 dark:text-green-400">
                                 你会看到什么
                               </div>
-                              <div className="whitespace-pre-wrap font-mono text-base leading-relaxed text-green-700 dark:text-green-300">
-                                {extractCodeBlockFromMarkdown(content.expectedOutput)}
+                              <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap text-green-700 dark:text-green-300">
+                                {extractCodeBlockFromMarkdown(
+                                  content.expectedOutput,
+                                )}
                               </div>
                             </div>
                           ) : null}
@@ -315,13 +362,13 @@ export function ReplicaToolbox({
                           {content.codeSections.map((section, i) => (
                             <div key={i} className="flex flex-col gap-1.5">
                               <div className="flex items-center justify-between">
-                                <span className="text-base font-medium text-muted-foreground">
+                                <span className="text-sm font-medium text-muted-foreground">
                                   {section.title}
                                 </span>
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-7 text-base"
+                                  className="h-7 text-sm"
                                   onClick={() => copySection(i, section.code)}
                                 >
                                   {copiedSections[i] ? (
@@ -337,11 +384,12 @@ export function ReplicaToolbox({
                                   )}
                                 </Button>
                               </div>
-                              <pre className="max-h-44 overflow-y-auto rounded-lg border border-indigo-200 bg-indigo-50 p-2.5 font-mono text-base leading-relaxed whitespace-pre-wrap dark:border-indigo-800 dark:bg-indigo-950/30">
+                              <pre className="max-h-44 overflow-y-auto rounded-lg border border-indigo-200 bg-indigo-50 p-2.5 font-mono text-sm leading-relaxed whitespace-pre-wrap dark:border-indigo-800 dark:bg-indigo-950/30">
                                 {section.code.slice(0, 1500)}
                                 {section.code.length > 1500 ? (
                                   <span className="text-muted-foreground">
-                                    {"\n\n"}...（内容过长，已截断预览。点击「复制代码」获取完整内容）
+                                    {"\n\n"}
+                                    ...（内容过长，已截断预览。点击「复制代码」获取完整内容）
                                   </span>
                                 ) : null}
                               </pre>
@@ -349,11 +397,11 @@ export function ReplicaToolbox({
                           ))}
 
                           {content.installSteps ? (
-                            <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 dark:border-orange-800 dark:bg-orange-950/30">
-                              <div className="mb-2 text-base font-medium text-orange-800 dark:text-orange-400">
+                            <div className="rounded-lg border border-warn bg-warn-soft p-3 dark:border-warn dark:bg-warn-soft">
+                              <div className="mb-2 text-sm font-medium text-warn dark:text-warn">
                                 安装步骤
                               </div>
-                              <div className="whitespace-pre-wrap font-mono text-base leading-relaxed text-orange-700 dark:text-orange-300">
+                              <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap text-warn dark:text-warn">
                                 {content.installSteps}
                               </div>
                             </div>
@@ -361,10 +409,10 @@ export function ReplicaToolbox({
 
                           {content.usage ? (
                             <div className="rounded-lg border border-purple-200 bg-purple-50 p-3 dark:border-purple-800 dark:bg-purple-950/30">
-                              <div className="mb-2 text-base font-medium text-purple-800 dark:text-purple-400">
+                              <div className="mb-2 text-sm font-medium text-purple-800 dark:text-purple-400">
                                 使用方法
                               </div>
-                              <div className="whitespace-pre-wrap font-mono text-base leading-relaxed text-purple-700 dark:text-purple-300">
+                              <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap text-purple-700 dark:text-purple-300">
                                 {content.usage}
                               </div>
                             </div>
@@ -382,8 +430,9 @@ export function ReplicaToolbox({
         {/* 交付与检验单 Tab */}
         {activeTab === "validate" ? (
           <div className="flex flex-col gap-2">
-            <p className="text-base text-muted-foreground">
-              逐条对照 8 条验收清单，每条写一句话证据贴进编辑器，点「提交点评」。点评导师按评分维度出正式检验单（维度分、扣分点、改进建议，并计入掌握度）。
+            <p className="text-sm text-muted-foreground">
+              逐条对照 8
+              条验收清单，每条写一句话证据贴进编辑器，点「提交点评」。点评导师按评分维度出正式检验单（维度分、扣分点、改进建议，并计入掌握度）。
             </p>
             <ValidateSubmit
               moduleId={moduleId}

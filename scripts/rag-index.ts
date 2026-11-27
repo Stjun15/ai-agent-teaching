@@ -8,11 +8,17 @@
  * 与运行时 `STEP_SECTION_MAP` 的注入粒度对齐：讲解只注入定义/关键点节，
  * 检索也应命中到节而不是整页。
  *
- * 用法：`pnpm rag:index`（需要 DASHSCOPE_API_KEY；66 页约几百块，几十秒）
+ * 用法：
+ * - `pnpm rag:index`：全量知识库 + 复刻知识库一起重建；
+ * - `pnpm rag:index:replica`：只重建复刻知识库（不碰全量索引）。
+ *
+ * 复刻知识库只收录 `platform-replica*.md` 与验收 rubric，供复刻页的对话
+ * 与验收 Agent 使用；范围判断见 `src/lib/replica-docs.ts`。
  */
 
-import { knowledgeEmbeddingDb } from "@/lib/db";
+import { knowledgeEmbeddingDb, replicaEmbeddingDb } from "@/lib/db";
 import { embedTexts, readEmbeddingSettings } from "@/lib/agent/embeddings";
+import { isReplicaDocPath } from "@/lib/replica-docs";
 import { listPagePaths, readPageSync, type WikiPage } from "@/wiki";
 
 /** 单块正文上限（字符）。超出截断 —— 章节块天然不大，这只是护栏。 */
@@ -59,8 +65,12 @@ function chunkText(page: WikiPage, chunk: RawChunk): string {
 }
 
 async function main(): Promise<void> {
+  const replicaOnly = process.argv.includes("--replica-only");
   const settings = readEmbeddingSettings();
-  const paths = listPagePaths().filter((path) => path.endsWith(".md"));
+  const allPaths = listPagePaths().filter((path) => path.endsWith(".md"));
+  const paths = replicaOnly
+    ? allPaths.filter((path) => isReplicaDocPath(path))
+    : allPaths;
   const rawChunks: { page: WikiPage; pagePath: string; chunk: RawChunk }[] = [];
 
   for (const pagePath of paths) {
@@ -69,8 +79,20 @@ async function main(): Promise<void> {
       rawChunks.push({ page, pagePath, chunk });
     }
   }
+
+  const replicaChunks = rawChunks.filter(({ pagePath }) =>
+    isReplicaDocPath(pagePath),
+  );
+  if (replicaChunks.length === 0) {
+    throw new Error(
+      "没有找到复刻知识文档（platform-replica*.md），请检查 llm-wiki 目录。",
+    );
+  }
+
   console.log(
-    `共 ${paths.length} 页，切出 ${rawChunks.length} 块；模型 ${settings.model}，开始向量化…`,
+    `模式：${replicaOnly ? "仅复刻知识库" : "全量 + 复刻"}；` +
+      `${paths.length} 页，切出 ${rawChunks.length} 块；` +
+      `模型 ${settings.model}，开始向量化…`,
   );
 
   const vectors = await embedTexts(
@@ -78,21 +100,29 @@ async function main(): Promise<void> {
     settings,
   );
 
-  knowledgeEmbeddingDb.rebuildAll(
-    rawChunks.map(({ page, pagePath, chunk }, index) => ({
-      pagePath,
-      pageId:
-        typeof page.frontmatter.id === "string" ? page.frontmatter.id : null,
-      heading: chunk.heading,
-      ordinal: chunk.ordinal,
-      content: chunkText(page, chunk),
-      embedding: vectors[index],
-      model: settings.model,
-    })),
-  );
+  const rows = rawChunks.map(({ page, pagePath, chunk }, index) => ({
+    pagePath,
+    pageId:
+      typeof page.frontmatter.id === "string" ? page.frontmatter.id : null,
+    heading: chunk.heading,
+    ordinal: chunk.ordinal,
+    content: chunkText(page, chunk),
+    embedding: vectors[index],
+    model: settings.model,
+  }));
 
+  if (!replicaOnly) {
+    knowledgeEmbeddingDb.rebuildAll(rows);
+    console.log(
+      `全量索引完成：${knowledgeEmbeddingDb.count()} 块已写入 knowledge_embeddings。`,
+    );
+  }
+
+  replicaEmbeddingDb.rebuildAll(
+    rows.filter((row) => isReplicaDocPath(row.pagePath)),
+  );
   console.log(
-    `索引完成：${knowledgeEmbeddingDb.count()} 块已写入 knowledge_embeddings。`,
+    `复刻索引完成：${replicaEmbeddingDb.count()} 块已写入 replica_knowledge_embeddings。`,
   );
 }
 

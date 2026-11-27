@@ -28,7 +28,7 @@ import type { PathAdjustment } from "@/lib/db";
 function pickIcon(reason: string) {
   if (reason.includes("连续") && reason.includes("校验")) {
     return (
-      <AlertTriangle className="size-3.5 shrink-0 text-amber-500" aria-hidden />
+      <AlertTriangle className="size-3.5 shrink-0 text-warn" aria-hidden />
     );
   }
   if (reason.includes("错题")) {
@@ -37,13 +37,9 @@ function pickIcon(reason: string) {
     );
   }
   if (reason.includes("下降")) {
-    return (
-      <RotateCcw className="size-3.5 shrink-0 text-rose-500" aria-hidden />
-    );
+    return <RotateCcw className="size-3.5 shrink-0 text-danger" aria-hidden />;
   }
-  return (
-    <ArrowRight className="size-3.5 shrink-0 text-emerald-500" aria-hidden />
-  );
+  return <ArrowRight className="size-3.5 shrink-0 text-ok" aria-hidden />;
 }
 
 function formatDate(iso: string): string {
@@ -53,12 +49,12 @@ function formatDate(iso: string): string {
 
 function AdjustmentCard({ adjustment }: { adjustment: PathAdjustment }) {
   return (
-    <div className="flex gap-2 rounded-md border bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
+    <div className="flex gap-2 rounded-md border border-rule bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
       <span className="mt-0.5">{pickIcon(adjustment.reason)}</span>
       <div className="min-w-0 flex-1">
         <p className="font-medium text-foreground">{adjustment.reason}</p>
         <p className="mt-0.5 text-muted-foreground">{adjustment.action}</p>
-        <p className="mt-1 text-[10px] text-muted-foreground/60">
+        <p className="mt-1 text-xs text-muted-foreground/60">
           {formatDate(adjustment.date)}
         </p>
       </div>

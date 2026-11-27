@@ -1,25 +1,45 @@
 import Link from "next/link";
-import { ArrowRight, Clock, Film } from "lucide-react";
+import { ArrowRight, Film } from "lucide-react";
 
 import { DifficultyBadge } from "@/components/learn/difficulty-badge";
 import { ModuleProgress } from "@/components/learn/module-progress";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { TeachingModule } from "@/lib/modules";
+import { visibleTagLabels } from "@/lib/tag-labels";
 
-const ACCENT_COLORS = [
-  "oklch(0.62 0.19 50)" /* amber */,
-  "oklch(0.55 0.16 160)" /* teal */,
-  "oklch(0.50 0.14 230)" /* blue */,
-  "oklch(0.55 0.18 320)" /* purple */,
-  "oklch(0.58 0.20 20)" /* coral */,
-  "oklch(0.50 0.16 185)" /* cyan */,
-  "oklch(0.55 0.14 270)" /* indigo */,
-  "oklch(0.56 0.20 140)" /* green */,
-  "oklch(0.60 0.18 80)" /* gold */,
-  "oklch(0.58 0.16 10)" /* rose */,
-  "oklch(0.50 0.14 200)" /* sky */,
+/**
+ * 讲次索引色：同一色相里从浅到深。
+ *
+ * 原来这里是 11 个互不相干的高饱和色（amber / teal / blue / purple / coral …），
+ * 每张卡取一种描在顶上，一屏三张就是三条撞色的横杠 —— 这正是被否决过的
+ * 「色彩太多」。但颜色本身不该取消：学生扫一眼要看得出「这是第几讲」。
+ *
+ * 所以保留一讲一色，收进同一个色相（色相 250，与星云的 --primary 同源），只让明度递减。
+ * 第 0 讲最浅、越往后越深：位置本身携带了「进度」的含义，
+ * 而页面上不再出现第二种色相。
+ */
+const ACCENT_STEPS = [
+  "oklch(0.82 0.035 250)",
+  "oklch(0.78 0.042 250)",
+  "oklch(0.74 0.05 250)",
+  "oklch(0.7 0.058 250)",
+  "oklch(0.66 0.066 250)",
+  "oklch(0.62 0.074 250)",
+  "oklch(0.58 0.082 250)",
+  "oklch(0.54 0.088 250)",
+  "oklch(0.5 0.094 250)",
+  "oklch(0.46 0.098 250)",
+  "oklch(0.42 0.1 250)",
+  "oklch(0.38 0.1 250)",
 ];
+
+/** 取讲次对应的索引色。超出表长时回落到最深一档，不循环 —— 循环会让第 13 讲
+ *  和第 1 讲撞色，反而破坏「越深越靠后」这条唯一的可读规律。 */
+function accentFor(order: number): string {
+  const index = Math.min(Math.max(order, 0), ACCENT_STEPS.length - 1);
+  return ACCENT_STEPS[index];
+}
 
 /**
  * 学习中心的模块卡片。
@@ -38,10 +58,9 @@ export function ModuleCard({
 }) {
   return (
     <Card
-      className="group h-full gap-3 overflow-hidden border-t-2 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/5"
+      className="group h-full gap-3 overflow-hidden border-t-2 border-t-rule transition-colors duration-300 hover:bg-muted/40"
       style={{
-        borderTopColor:
-          ACCENT_COLORS[teachingModule.order % ACCENT_COLORS.length],
+        borderTopColor: accentFor(teachingModule.order),
       }}
     >
       <CardHeader>
@@ -60,10 +79,6 @@ export function ModuleCard({
         </div>
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <DifficultyBadge difficulty={teachingModule.difficulty} />
-          <Badge variant="outline">
-            <Clock />
-            {teachingModule.estimatedTime}
-          </Badge>
           {teachingModule.sceneId !== null ? (
             <Badge variant="muted">
               <Film />
@@ -80,12 +95,11 @@ export function ModuleCard({
           </p>
         ) : null}
 
+        {/* 进度条放在这一块的**最后**：这一块贴底（mt-auto），底边固定，
+            所以进度条的位置就不再随「前置」换行、标签多少而上下漂。
+            之前它排在最前，前置或标签多一行，进度条就被顶高一整行，
+            同一行卡片之间对不齐。 */}
         <div className="mt-auto flex flex-col gap-2">
-          <ModuleProgress
-            moduleId={teachingModule.id}
-            moduleName={teachingModule.name}
-          />
-
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <span>前置：</span>
             {teachingModule.prerequisites.length === 0 ? (
@@ -100,19 +114,24 @@ export function ModuleCard({
           </div>
 
           <div className="flex flex-wrap gap-1.5 text-muted-foreground">
-            {teachingModule.tags.map((tag) => (
+            {visibleTagLabels(teachingModule.tags).map((label) => (
               <span
-                key={tag}
+                key={label}
                 className="rounded bg-muted px-1.5 py-0.5 text-xs"
               >
-                {tag}
+                {label}
               </span>
             ))}
           </div>
+
+          <ModuleProgress
+            moduleId={teachingModule.id}
+            moduleName={teachingModule.name}
+          />
         </div>
       </CardContent>
 
-      <div className="mt-auto border-t px-5 pt-3">
+      <div className="mt-auto border-t border-rule px-5 pt-3">
         <Link
           href={teachingModule.href}
           className="flex items-center justify-between text-sm font-medium transition-colors group-hover:text-primary"

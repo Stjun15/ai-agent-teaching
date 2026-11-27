@@ -199,7 +199,7 @@ export function ErrorBookSection() {
     <section aria-label="错题本" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 className="text-sm font-semibold">错题本</h2>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           点评判为不通过时记录，兜底输出不写；按第 1 / 3 / 7 / 14 天排复习
         </span>
         {data !== null && data.dueCount > 0 ? (
@@ -207,7 +207,7 @@ export function ErrorBookSection() {
             type="button"
             variant={dueOnly ? "default" : "outline"}
             size="sm"
-            className="ml-auto h-7 text-[11px]"
+            className="ml-auto h-7 text-xs"
             aria-pressed={dueOnly}
             onClick={toggleDueOnly}
           >
@@ -239,7 +239,7 @@ export function ErrorBookSection() {
             ))}
           </select>
           {data.total > 0 ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               共 {data.total} 条
             </span>
           ) : null}
@@ -283,7 +283,7 @@ export function ErrorBookSection() {
             {data.errors.map((item) => (
               <li
                 key={item.id}
-                className="rounded-lg border px-3 py-2 text-xs leading-relaxed"
+                className="star-card rounded-lg border border-rule px-3 py-2 text-xs leading-relaxed"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
@@ -301,12 +301,12 @@ export function ErrorBookSection() {
                   {isReviewDue(item.nextReviewAt) ? (
                     <Badge variant="levelHigh">该复习了</Badge>
                   ) : null}
-                  <span className="ml-auto text-[11px] text-muted-foreground">
+                  <span className="ml-auto text-xs text-muted-foreground">
                     {formatTime(item.createdAt)}
                   </span>
                 </div>
 
-                <p className="mt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   {reviewScheduleText(item)}
                 </p>
 
@@ -320,7 +320,7 @@ export function ErrorBookSection() {
                   <summary className="cursor-pointer text-muted-foreground">
                     当时的提交
                   </summary>
-                  <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-[11px] whitespace-pre-wrap">
+                  <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs whitespace-pre-wrap">
                     {item.studentAnswer}
                   </pre>
                 </details>
@@ -338,14 +338,14 @@ export function ErrorBookSection() {
                     <summary className="cursor-pointer text-muted-foreground">
                       参考写法
                     </summary>
-                    <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-[11px] whitespace-pre-wrap">
+                    <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs whitespace-pre-wrap">
                       {item.correctExample}
                     </pre>
                   </details>
                 ) : null}
 
                 {item.relatedAntiPattern ? (
-                  <p className="mt-2 text-[11px] text-muted-foreground">
+                  <p className="mt-2 text-xs text-muted-foreground">
                     关联反模式：{item.relatedAntiPattern}
                   </p>
                 ) : null}
@@ -488,7 +488,7 @@ export function PromptHistorySection() {
     <section aria-label="Prompt 历史" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 className="text-sm font-semibold">Prompt 历史</h2>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           每次真实点评一条，评分满分 {PROMPT_SCORE_MAX}
         </span>
       </div>
@@ -516,7 +516,7 @@ export function PromptHistorySection() {
             ))}
           </select>
           {data.total > 0 ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               共 {data.total} 条
             </span>
           ) : null}
@@ -558,7 +558,7 @@ export function PromptHistorySection() {
             {data.history.map((item) => (
               <li
                 key={item.id}
-                className="rounded-lg border px-3 py-2 text-xs leading-relaxed"
+                className="star-card rounded-lg border border-rule px-3 py-2 text-xs leading-relaxed"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
@@ -578,7 +578,7 @@ export function PromptHistorySection() {
                       / {PROMPT_SCORE_MAX}
                     </span>
                   </span>
-                  <span className="ml-auto text-[11px] text-muted-foreground">
+                  <span className="ml-auto text-xs text-muted-foreground">
                     第 {item.attemptNumber} 次 · {formatTime(item.createdAt)}
                   </span>
                 </div>
@@ -587,7 +587,7 @@ export function PromptHistorySection() {
                   <summary className="cursor-pointer text-muted-foreground">
                     提交的 Prompt
                   </summary>
-                  <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-[11px] whitespace-pre-wrap">
+                  <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs whitespace-pre-wrap">
                     {item.content}
                   </pre>
                 </details>
@@ -614,8 +614,13 @@ export function PromptHistorySection() {
 
                 {item.issues.length > 0 ? (
                   <ul className="mt-2 flex flex-col gap-1">
-                    {item.issues.map((issue) => (
-                      <li key={`${issue.type}-${issue.detail}`}>
+                    {item.issues.map((issue, index) => (
+                      // key 不能用 `${type}-${detail}` 单独决定：同一条点评里
+                      // 两处「严重错误：缺少 description」在语义上是两条独立问题
+                      // （针对不同工具 / 不同参数），文本却可能一模一样。
+                      // 加 index 兜底与 `report-sections.tsx` 的评分维度同理：
+                      // 顺序稳定，且不需要 detail 唯一。
+                      <li key={`${issue.type}-${issue.detail}-${index}`}>
                         <Badge
                           variant={
                             issue.type === "严重错误" ? "levelLow" : "muted"
@@ -758,21 +763,21 @@ function CorrectForm({
     <div className="mt-2 flex flex-col gap-2 border-t pt-2">
       <label
         htmlFor={`correction-${errorId}`}
-        className="text-[11px] text-muted-foreground"
+        className="text-xs text-muted-foreground"
       >
         请重新写出正确答案：
       </label>
       <textarea
         id={`correction-${errorId}`}
         rows={3}
-        className="w-full resize-y rounded-md border bg-background px-2 py-1.5 font-mono text-[11px] focus:ring-1 focus:ring-ring focus:outline-none"
+        className="w-full resize-y rounded-md border bg-background px-2 py-1.5 font-mono text-xs focus:ring-1 focus:ring-ring focus:outline-none"
         placeholder="在这里订正你的答案…"
         value={state.answer}
         onChange={(e) => onAnswerChange(e.target.value)}
         disabled={state.submitting}
       />
       {state.error ? (
-        <p className="text-[11px] text-destructive">{state.error}</p>
+        <p className="text-xs text-destructive">{state.error}</p>
       ) : null}
       <Button
         type="button"

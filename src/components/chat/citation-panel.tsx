@@ -70,7 +70,7 @@ export function CitationList({ citations }: { citations: readonly Citation[] }) 
             ) : null}
           </div>
 
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             {citation.snippet}
           </p>
 

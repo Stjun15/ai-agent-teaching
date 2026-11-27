@@ -203,7 +203,7 @@ export function KnowledgeCard({
 
   if (!mounted) {
     return (
-      <div className="rounded-lg border px-4 py-6">
+      <div className="rounded-lg border border-rule px-4 py-6">
         <div className="h-40 animate-pulse rounded bg-muted/50" />
       </div>
     );
@@ -283,7 +283,7 @@ export function KnowledgeCard({
     <CardShell>
       <div className="mb-3 flex items-center gap-2">
         <CheckCircle2
-          className="size-4 shrink-0 text-emerald-600"
+          className="size-4 shrink-0 text-ok"
           aria-hidden
         />
         <span className="text-sm font-medium">
@@ -330,7 +330,7 @@ export function KnowledgeCard({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-md border bg-muted/20 px-3 py-2">
-              <p className="mb-1 text-[11px] font-medium text-muted-foreground">
+              <p className="mb-1 text-xs font-medium text-muted-foreground">
                 你的回答
               </p>
               {studentParts.length > 0 ? (
@@ -345,8 +345,8 @@ export function KnowledgeCard({
                 </p>
               )}
             </div>
-            <div className="rounded-md border bg-emerald-50/50 px-3 py-2 dark:bg-emerald-950/20">
-              <p className="mb-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+            <div className="rounded-md border bg-ok-soft px-3 py-2 dark:bg-ok-soft">
+              <p className="mb-1 text-xs font-medium text-ok dark:text-ok">
                 参考答案
               </p>
               <ul className="list-inside list-disc space-y-1 text-[12px] leading-relaxed">
@@ -409,7 +409,7 @@ export function KnowledgeCard({
 
 function CardShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border px-4 py-4">{children}</div>
+    <div className="rounded-lg border border-rule px-4 py-4">{children}</div>
   );
 }
 
@@ -438,7 +438,7 @@ function CompareBlock({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-md border bg-muted/20 px-3 py-2">
-          <p className="mb-1 text-[11px] font-medium text-muted-foreground">
+          <p className="mb-1 text-xs font-medium text-muted-foreground">
             你的回答
           </p>
           <p className="text-[12px] leading-relaxed whitespace-pre-wrap">
@@ -447,8 +447,8 @@ function CompareBlock({
             )}
           </p>
         </div>
-        <div className="rounded-md border bg-emerald-50/50 px-3 py-2 dark:bg-emerald-950/20">
-          <p className="mb-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+        <div className="rounded-md border bg-ok-soft px-3 py-2 dark:bg-ok-soft">
+          <p className="mb-1 text-xs font-medium text-ok dark:text-ok">
             参考答案
           </p>
           <p className="text-[12px] leading-relaxed">{reference}</p>
@@ -476,7 +476,7 @@ function ExplanationToggle({
   return (
     <button
       type="button"
-      className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+      className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
       onClick={onToggle}
     >
       {expanded ? (

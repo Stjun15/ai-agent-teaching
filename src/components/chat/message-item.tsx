@@ -258,7 +258,7 @@ function ThinkingChain({ steps }: { steps: readonly ThinkingStep[] }) {
           </span>
         )}
       </summary>
-      <pre className="mt-1 max-h-80 overflow-auto rounded-md bg-muted/60 px-2 py-1.5 text-[11px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+      <pre className="mt-1 max-h-80 overflow-auto rounded-md bg-muted/60 px-2 py-1.5 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
         {steps.map((s) => s.content).join("")}
       </pre>
     </details>

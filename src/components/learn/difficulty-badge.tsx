@@ -29,6 +29,16 @@ const LEVEL_VARIANT = {
   high: "levelHigh",
 } as const;
 
+/**
+ * 只给档位词（入门 / 进阶 / 挑战）。
+ *
+ * 给「不需要完整徽标、但要告诉读者多难」的地方用：首页课程大纲原来是
+ * 5 根 1px 竖条，靠数格子理解 —— 12 行列表里读者不会去数。
+ */
+export function difficultyLevelLabel(difficulty: number): string {
+  return LEVEL_TEXT[levelOf(difficulty)];
+}
+
 export function DifficultyBadge({
   difficulty,
   className,

@@ -134,7 +134,7 @@ export function ExplainColdStart({
           <CardContent>
             {/* 头部 */}
             <div className="mb-4 flex items-start gap-3">
-              <Axe className="mt-0.5 size-5 shrink-0 text-orange-500" />
+              <Axe className="mt-0.5 size-5 shrink-0 text-warn" />
               <div>
                 <h2 className="text-lg font-semibold">
                   怎么造：三板斧 + 一条龙骨
@@ -154,7 +154,7 @@ export function ExplainColdStart({
                   <button
                     key={axe.title}
                     type="button"
-                    className="w-full rounded-lg border bg-card text-left transition-colors hover:bg-muted/30"
+                    className="w-full rounded-lg border border-rule bg-card text-left transition-colors hover:bg-muted/30"
                     onClick={() => {
                       setExpandedAxes((prev) => {
                         const next = new Set(prev);

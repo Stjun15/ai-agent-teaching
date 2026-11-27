@@ -1,5 +1,9 @@
 /**
- * 知识库向量索引（knowledge_embeddings 表）的数据访问
+ * 知识库向量索引的数据访问
+ *
+ * 两张同构表：
+ * - `knowledge_embeddings`：全量知识库；
+ * - `replica_knowledge_embeddings`：只含复刻页的 8 篇文档。
  *
  * 写入者只有 `scripts/rag-index.ts`（离线索引脚本，先清后写整表重建）；
  * 应用运行期只读 —— 与 lecture_cache 同一条纪律：索引内容必须全部来自
@@ -56,58 +60,72 @@ function chunkId(pagePath: string, ordinal: number): string {
   return `${pagePath}#${ordinal}`;
 }
 
-export const knowledgeEmbeddingDb = {
-  /**
-   * 整表重建：一个事务里先清后写。索引脚本只走这一个入口 —— 半途失败的
-   * 索引比没有索引更糟（查询时会拿到「看起来能用」的残缺召回）。
-   */
-  rebuildAll(chunks: KnowledgeChunk[]): void {
-    const db = getDb();
-    db.exec("BEGIN IMMEDIATE");
-    try {
-      db.prepare("DELETE FROM knowledge_embeddings").run();
-      const insert = db.prepare(
-        `INSERT INTO knowledge_embeddings
-           (id, page_path, page_id, heading, ordinal, content, embedding, model, dim, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      );
-      for (const chunk of chunks) {
-        insert.run(
-          chunkId(chunk.pagePath, chunk.ordinal),
-          chunk.pagePath,
-          chunk.pageId,
-          chunk.heading,
-          chunk.ordinal,
-          chunk.content,
-          Buffer.from(
-            chunk.embedding.buffer,
-            chunk.embedding.byteOffset,
-            chunk.embedding.byteLength,
-          ),
-          chunk.model,
-          chunk.embedding.length,
-          nowIso(),
+function createEmbeddingStore(
+  table: "knowledge_embeddings" | "replica_knowledge_embeddings",
+) {
+  return {
+    /**
+     * 整表重建：一个事务里先清后写。索引脚本只走这一个入口 —— 半途失败的
+     * 索引比没有索引更糟（查询时会拿到「看起来能用」的残缺召回）。
+     */
+    rebuildAll(chunks: KnowledgeChunk[]): void {
+      const db = getDb();
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        db.prepare(`DELETE FROM ${table}`).run();
+        const insert = db.prepare(
+          `INSERT INTO ${table}
+             (id, page_path, page_id, heading, ordinal, content, embedding, model, dim, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         );
+        for (const chunk of chunks) {
+          insert.run(
+            chunkId(chunk.pagePath, chunk.ordinal),
+            chunk.pagePath,
+            chunk.pageId,
+            chunk.heading,
+            chunk.ordinal,
+            chunk.content,
+            Buffer.from(
+              chunk.embedding.buffer,
+              chunk.embedding.byteOffset,
+              chunk.embedding.byteLength,
+            ),
+            chunk.model,
+            chunk.embedding.length,
+            nowIso(),
+          );
+        }
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
       }
-      db.exec("COMMIT");
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
-  },
+    },
 
-  /** 全量加载到内存。当前语料（66 页 × 按节切块）几百条，余弦在内存算微秒级。 */
-  listAll(): KnowledgeChunk[] {
-    const rows = getDb()
-      .prepare("SELECT * FROM knowledge_embeddings ORDER BY page_path, ordinal")
-      .all() as KnowledgeChunkRow[];
-    return rows.map(toRow);
-  },
+    /** 全量加载到内存。当前语料几百条，余弦在内存算微秒级。 */
+    listAll(): KnowledgeChunk[] {
+      const rows = getDb()
+        .prepare(`SELECT * FROM ${table} ORDER BY page_path, ordinal`)
+        .all() as KnowledgeChunkRow[];
+      return rows.map(toRow);
+    },
 
-  count(): number {
-    const row = getDb()
-      .prepare("SELECT count(*) AS c FROM knowledge_embeddings")
-      .get() as { c: number };
-    return asNumber(row.c);
-  },
-};
+    count(): number {
+      const row = getDb()
+        .prepare(`SELECT count(*) AS c FROM ${table}`)
+        .get() as { c: number };
+      return asNumber(row.c);
+    },
+  };
+}
+
+/** 全量知识库（11 篇通用概念页 + 复刻页文档）。 */
+export const knowledgeEmbeddingDb = createEmbeddingStore(
+  "knowledge_embeddings",
+);
+
+/** 复刻页专用知识库（只含 8 篇复刻文档）。 */
+export const replicaEmbeddingDb = createEmbeddingStore(
+  "replica_knowledge_embeddings",
+);

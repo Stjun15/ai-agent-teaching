@@ -10,6 +10,48 @@ import { LEARNING_STEPS } from "@/lib/learning-steps";
 import { cn } from "@/lib/utils";
 
 /**
+ * 移动端的步骤条（一行）。
+ *
+ * 窄屏上把七步竖排列表放在正文之前，首屏就被导航占满了（走查确认）。
+ * 这里只保留「七步 → 当前第几步」，横向可滑，切步仍然一次点击。
+ */
+export function StepNavCompact({
+  moduleId,
+  currentStepId,
+}: {
+  moduleId: string;
+  currentStepId: StepType;
+}) {
+  return (
+    <nav
+      aria-label="学习步骤"
+      className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-1 lg:hidden"
+    >
+      {LEARNING_STEPS.map((step, index) => {
+        const isCurrent = step.id === currentStepId;
+
+        return (
+          <Link
+            key={step.id}
+            href={`/learn/${moduleId}/${step.id}`}
+            aria-current={isCurrent ? "step" : undefined}
+            title={step.detail}
+            className={cn(
+              "shrink-0 rounded-full px-2.5 py-1 text-xs whitespace-nowrap transition-colors",
+              isCurrent
+                ? "bg-primary font-medium text-primary-foreground"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            {index + 1}. {step.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
  * 步骤导航（模块页左栏）。横向折叠：收起时整块收窄成一条竖排的窄按钮，
  * 点击再展开成完整步骤列表。三种状态有明确含义不混用：
  * - `done`：已完成（将来由学习路径数据决定）
@@ -35,7 +77,7 @@ export function StepNav({
         initial={{ opacity: 0, width: 0 }}
         animate={{ opacity: 1, width: "auto" }}
         exit={{ opacity: 0, width: 0 }}
-        className="w-fit rounded-md border bg-card p-2"
+        className="w-fit rounded-lg border border-rule bg-card p-2"
       >
         <button
           type="button"
@@ -53,7 +95,7 @@ export function StepNav({
   }
 
   return (
-    <nav aria-label="学习步骤" className="w-fit rounded-md border bg-card p-3">
+    <nav aria-label="学习步骤" className="w-fit rounded-lg border border-rule bg-card p-3">
       <div className="mb-3 flex items-center justify-between gap-4">
         <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           学习步骤
@@ -90,9 +132,9 @@ export function StepNav({
               >
                 <span
                   className={cn(
-                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border text-[10px] transition-colors duration-300",
+                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border text-xs transition-colors duration-300",
                     isDone
-                      ? "border-transparent bg-emerald-500 text-white"
+                      ? "border-transparent bg-ok text-white"
                       : isCurrent
                         ? "border-primary bg-primary/10 text-primary shadow-[0_0_0_2px_var(--primary)]/20"
                         : "border-muted-foreground/40",
