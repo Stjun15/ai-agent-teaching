@@ -57,8 +57,8 @@ export function AssignmentCard({
   if (!assignment) return null;
 
   return (
-    <div className="rounded-lg border bg-card">
-      <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5">
+    <div className="rounded-lg border border-rule bg-card">
+      <div className="flex items-center gap-2 border-b border-rule bg-muted/40 px-3 py-1.5">
         <ClipboardCheck className="size-4" />
         <span className="text-xs font-medium">现在轮到你</span>
       </div>
@@ -66,7 +66,7 @@ export function AssignmentCard({
         <MarkdownView source={assignment} />
       </div>
       {showTaskTypeFooter ? (
-        <div className="border-t bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
+        <div className="border-t border-rule bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
           提交前，请在上方编辑器选择与本作业相符的「交付类型」（Prompt / 工具描述
           / 代码）—— 点评按所选类型取评分标准，选错会得到不相关的建议。
         </div>

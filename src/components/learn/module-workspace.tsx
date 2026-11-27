@@ -23,7 +23,7 @@ import { MasteryCheck } from "@/components/learn/mastery-check";
 import { ObservePanel } from "@/components/learn/observe-panel";
 import { PathAdjustmentList } from "@/components/learn/path-adjustment-list";
 import { PracticePanel } from "@/components/learn/practice-panel";
-import { StepNav } from "@/components/learn/step-nav";
+import { StepNav, StepNavCompact } from "@/components/learn/step-nav";
 import { ChatPanel } from "@/components/chat/chat-panel";
 import { LearnDashboard } from "@/components/chat/learn-dashboard";
 import { TextAnswerArea } from "@/components/learn/text-answer-area";
@@ -355,13 +355,16 @@ export function ModuleWorkspace({
         <div className="mt-6 flex flex-wrap xl:flex-nowrap">
           {/* 左栏 */}
           <aside
-            className="flex w-full shrink-0 flex-col gap-4 lg:sticky lg:top-20 lg:w-[var(--col-w)] lg:self-start"
+            className="flex w-full shrink-0 flex-col gap-4 max-lg:order-2 lg:sticky lg:top-20 lg:w-[var(--col-w)] lg:self-start"
             style={{ "--col-w": `${leftWidth}px` } as CSSProperties}
           >
-            <StepNav
-              moduleId={teachingModule.id}
-              currentStepId={currentStepId}
-            />
+            {/* 窄屏用中栏顶部的一行步骤条，完整七步列表只在并排时作为左栏出现 */}
+            <div className="hidden lg:block">
+              <StepNav
+                moduleId={teachingModule.id}
+                currentStepId={currentStepId}
+              />
+            </div>
             <PathAdjustmentList />
           </aside>
 
@@ -386,14 +389,19 @@ export function ModuleWorkspace({
           断点用 lg 而不是 xl：与左栏「lg 起固定宽」成对 —— 左栏一旦固定宽，
           中栏就得让出剩余空间，两者必须在同一个断点切换。
         */}
-          <div className="flex min-w-0 basis-full flex-col gap-4 lg:flex-1 lg:basis-0">
+          <div className="flex min-w-0 basis-full flex-col gap-4 max-lg:order-1 lg:flex-1 lg:basis-0">
+            {/* 窄屏：正文优先。步骤收成一行放在最上面，做完/切步都不必先滚过七行列表。 */}
+            <StepNavCompact
+              moduleId={teachingModule.id}
+              currentStepId={currentStepId}
+            />
             {/*
             当前步横幅：七步共用同一工作区，切步只换左栏高亮 —— 零基础
             走查实测学生感知不到「切步发生了」。在中栏顶部常驻一条横幅，
             把「我在第几步、这一步要做什么」放进视线主轴。
           */}
             {currentStep ? (
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border bg-muted/40 px-3 py-2">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-rule bg-muted/40 px-3 py-2">
                 <span className="text-sm font-medium">
                   第 {stepIndex(currentStep.id) + 1} / {LEARNING_STEPS.length}{" "}
                   步 · {currentStep.label}
@@ -650,7 +658,7 @@ export function ModuleWorkspace({
             </aside>
           ) : (
             <aside
-              className="flex w-full shrink-0 flex-col gap-4 xl:sticky xl:top-20 xl:w-[var(--col-w)] xl:self-start"
+              className="flex w-full shrink-0 flex-col gap-4 max-lg:order-3 xl:sticky xl:top-20 xl:w-[var(--col-w)] xl:self-start"
               style={{ "--col-w": `${rightWidth}px` } as CSSProperties}
             >
               <LearnDashboard

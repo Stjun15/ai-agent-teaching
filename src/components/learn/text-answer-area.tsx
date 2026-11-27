@@ -137,7 +137,7 @@ export function TextAnswerArea({
 
       {validationStatus === "validating" ? (
         <p
-          className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground"
+          className="flex items-center gap-2 rounded-lg border border-rule bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground"
           role="status"
         >
           <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -156,7 +156,7 @@ export function TextAnswerArea({
       ) : null}
 
       {validationStatus === "done" && result !== null ? (
-        <div className="rounded-lg border bg-background px-4 py-3.5">
+        <div className="rounded-lg border border-rule bg-background px-4 py-3.5">
           <div className="flex items-baseline gap-3">
             <span className="text-2xl font-semibold tabular-nums">
               {result.totalScore}
@@ -185,7 +185,7 @@ export function TextAnswerArea({
           ) : null}
           {/* 未通过时先送学生回源头补概念，再回来改 —— 兜底结果不算学生不会。 */}
           {result.totalScore < 75 && result.usedFallback !== true ? (
-            <div className="mt-3 rounded-md border bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
+            <div className="mt-3 rounded-md border border-rule bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
               <p className="font-medium text-foreground">
                 先回去补一下，再回来改
               </p>

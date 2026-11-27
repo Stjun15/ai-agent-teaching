@@ -203,7 +203,7 @@ export function KnowledgeCard({
 
   if (!mounted) {
     return (
-      <div className="rounded-lg border px-4 py-6">
+      <div className="rounded-lg border border-rule px-4 py-6">
         <div className="h-40 animate-pulse rounded bg-muted/50" />
       </div>
     );
@@ -409,7 +409,7 @@ export function KnowledgeCard({
 
 function CardShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border px-4 py-4">{children}</div>
+    <div className="rounded-lg border border-rule px-4 py-4">{children}</div>
   );
 }
 

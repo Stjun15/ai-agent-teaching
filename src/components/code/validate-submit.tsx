@@ -195,7 +195,7 @@ function ValidatingNotice() {
   const elapsed = useElapsed(true);
   return (
     <p
-      className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground"
+      className="flex items-center gap-2 rounded-lg border border-rule bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground"
       role="status"
     >
       <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -244,7 +244,7 @@ function ValidationReport({
 
   const passed = result.isCorrect;
   return (
-    <div className="flex flex-col gap-4 rounded-lg border bg-background px-4 py-3.5">
+    <div className="flex flex-col gap-4 rounded-lg border border-rule bg-background px-4 py-3.5">
       {usedFallback ? (
         <p className="flex items-center gap-1.5 rounded-md bg-warn-soft px-2.5 py-1.5 text-xs text-warn dark:bg-warn-soft dark:text-warn">
           <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
@@ -335,7 +335,7 @@ function ValidationReport({
       {/* 未通过时先送学生回源头补概念，再回来改 —— 只在真实点评时给，
           兜底结果不算学生不会，不能据此劝人重学。 */}
       {!passed && !usedFallback && showReviewLinks ? (
-        <div className="rounded-md border bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
+        <div className="rounded-md border border-rule bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
           <p className="font-medium text-foreground">先回去补一下，改起来更快</p>
           <p className="mt-1 text-muted-foreground">
             上面这些失分点，大概率在前面两步就有答案：先回看概念讲解，再看一遍观察示范，然后按建议逐条改。

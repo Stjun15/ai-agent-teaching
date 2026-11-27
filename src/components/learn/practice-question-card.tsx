@@ -69,7 +69,7 @@ export function PracticeQuestionCard({
   onAnswer: (value: string) => void;
 }) {
   return (
-    <li className="flex flex-col gap-2.5 rounded-lg border bg-background px-4 py-3.5">
+    <li className="flex flex-col gap-2.5 rounded-lg border border-rule bg-background px-4 py-3.5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="muted">{question.type}</Badge>
         <span className="text-xs text-muted-foreground">

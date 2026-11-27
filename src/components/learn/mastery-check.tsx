@@ -77,7 +77,7 @@ export function MasteryCheck({
       />
 
       {notStarted ? (
-        <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 px-4 py-3.5">
+        <div className="flex flex-col gap-2 rounded-lg border border-rule bg-muted/30 px-4 py-3.5">
           <p className="flex items-center gap-1.5 text-sm font-medium">
             <BookOpen className="size-4" aria-hidden />
             还没有判定数据
