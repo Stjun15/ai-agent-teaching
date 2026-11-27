@@ -20,9 +20,10 @@
  * 两路分数量纲完全不同（关键词无上界、余弦 0~1），排名是唯一公共语言。
  */
 
-import { knowledgeEmbeddingDb } from "@/lib/db";
+import { knowledgeEmbeddingDb, replicaEmbeddingDb } from "@/lib/db";
+import { isReplicaDocPath } from "@/lib/replica-docs";
 
-import { getPage, query, type WikiHit } from "@/wiki";
+import { getPage, listPagePaths, query, type WikiHit } from "@/wiki";
 
 import { cosine, embedTexts, readEmbeddingSettings } from "./embeddings";
 
@@ -33,6 +34,9 @@ export const HYBRID_CANDIDATES = 8;
 export const RRF_K = 60;
 
 export type RetrievalMode = "keyword" | "hybrid";
+
+/** 检索目标知识库。`replica` 只含复刻页的 8 篇文档。 */
+export type KnowledgeCollection = "default" | "replica";
 
 export interface HybridRetrievalResult {
   drafts: {
@@ -80,8 +84,11 @@ export function fuseRrf(
 export async function vectorRank(
   question: string,
   candidates: number = HYBRID_CANDIDATES,
+  collection: KnowledgeCollection = "default",
 ): Promise<{ path: string; snippet: string; cosine: number }[]> {
-  const chunks = knowledgeEmbeddingDb.listAll();
+  const store =
+    collection === "replica" ? replicaEmbeddingDb : knowledgeEmbeddingDb;
+  const chunks = store.listAll();
   if (chunks.length === 0) {
     throw new Error("向量索引为空，请先运行 pnpm rag:index。");
   }
@@ -122,15 +129,24 @@ export async function retrieveHybrid(
   question: string,
   topK: number,
   toRelevance: (score: number) => number,
+  collection: KnowledgeCollection = "default",
 ): Promise<HybridRetrievalResult> {
-  const keyword = await query(question, { topK: HYBRID_CANDIDATES })
+  // 关键词路也得限定范围，否则全量库里同名的通用概念页会混进复刻引用。
+  const scopePaths =
+    collection === "replica"
+      ? listPagePaths().filter((path) => isReplicaDocPath(path))
+      : undefined;
+  const keyword = await query(question, {
+    topK: HYBRID_CANDIDATES,
+    paths: scopePaths,
+  })
     .then((result) => result.hits)
     .catch(() => [] as WikiHit[]);
 
   let vector: Awaited<ReturnType<typeof vectorRank>> = [];
   let usedFallback = false;
   try {
-    vector = await vectorRank(question);
+    vector = await vectorRank(question, HYBRID_CANDIDATES, collection);
   } catch {
     usedFallback = true;
   }

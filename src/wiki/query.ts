@@ -44,6 +44,8 @@ const PHRASE_BONUS = 20;
 export interface WikiQueryOptions {
   /** 把检索范围限定到该页面及其直接邻居（出链 + 入链） */
   related?: string;
+  /** 只在这些页面路径里检索（用于按知识库范围隔离，如复刻知识库） */
+  paths?: readonly string[];
   /** 返回条数上限，默认 5 */
   topK?: number;
 }
@@ -62,9 +64,9 @@ export async function query(
   const scope = options.related
     ? buildScope(options.related, pages, refIndex)
     : null;
-  const candidates = scope
-    ? pages.filter((page) => scope.has(page.path))
-    : pages;
+  const candidates = (
+    scope ? pages.filter((page) => scope.has(page.path)) : pages
+  ).filter((page) => !options.paths || options.paths.includes(page.path));
 
   const tokens = tokenize(question);
   const scored = candidates

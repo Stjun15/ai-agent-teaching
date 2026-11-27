@@ -29,7 +29,11 @@
  */
 
 import type { SSEEvent } from "../sse-server";
-import { retrieveHybrid, type RetrievalMode } from "./rag-hybrid";
+import {
+  retrieveHybrid,
+  type KnowledgeCollection,
+  type RetrievalMode,
+} from "./rag-hybrid";
 
 /** 见文件头：归一化用的参考分。 */
 const REFERENCE_SCORE = 40;
@@ -79,20 +83,26 @@ function toRelevance(score: number): number {
 export async function retrieveCitations(
   question: string,
   topK: number = DEFAULT_CITATION_COUNT,
+  collection: KnowledgeCollection = "default",
 ): Promise<CitationDraft[]> {
-  const { drafts } = await retrieveCitationsDetailed(question, topK);
+  const { drafts } = await retrieveCitationsDetailed(
+    question,
+    topK,
+    collection,
+  );
   return drafts;
 }
 
 export async function retrieveCitationsDetailed(
   question: string,
   topK: number = DEFAULT_CITATION_COUNT,
+  collection: KnowledgeCollection = "default",
 ): Promise<{
   drafts: CitationDraft[];
   mode: RetrievalMode;
   usedFallback: boolean;
 }> {
-  const result = await retrieveHybrid(question, topK, toRelevance);
+  const result = await retrieveHybrid(question, topK, toRelevance, collection);
   return {
     drafts: result.drafts
       .filter((draft) => draft.relevance >= MIN_RELEVANCE)
