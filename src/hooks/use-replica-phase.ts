@@ -21,14 +21,31 @@
  * 它只是「界面停在哪」，不是学习数据（掌握度/会话都按学生走库）。
  */
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "ai-teaching:replicaPhase";
+const VISITED_KEY = "ai-teaching:replicaPhaseVisited";
 const CHANGE_EVENT = "ai-teaching:replica-phase-change";
 
-/** 读阶段位置；越界或缺失一律回第 0 阶段。 */
+/** 从 `?phase=N` 读阶段；没有或越界返回 null。 */
+function readUrlPhase(phaseCount: number): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("phase");
+  if (raw === null) return null;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= 0 && parsed < phaseCount
+    ? parsed
+    : null;
+}
+
+/**
+ * 读阶段位置。
+ * 优先级：URL（可分享「我卡在第 N 阶段」）> 本地记录 > 第 0 阶段。
+ */
 export function readReplicaPhase(phaseCount: number): number {
   if (typeof window === "undefined") return 0;
+  const fromUrl = readUrlPhase(phaseCount);
+  if (fromUrl !== null) return fromUrl;
   const raw = window.localStorage.getItem(STORAGE_KEY);
   const parsed = raw === null ? 0 : Number(raw);
   return Number.isInteger(parsed) && parsed >= 0 && parsed < phaseCount
@@ -42,18 +59,42 @@ export function writeReplicaPhase(index: number): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+/**
+ * 真正打开过的阶段（位图）。
+ *
+ * 不能用「序号小于当前阶段」冒充已完成：学生可以直接点第五阶段，
+ * 前四个阶段并没有被访问过。这里只记录「确实打开过」，界面上的
+ * 「已看过」才有事实依据。
+ */
+function readVisitedMask(): number {
+  if (typeof window === "undefined") return 0;
+  const raw = window.localStorage.getItem(VISITED_KEY);
+  const parsed = raw === null ? 0 : Number(raw);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+function writeVisitedMask(mask: number): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(VISITED_KEY, String(mask));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, onChange);
   // 同浏览器的其他标签页改了位置也跟随（storage 事件只发给其他标签页）。
   window.addEventListener("storage", onChange);
+  // 手动改 URL 或前进/后退时也重新读 ?phase。
+  window.addEventListener("popstate", onChange);
   return () => {
     window.removeEventListener(CHANGE_EVENT, onChange);
     window.removeEventListener("storage", onChange);
+    window.removeEventListener("popstate", onChange);
   };
 }
 
 export function useReplicaPhase(phaseCount: number): {
   phaseIndex: number;
+  visitedMask: number;
   setPhaseIndex: (index: number) => void;
 } {
   const phaseIndex = useSyncExternalStore(
@@ -61,8 +102,24 @@ export function useReplicaPhase(phaseCount: number): {
     () => readReplicaPhase(phaseCount),
     () => 0,
   );
+  const visitedMask = useSyncExternalStore(subscribe, readVisitedMask, () => 0);
   const setPhaseIndex = useCallback((index: number) => {
+    // 先改 URL 再通知订阅者：否则 getSnapshot 仍会从旧 URL 读到旧阶段。
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("phase", String(index));
+      window.history.replaceState(null, "", url);
+    }
     writeReplicaPhase(index);
   }, []);
-  return { phaseIndex, setPhaseIndex };
+
+  // 打开过的阶段落盘，并把从 URL 进来的阶段同步成本地记录。
+  useEffect(() => {
+    writeReplicaPhase(phaseIndex);
+    const mask = readVisitedMask();
+    const bit = 1 << phaseIndex;
+    if ((mask & bit) === 0) writeVisitedMask(mask | bit);
+  }, [phaseIndex]);
+
+  return { phaseIndex, visitedMask, setPhaseIndex };
 }

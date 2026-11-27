@@ -35,6 +35,11 @@ import {
 } from "@/lib/platform-replica-phases";
 import type { TeachingModule } from "@/lib/modules";
 
+interface PhaseLesson {
+  content: string | null;
+  error: string | null;
+}
+
 export function PlatformReplicaWorkspace({
   teachingModule,
   allModules,
@@ -42,12 +47,19 @@ export function PlatformReplicaWorkspace({
   teachingModule: TeachingModule;
   allModules: readonly TeachingModule[];
 }) {
-  const { phaseIndex: activePhaseIndex, setPhaseIndex: setActivePhaseIndex } =
-    useReplicaPhase(REPLICA_PHASES.length);
-  const [wikiContent, setWikiContent] = useState<string | null>(null);
-  const [wikiLoading, setWikiLoading] = useState(true);
-  const [wikiError, setWikiError] = useState<string | null>(null);
+  const {
+    phaseIndex: activePhaseIndex,
+    visitedMask,
+    setPhaseIndex: setActivePhaseIndex,
+  } = useReplicaPhase(REPLICA_PHASES.length);
+  /** 每个阶段的讲义独立缓存：切回看过的阶段不会串内容。 */
+  const [lessons, setLessons] = useState<Record<number, PhaseLesson>>({});
   const [showToc, setShowToc] = useState(false);
+
+  const lesson = lessons[activePhaseIndex];
+  const wikiContent = lesson?.content ?? null;
+  const wikiError = lesson?.error ?? null;
+  const wikiLoading = lesson === undefined;
 
   // 与 ModuleWorkspace 同一条规则：进复刻就清掉其它讲留下的草稿与点评结果。
   useEffect(() => {
@@ -90,74 +102,69 @@ export function PlatformReplicaWorkspace({
     ) as HTMLElement | null;
     if (!el) return;
     container.scrollTo({
-      top: el.offsetTop - container.offsetTop,
+      top:
+        el.getBoundingClientRect().top -
+        container.getBoundingClientRect().top +
+        container.scrollTop -
+        8,
       behavior: "smooth",
     });
   }, []);
 
   /**
-   * 拉取完整教案。
+   * 按阶段拉取讲义。
    *
-   * 注意：这里**不**在开头同步置 `wikiLoading` —— 挂载时初值本来就是 true，
-   * 而重试按钮自己负责置位（见 `retryWikiContent`）。effect 里只 await
-   * 网络结果再落状态，不会造成 effect 内同步 setState 的级联渲染。
+   * 每个阶段的正文单独缓存：`lessons[阶段]` 既代表「已加载完成」，
+   * 也保存该阶段自己的内容。这样切回看过的阶段不会停在上一阶段的正文上。
+   * 失败只影响当前阶段；点「重试」会删掉该阶段的缓存，让 effect 重新拉取。
    */
-  const fetchWikiContent = useCallback(async () => {
-    try {
-      const res = await fetch(
-        "/api/module-content?moduleId=" + encodeURIComponent(teachingModule.id),
-      );
-      if (!res.ok) {
-        const body = await res
-          .json()
-          .catch(() => ({ message: String(res.status) }));
-        throw new Error(body.message ?? String(res.status));
-      }
-      const data = (await res.json()) as { content: string };
-      setWikiContent(data.content);
-    } catch (err: unknown) {
-      setWikiError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setWikiLoading(false);
-    }
-  }, [teachingModule.id]);
-
-  const retryWikiContent = useCallback(() => {
-    setWikiLoading(true);
-    setWikiError(null);
-    void fetchWikiContent();
-  }, [fetchWikiContent]);
-
-  const loadedPhaseRef = useRef<Set<number>>(new Set());
-
   useEffect(() => {
-    // 用 async IIFE 表达「只在 await 之后落状态」：effect 体内没有同步
-    // setState（fetchWikiContent 的 loading/error/content 更新都在 await 之后）。
+    if (lessons[activePhaseIndex]) return;
+
+    let cancelled = false;
+    const phaseId = String(activePhaseIndex).padStart(2, "0");
+
     void (async () => {
-      await fetchWikiContent();
-    })();
-  }, [fetchWikiContent]);
-
-  useEffect(() => {
-    if (wikiContent === null) return;
-    const loadPhase = async (phaseIdx: number) => {
-      if (loadedPhaseRef.current.has(phaseIdx)) return;
-      loadedPhaseRef.current = new Set(loadedPhaseRef.current).add(phaseIdx);
-      const phaseId = String(phaseIdx).padStart(2, "0");
       try {
         const res = await fetch(
           `/api/module-content?moduleId=platform-replica-${phaseId}`,
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(
+            (body as { message?: string }).message ?? String(res.status),
+          );
+        }
         const data = (await res.json()) as { content: string };
-        setWikiContent(data.content);
-      } catch {
-        loadedPhaseRef.current.delete(phaseIdx);
+        if (cancelled) return;
+        setLessons((prev) => ({
+          ...prev,
+          [activePhaseIndex]: { content: data.content, error: null },
+        }));
+      } catch (err: unknown) {
+        if (cancelled) return;
+        setLessons((prev) => ({
+          ...prev,
+          [activePhaseIndex]: {
+            content: null,
+            error: err instanceof Error ? err.message : String(err),
+          },
+        }));
       }
-    };
+    })();
 
-    loadPhase(activePhaseIndex);
-  }, [activePhaseIndex, wikiContent === null]);
+    return () => {
+      cancelled = true;
+    };
+  }, [activePhaseIndex, lessons]);
+
+  const retryLesson = useCallback(() => {
+    setLessons((prev) => {
+      const next = { ...prev };
+      delete next[activePhaseIndex];
+      return next;
+    });
+  }, [activePhaseIndex]);
 
   useEffect(() => {
     contentRef.current?.scrollTo({
@@ -226,10 +233,14 @@ export function PlatformReplicaWorkspace({
               3501px 的阶段卡一路撑到 4568px —— 中间 3867px 是空的。
               星轨就长在这块空白里（不是背景，是留白本身的图形）。 */}
           <div className="flex min-w-0 flex-col">
-            <nav aria-label="搭建阶段" className="flex flex-col gap-1">
+            <nav
+              aria-label="搭建阶段"
+              className="flex flex-col gap-1 lg:sticky lg:top-20 lg:z-10 lg:rounded-lg lg:bg-background/80 lg:py-2 lg:backdrop-blur-sm"
+            >
               {REPLICA_PHASES.map((p, i) => {
                 const isActive = i === activePhaseIndex;
-                const isDone = i < activePhaseIndex;
+                // 只认「真的打开过」的阶段，不再用序号小于当前阶段冒充完成。
+                const isDone = !isActive && (visitedMask & (1 << i)) !== 0;
                 const isLast = i === REPLICA_PHASES.length - 1;
 
                 return (
@@ -264,13 +275,13 @@ export function PlatformReplicaWorkspace({
                           ? "font-semibold text-foreground"
                           : isDone
                             ? "text-muted-foreground hover:text-foreground"
-                            : "text-muted-foreground/60 hover:text-muted-foreground")
+                            : "text-muted-foreground/80 hover:text-foreground")
                       }
                     >
                       <div>{p.title}</div>
-                      <div className="mt-0.5 text-xs leading-relaxed opacity-70">
+                      <div className="mt-0.5 text-xs leading-relaxed">
                         {isDone
-                          ? "已完成"
+                          ? "已看过"
                           : p.goal.length > 28
                             ? p.goal.slice(0, 28) + "..."
                             : p.goal}
@@ -297,7 +308,11 @@ export function PlatformReplicaWorkspace({
             )}
 
             {/* ---- 工具箱：验收脚本 / Skill 自查 / 交付与检验单 ---- */}
-            <ReplicaToolbox phase={phase!} moduleId={teachingModule.id} />
+            <ReplicaToolbox
+              key={phase.index}
+              phase={phase!}
+              moduleId={teachingModule.id}
+            />
 
             <div className="flex items-center justify-between">
               <Button
@@ -347,7 +362,7 @@ export function PlatformReplicaWorkspace({
                 variant="outline"
                 size="sm"
                 className="ml-2"
-                onClick={retryWikiContent}
+                onClick={retryLesson}
               >
                 重试
               </Button>
@@ -357,11 +372,12 @@ export function PlatformReplicaWorkspace({
           <Card className="mt-3">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base">完整教案</CardTitle>
+                <CardTitle className="text-base">本阶段详细讲义</CardTitle>
                 {tocItems.length > 0 ? (
                   <Button
                     variant={showToc ? "secondary" : "outline"}
                     size="sm"
+                    className="hidden lg:inline-flex"
                     onClick={() => setShowToc((v) => !v)}
                   >
                     <List className="mr-1 size-3.5" />
@@ -399,8 +415,8 @@ export function PlatformReplicaWorkspace({
               ) : null}
               <div
                 ref={contentRef}
-                className="prose prose-sm dark:prose-invert max-w-none min-w-0 flex-1 overflow-y-auto px-6 py-4 [&_li]:text-[clamp(12px,1.8vw,16px)] [&_p]:text-[clamp(12px,1.8vw,16px)] [&_pre]:text-[clamp(11px,1.6vw,14px)] [&_table]:text-[clamp(11px,1.6vw,14px)]"
-                style={{ maxHeight: "60vh" }}
+                className="prose prose-sm dark:prose-invert max-w-none min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4 [&_h2]:text-[1.15rem] [&_h2]:font-semibold [&_h3]:text-[1.02rem] [&_h3]:font-semibold [&_li]:text-[clamp(12px,1.6vw,15px)] [&_p]:text-[clamp(12px,1.6vw,15px)] [&_pre]:text-[clamp(11px,1.6vw,14px)] [&_table]:text-[clamp(11px,1.6vw,14px)]"
+                style={{ maxHeight: "70vh" }}
               >
                 <MarkdownView source={wikiContent ?? ""} />
               </div>
@@ -427,7 +443,7 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
           </span>
         </div>
         <CardTitle className="text-lg">{phase.title}</CardTitle>
-        <p className="text-base text-muted-foreground">{phase.goal}</p>
+        <p className="text-sm text-muted-foreground">{phase.goal}</p>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4">
@@ -440,12 +456,12 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
             {phase.tasks.map((task, i) => (
               <div key={i} className="rounded-lg border bg-background p-3">
                 <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-medium text-primary">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
                     {i + 1}
                   </span>
-                  <span className="text-base font-medium">{task.label}</span>
+                  <span className="text-sm font-medium">{task.label}</span>
                   {task.file ? (
-                    <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-base text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 font-mono text-sm text-muted-foreground">
                       <FileText className="size-3" />
                       {task.file}
                     </span>
@@ -453,7 +469,7 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
                   {task.moduleRef ? (
                     <Link
                       href={"/learn/" + task.moduleRef}
-                      className="inline-flex items-center gap-1 text-base text-primary underline-offset-4 hover:underline"
+                      className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
                     >
                       <FolderOpen className="size-3" />
                       {task.moduleRef}
@@ -462,13 +478,13 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
                 </div>
 
                 {task.detail ? (
-                  <p className="mb-2 text-base leading-relaxed whitespace-pre-line text-muted-foreground">
+                  <p className="mb-2 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
                     {task.detail}
                   </p>
                 ) : null}
 
                 {task.why ? (
-                  <p className="mb-2 rounded-md bg-primary/5 px-2.5 py-1.5 text-base leading-relaxed text-muted-foreground">
+                  <p className="mb-2 rounded-md bg-primary/5 px-2.5 py-1.5 text-sm leading-relaxed text-muted-foreground">
                     <span className="font-medium text-primary">
                       为什么有这步：
                     </span>
@@ -478,11 +494,11 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
 
                 {task.askAI ? (
                   <div className="mb-2 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-2 dark:border-blue-800 dark:bg-blue-950/30">
-                    <div className="mb-1 flex items-center gap-1 text-base font-medium text-blue-700 dark:text-blue-400">
+                    <div className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-700 dark:text-blue-400">
                       <MessageSquare className="size-3" />
                       试试先问 AI
                     </div>
-                    <p className="text-base leading-relaxed text-blue-800 dark:text-blue-300">
+                    <p className="text-sm leading-relaxed text-blue-800 dark:text-blue-300">
                       {task.askAI}
                     </p>
                   </div>
@@ -490,11 +506,11 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
 
                 {task.stuckPrompt ? (
                   <div className="mb-2 rounded-md border border-warn bg-warn-soft px-2.5 py-2 dark:border-warn dark:bg-warn-soft">
-                    <div className="mb-1 flex items-center gap-1 text-base font-medium text-warn dark:text-warn">
+                    <div className="mb-1 flex items-center gap-1 text-sm font-medium text-warn dark:text-warn">
                       <AlertTriangle className="size-3" />
                       卡住了？
                     </div>
-                    <p className="text-base leading-relaxed text-warn dark:text-warn">
+                    <p className="text-sm leading-relaxed text-warn dark:text-warn">
                       {task.stuckPrompt}
                     </p>
                   </div>
@@ -502,7 +518,7 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
 
                 {task.pitfalls && task.pitfalls.length > 0 ? (
                   <div className="rounded-md border border-warn bg-warn-soft px-2.5 py-2 dark:border-warn dark:bg-warn-soft">
-                    <div className="mb-1 flex items-center gap-1 text-base font-medium text-warn dark:text-warn">
+                    <div className="mb-1 flex items-center gap-1 text-sm font-medium text-warn dark:text-warn">
                       <AlertTriangle className="size-3" />
                       常见坑
                     </div>
@@ -510,7 +526,7 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
                       {task.pitfalls.map((p, j) => (
                         <li
                           key={j}
-                          className="text-base leading-relaxed text-warn dark:text-warn"
+                          className="text-sm leading-relaxed text-warn dark:text-warn"
                         >
                           {p}
                         </li>
@@ -523,7 +539,7 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-base">
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">
@@ -593,10 +609,10 @@ function PreKnowledgeSection({ entries }: { entries: PreKnowledgeEntry[] }) {
         onClick={() => setExpanded((v) => !v)}
         className="flex w-full items-center justify-between px-3 py-2 text-left"
       >
-        <div className="flex items-center gap-1.5 text-base font-medium text-green-700 dark:text-green-400">
-          <span className="text-base">📖</span>
+        <div className="flex items-center gap-1.5 text-sm font-medium text-green-700 dark:text-green-400">
+          <span className="text-sm">📖</span>
           前置知识速查
-          <span className="text-base font-normal text-green-600 dark:text-green-500">
+          <span className="text-sm font-normal text-green-600 dark:text-green-500">
             （{entries.length} 个词条，遇到不认识的先看这里）
           </span>
         </div>
@@ -608,7 +624,7 @@ function PreKnowledgeSection({ entries }: { entries: PreKnowledgeEntry[] }) {
         <div className="border-t border-green-200 px-3 py-2 dark:border-green-800">
           <ul className="space-y-1.5">
             {entries.map((e, i) => (
-              <li key={i} className="text-base leading-relaxed">
+              <li key={i} className="text-sm leading-relaxed">
                 <span className="font-medium text-green-800 dark:text-green-300">
                   {e.term}
                 </span>
@@ -619,7 +635,7 @@ function PreKnowledgeSection({ entries }: { entries: PreKnowledgeEntry[] }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-base text-green-600 dark:text-green-500">
+          <p className="mt-2 text-sm text-green-600 dark:text-green-500">
             还有词不懂？在下方对话里直接问导师：「xxx 是什么意思？」
           </p>
         </div>

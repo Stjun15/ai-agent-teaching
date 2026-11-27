@@ -55,16 +55,10 @@ const TONE_OPACITY = [0.55, 0.45, 0.34, 0.28, 0.2, 0.14];
 /**
  * 相邻星点之间的连线。
  *
- * 数值已预先算好并写成字符串（见文件头「为什么坐标全是字符串常量」）。
- * 容器 260×3867，百分比换算按 260 宽作基准取近似圆角。
+ * 不再预先算死宽度和角度：阶段卡高度会随内容变化（六阶段 1000–3500px
+ * 不等），固定角度只在一个高度下对得上。这里直接用星点的百分比坐标画线，
+ * 容器怎么伸缩，线都落在点上。
  */
-const SEGMENTS = [
-  { left: "30%", top: "4%", width: "68%", angle: "80deg" },
-  { left: "54%", top: "20%", width: "45%", angle: "95deg" },
-  { left: "38%", top: "37%", width: "56%", angle: "91deg" },
-  { left: "58%", top: "55%", width: "37%", angle: "98deg" },
-  { left: "44%", top: "72%", width: "32%", angle: "98deg" },
-] as const;
 
 export function ReplicaStarTrail({ className = "" }: { className?: string }) {
   return (
@@ -72,21 +66,31 @@ export function ReplicaStarTrail({ className = "" }: { className?: string }) {
       aria-hidden
       className={`star-trail pointer-events-none relative hidden select-none lg:block ${className}`}
     >
-      {/* 连线：路径本身，比星点暗一档，虚线让它是「路」而不是「光」。
-          `length` 按百分比算、`transform` 旋转，两端都对上星点。 */}
-      {SEGMENTS.map((segment, i) => (
-        <span
-          key={i}
-          className="star-trail-link"
-          style={{
-            left: segment.left,
-            top: segment.top,
-            width: segment.width,
-            transform: `rotate(${segment.angle})`,
-            opacity: 0.5 - i * 0.06,
-          }}
-        />
-      ))}
+      {/* 连线：SVG 只负责线，星点仍是 HTML 正圆（避免 preserveAspectRatio
+          把圆点拉成椭圆）。viewBox 用 0–100，x/y 直接是百分比。 */}
+      <svg
+        className="absolute inset-0 h-full w-full overflow-visible"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        {TRAIL.slice(0, -1).map((point, i) => {
+          const next = TRAIL[i + 1];
+          return (
+            <line
+              key={i}
+              x1={parseFloat(point.left)}
+              y1={parseFloat(point.top)}
+              x2={parseFloat(next.left)}
+              y2={parseFloat(next.top)}
+              stroke="color-mix(in oklch, var(--primary) 55%, transparent)"
+              strokeWidth={1}
+              strokeDasharray="2 4"
+              vectorEffect="non-scaling-stroke"
+              opacity={0.55 - i * 0.06}
+            />
+          );
+        })}
+      </svg>
 
       {/* 星点：前两颗给外晕，后面只留点本身 —— 越往下越接近「远处的光」 */}
       {TRAIL.map((point, i) => (
@@ -126,17 +130,6 @@ function ReplicaStarTrailStyles() {
 .star-trail {
   mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 94%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 94%);
-}
-.star-trail-link {
-  position: absolute;
-  height: 1px;
-  transform-origin: left center;
-  background-image: linear-gradient(
-    to right,
-    color-mix(in oklch, var(--primary) 55%, transparent) 0 2px,
-    transparent 2px 6px
-  );
-  background-size: 6px 1px;
 }
 .star-trail-dot {
   position: absolute;
