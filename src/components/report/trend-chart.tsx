@@ -12,10 +12,18 @@ import { MASTERY_MAX_SCORE } from "@/lib/scores";
  * 的风险。手写 SVG 的代价是这里 100 行左右，收益是它天然用 CSS 变量着色、
  * 跟着 `dark` class 走、以及**可测试**（见下）。
  *
- * 坐标计算抽成纯函数
+ * 为什么坐标用百分比而不是固定像素
+ * ----------------------------
+ * 原来画布固定 320×120，再靠 `h-32 w-full` 塞进报告页。SVG 保持宽高比，
+ * 在 1000px 宽的列里只会居中出现一条 320px 的细线，右侧全是空白（走查确认）。
+ * 现在路径用 0~100 的视图坐标 + `preserveAspectRatio="none"` 横向拉满，
+ * 描边用 `vector-effect="non-scaling-stroke"` 防止被拉粗；
+ * 点改成 HTML 圆点绝对定位 —— SVG 圆在非等比缩放下会变成椭圆。
+ *
+ * 坐标计算仍是纯函数
  * ----------------
- * `buildTrendPoints` 是纯函数：给一串分数和画布尺寸，返回每个点的像素坐标。
- * 这样「单点会不会退化、越界分数会不会画到框外」这类问题可以在 Node 里断言，
+ * `buildTrendPoints` 给一串分数，返回每个点在 0~100 坐标里的位置。
+ * 「单点会不会除零、越界分数会不会画到框外」这类问题可以在 Node 里断言，
  * 而不是靠肉眼看图（肉眼对 1 像素的偏差是不可靠的）。
  *
  * 为什么要额外给屏幕阅读器一段文字
@@ -31,20 +39,17 @@ export interface TrendPoint {
   score: number;
 }
 
-/** 画布尺寸与内边距（视图坐标，`svg` 用 `viewBox` 缩放）。 */
-const WIDTH = 320;
-const HEIGHT = 120;
-const PADDING = 16;
-
 export interface PlottedPoint {
+  /** 0~100，相对绘图区宽度。 */
   x: number;
+  /** 0~100，相对绘图区高度；0 是顶（满分），100 是底（0 分）。 */
   y: number;
   score: number;
   date: string;
 }
 
 /**
- * 把趋势点换算成视图坐标。
+ * 把趋势点换算成 0~100 的绘图坐标。
  *
  * x 按**序号**均分而不是按日期：掌握度是「每次回顾后更新」的，日期间隔本身
  * 不代表学习的节奏。按日期铺开会把「隔了三天补测一次」画成一段很长的平线，
@@ -53,16 +58,13 @@ export interface PlottedPoint {
 export function buildTrendPoints(
   points: readonly TrendPoint[],
 ): PlottedPoint[] {
-  const innerWidth = WIDTH - PADDING * 2;
-  const innerHeight = HEIGHT - PADDING * 2;
-
   return points.map((point, index) => {
     // 单点时除以 0 会得到 NaN，所以分母兜底为 1：单点就画在左端。
     const step = points.length > 1 ? index / (points.length - 1) : 0;
     const ratio = Math.min(Math.max(point.score / MASTERY_MAX_SCORE, 0), 1);
     return {
-      x: PADDING + step * innerWidth,
-      y: HEIGHT - PADDING - ratio * innerHeight,
+      x: step * 100,
+      y: (1 - ratio) * 100,
       score: point.score,
       date: point.date,
     };
@@ -87,75 +89,58 @@ export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
   }
 
   const plotted = buildTrendPoints(points);
+  const first = points[0];
   const last = points[points.length - 1];
 
   return (
-    <figure className="flex flex-col gap-1.5">
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        role="img"
-        aria-label={`掌握度趋势，共 ${points.length} 个数据点，最新 ${last.date} 为 ${last.score} 分（满分 ${MASTERY_MAX_SCORE}）`}
-        className="h-32 w-full text-primary"
-      >
-        {/* 上限与下限参考线：没有它们，折线的高低看不出量纲 */}
-        <line
-          x1={PADDING}
-          y1={PADDING}
-          x2={WIDTH - PADDING}
-          y2={PADDING}
-          className="stroke-border"
-          strokeDasharray="3 3"
-        />
-        <line
-          x1={PADDING}
-          y1={HEIGHT - PADDING}
-          x2={WIDTH - PADDING}
-          y2={HEIGHT - PADDING}
-          className="stroke-border"
-        />
-
-        <path
-          d={trendPathD(plotted)}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {plotted.map((point) => (
-          <circle
-            key={point.date}
-            cx={point.x}
-            cy={point.y}
-            r={3}
-            fill="currentColor"
-          />
-        ))}
-
-        <text
-          x={PADDING}
-          y={PADDING - 5}
-          className="fill-muted-foreground text-[9px]"
-        >
+    <figure className="flex flex-col gap-2">
+      {/* pl-7 留给 y 轴刻度，pb-6 留给首尾日期：绘图区本身只剩折线。 */}
+      <div className="relative h-40 w-full pl-7 pb-6 sm:h-48">
+        <span className="absolute top-0 left-0 w-6 text-right text-xs text-muted-foreground tabular-nums">
           {MASTERY_MAX_SCORE}
-        </text>
-        <text
-          x={PADDING}
-          y={HEIGHT - PADDING + 11}
-          className="fill-muted-foreground text-[9px]"
-        >
+        </span>
+        <span className="absolute bottom-6 left-0 w-6 text-right text-xs text-muted-foreground tabular-nums">
           0
-        </text>
-        <text
-          x={WIDTH - PADDING}
-          y={HEIGHT - PADDING + 11}
-          textAnchor="end"
-          className="fill-muted-foreground text-[9px]"
-        >
-          {last.date}
-        </text>
-      </svg>
+        </span>
+
+        <div className="relative h-full w-full border-b border-rule">
+          {/* 满分参考线：没有它，折线的高低看不出量纲 */}
+          <div className="absolute inset-x-0 top-0 border-t border-dashed border-border/70" />
+
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`掌握度趋势，共 ${points.length} 个数据点，最新 ${last.date} 为 ${last.score} 分（满分 ${MASTERY_MAX_SCORE}）`}
+            className="absolute inset-0 h-full w-full overflow-visible text-primary"
+          >
+            <path
+              d={trendPathD(plotted)}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+
+          {/* 圆点用 HTML：svg 圆会被横向拉伸成椭圆。 */}
+          {plotted.map((point) => (
+            <span
+              key={point.date}
+              title={`${point.date}：${point.score} 分`}
+              className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-card"
+              style={{ left: `${point.x}%`, top: `${point.y}%` }}
+            />
+          ))}
+        </div>
+
+        <div className="absolute right-0 bottom-0 left-7 flex justify-between text-xs text-muted-foreground tabular-nums">
+          <span>{first.date}</span>
+          <span>{last.date}</span>
+        </div>
+      </div>
 
       {/* 读屏用：把图上的信息逐条读出来，而不是只给一句「一张图」。 */}
       <ul className="sr-only">

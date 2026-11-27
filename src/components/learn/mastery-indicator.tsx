@@ -77,7 +77,9 @@ export function MasteryIndicator({
             indicatorClassName={mastery >= 60 ? "bg-ok" : "bg-warn"}
           />
           {caption ? (
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            // 窄屏先不给这段口径说明：它在首屏占三行，把正文又推下去一屏。
+            // 分数与进度条本身仍然在，口径留给并排布局后的右栏/宽屏。
+            <p className="hidden text-xs leading-relaxed text-muted-foreground sm:block">
               {caption}
             </p>
           ) : null}

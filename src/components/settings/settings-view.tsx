@@ -94,72 +94,96 @@ export function SettingsView() {
   }, [load]);
 
   return (
-    <div className="flex max-w-2xl flex-col gap-8">
-      {/* ---------- 主题（真实可用） ---------- */}
-      <SettingsSection
-        title="主题"
-        description="立即生效，并记住你的选择。"
-        badge={<Badge variant="levelLow">可用</Badge>}
-      >
-        <ThemeChoice />
-      </SettingsSection>
+    // 两栏：左边是真正能改/能看的配置，右边是身份与「为什么只有这些」。
+    // 之前单栏 max-w-2xl 贴左，1120 宽的版心右边空掉 400px，
+    // 看起来像页面没写完；两栏不是为了塞更多东西，是让留白落在两栏之间。
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
+      <div className="flex flex-col gap-8">
+        {/* ---------- 主题（真实可用） ---------- */}
+        <SettingsSection
+          title="主题"
+          description="立即生效，并记住你的选择。"
+          badge={<Badge variant="levelLow">可用</Badge>}
+        >
+          <ThemeChoice />
+        </SettingsSection>
 
-      {/* ---------- 模型（只读） ---------- */}
-      <SettingsSection
-        title="模型"
-        description="由服务端环境变量决定，页面内不可切换。"
-        badge={<Badge variant="muted">只读</Badge>}
-      >
-        {configError !== null ? (
-          <p className="text-xs leading-relaxed text-destructive">
-            读取服务端配置失败：{configError}
+        {/* ---------- 模型（只读） ---------- */}
+        <SettingsSection
+          title="模型"
+          description="由服务端环境变量决定，页面内不可切换。"
+          badge={<Badge variant="muted">只读</Badge>}
+        >
+          {configError !== null ? (
+            <p className="text-xs leading-relaxed text-destructive">
+              读取服务端配置失败：{configError}
+            </p>
+          ) : modelSettings === null ? (
+            <p className="text-xs text-muted-foreground">正在读取服务端配置…</p>
+          ) : (
+            <dl className="grid gap-2 text-xs sm:grid-cols-[8rem_1fr]">
+              <SettingRow label="接入点">{modelSettings.baseUrl}</SettingRow>
+              <SettingRow label="文本模型">
+                <code className="rounded bg-muted px-1.5 py-0.5">
+                  {modelSettings.textModel}
+                </code>
+              </SettingRow>
+              <SettingRow label="多模态模型">
+                <code className="rounded bg-muted px-1.5 py-0.5">
+                  {modelSettings.visionModel}
+                </code>
+              </SettingRow>
+              <SettingRow label="API 密钥">
+                {apiKeyConfigured === null ? (
+                  <span className="text-muted-foreground">读取中…</span>
+                ) : apiKeyConfigured ? (
+                  <Badge variant="levelLow">已配置</Badge>
+                ) : (
+                  <Badge variant="levelHigh">未配置</Badge>
+                )}
+              </SettingRow>
+            </dl>
+          )}
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            改模型要改服务端的 <code>DASHSCOPE_TEXT_MODEL</code> 环境变量并重启
+            —— 本页不提供下拉框，因为没有路由接受按请求指定模型，
+            那样的下拉框点了不会有任何变化。
           </p>
-        ) : modelSettings === null ? (
-          <p className="text-xs text-muted-foreground">正在读取服务端配置…</p>
-        ) : (
-          <dl className="grid gap-2 text-xs sm:grid-cols-[8rem_1fr]">
-            <SettingRow label="接入点">{modelSettings.baseUrl}</SettingRow>
-            <SettingRow label="文本模型">
-              <code className="rounded bg-muted px-1.5 py-0.5">
-                {modelSettings.textModel}
-              </code>
-            </SettingRow>
-            <SettingRow label="多模态模型">
-              <code className="rounded bg-muted px-1.5 py-0.5">
-                {modelSettings.visionModel}
-              </code>
-            </SettingRow>
-            <SettingRow label="API 密钥">
-              {apiKeyConfigured === null ? (
-                <span className="text-muted-foreground">读取中…</span>
-              ) : apiKeyConfigured ? (
-                <Badge variant="levelLow">已配置</Badge>
-              ) : (
-                <Badge variant="levelHigh">未配置</Badge>
-              )}
-            </SettingRow>
-          </dl>
-        )}
-        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          改模型要改服务端的 <code>DASHSCOPE_TEXT_MODEL</code> 环境变量并重启 ——
-          本页不提供下拉框，因为没有路由接受按请求指定模型，
-          那样的下拉框点了不会有任何变化。
-        </p>
-      </SettingsSection>
+        </SettingsSection>
+      </div>
 
-      {/* ---------- 账号（只读） ---------- */}
-      <SettingsSection
-        title="账号 ID"
-        description="报告、掌握度与作业都记在这个账号下。"
-        badge={<Badge variant="muted">只读</Badge>}
-      >
-        <code className="block overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs">
-          {studentId ?? "读取中…"}
-        </code>
-        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          退出或切换账号，请使用右上角的用户菜单。
-        </p>
-      </SettingsSection>
+      <div className="flex flex-col gap-8 lg:border-l lg:border-rule lg:pl-8">
+        {/* ---------- 账号（只读） ---------- */}
+        <SettingsSection
+          title="账号 ID"
+          description="报告、掌握度与作业都记在这个账号下。"
+          badge={<Badge variant="muted">只读</Badge>}
+        >
+          <code className="block overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs">
+            {studentId ?? "读取中…"}
+          </code>
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            退出或切换账号，请使用右上角的用户菜单。
+          </p>
+        </SettingsSection>
+
+        {/* ---------- 口径说明 ---------- */}
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold">为什么开关这么少</h2>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            这里只放
+            <strong className="font-semibold text-foreground">
+              有真实消费方
+            </strong>
+            的设置。模型由服务端环境变量决定；语言与语音还没有接入任何路由。
+            给它们做一个点了没反应的下拉框，比没有这个设置更让人困惑。
+          </p>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            学习记录、掌握度与报告都跟账号走，所以账号只读：换账号请走右上角
+            用户菜单，不要在这里改 id。
+          </p>
+        </section>
+      </div>
     </div>
   );
 }
