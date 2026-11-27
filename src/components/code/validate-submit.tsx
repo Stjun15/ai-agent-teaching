@@ -38,58 +38,11 @@ import { ApiError, apiPost } from "@/lib/client-api";
 import { currentStudentId } from "@/lib/client-identity";
 import { useElapsed } from "@/hooks/use-elapsed";
 import { useCodeStore } from "@/stores";
-import type { ValidationResult } from "@/lib/db";
-
-/** `/api/agent/validate` 的响应（route.ts 手写 JSON，形状以此为准）。 */
-interface ValidateResponse {
-  totalScore: number;
-  level: ValidationResult["level"];
-  isCorrect: boolean;
-  dimensions: ValidationResult["dimensions"];
-  /** ⚠️ 路由原样透传点评输出，字段是 snake_case（related_dimension 等）。 */
-  issues: Array<{
-    type: ValidationResult["issues"][number]["type"];
-    detail: string;
-    deduction: number;
-    related_dimension: string;
-    related_anti_pattern: string | null;
-  }>;
-  /**
-   * ⚠️ 不是 `string[]`：点评 Agent 的建议是对象（priority/action/example），
-   * validate 路由**原样透传**（`db/types.ts` 里 `suggestions: string[]` 的
-   * 声明与真实载荷不符 —— 2026-09-19 实测 React #31 崩溃才发现）。
-   * 在这里归一化成展示字符串，进 store 后才是 `string[]`。
-   */
-  suggestions: Array<
-    string | { priority: "高" | "中" | "低"; action: string; example: string }
-  >;
-  nextAction: "pass" | "retry" | "lower_difficulty";
-  success: boolean;
-  usedFallback: boolean;
-}
-
-/** 建议对象 → 一行可读文本：`【高】做法（例：…）`。 */
-function normalizeSuggestion(
-  item: ValidateResponse["suggestions"][number],
-): string {
-  if (typeof item === "string") return item;
-  const parts = [item.action];
-  if (item.example !== "") parts.push(`例：${item.example}`);
-  return `【${item.priority}】${parts.join(" —— ")}`;
-}
-
-/** 问题对象 snake_case → 库行形状（面板只认一种口径）。 */
-function normalizeIssue(
-  item: ValidateResponse["issues"][number],
-): ValidationResult["issues"][number] {
-  return {
-    type: item.type,
-    detail: item.detail,
-    deduction: item.deduction,
-    relatedDimension: item.related_dimension,
-    relatedAntiPattern: item.related_anti_pattern,
-  };
-}
+import {
+  normalizeIssue,
+  normalizeSuggestion,
+  type ValidateResponse,
+} from "@/lib/validation-response";
 
 export function ValidateSubmit({
   moduleId,
@@ -336,7 +289,9 @@ function ValidationReport({
           兜底结果不算学生不会，不能据此劝人重学。 */}
       {!passed && !usedFallback && showReviewLinks ? (
         <div className="rounded-md border border-rule bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
-          <p className="font-medium text-foreground">先回去补一下，改起来更快</p>
+          <p className="font-medium text-foreground">
+            先回去补一下，改起来更快
+          </p>
           <p className="mt-1 text-muted-foreground">
             上面这些失分点，大概率在前面两步就有答案：先回看概念讲解，再看一遍观察示范，然后按建议逐条改。
           </p>
