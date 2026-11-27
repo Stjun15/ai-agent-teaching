@@ -11,11 +11,15 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
         // 给 sticky 页头（h-14）留出高度，否则卡片顶部被页头盖住 —— 实测
         // 自动化点击与键盘滚动都会命中「可见却被遮」的死区。
         //
-        // 视觉：从「描边 + 阴影的盒子」改成「一张纸」。
-        // 去掉 border 与 shadow-xs —— 满屏圆角描边盒是模板感最直接的来源，
-        // 卡片之间的分界交给背景明度差（bg-card 比 bg-background 亮一档）
-        // 和留白，页面立刻从「一堆容器」回到「一张纸上的几块内容」。
-        "flex scroll-mt-24 flex-col gap-4 rounded-lg bg-card py-6 text-card-foreground transition-colors",
+        // 视觉：一张纸，边是裁切线。
+        //
+        // 全站只有一种卡片语言：bg-card + 1px --rule 发丝边，没有阴影。
+        // 曾经桌面用「无边框内容卡」、窄屏再单独补 1px 边（module-card 的
+        // max-md:border），同一张卡在两个断点是两种长相；而旁边真正需要
+        // 区分的输入/操作块又各自描了更深的 border —— 两种边混在一屏里。
+        // 收成一条：纸片一律用 --rule 裁切边，深浅只由底色与强调线表达。
+        // 阴影一律不给 —— 纸是平铺的，浮起来的是按钮，不是内容。
+        "flex scroll-mt-24 flex-col gap-4 rounded-lg border border-rule bg-card py-6 text-card-foreground transition-colors",
         className,
       )}
       {...props}

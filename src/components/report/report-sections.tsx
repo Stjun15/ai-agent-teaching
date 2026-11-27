@@ -227,7 +227,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                 <li key={weak.concept}>
                   <Link
                     href={`/learn/${weak.concept}`}
-                    className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors hover:border-ring/60"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-rule px-3 py-2 text-xs transition-colors hover:border-ring/60"
                   >
                     <span className="font-medium">{weak.concept}</span>
                     <Badge variant="levelMid">{weak.issue}</Badge>
@@ -244,7 +244,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
             {report.recommendations.map((recommendation) => (
               <li
                 key={recommendation}
-                className="rounded-lg border px-3 py-2 text-xs leading-relaxed"
+                className="rounded-lg border border-rule px-3 py-2 text-xs leading-relaxed"
               >
                 {recommendation}
               </li>
@@ -266,7 +266,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
             {report.adjustments.map((adj, i) => (
               <div
                 key={`${adj.date}-${i}`}
-                className="flex gap-2.5 rounded-lg border bg-muted/20 px-4 py-3"
+                className="flex gap-2.5 rounded-lg border border-rule bg-muted/20 px-4 py-3"
               >
                 <span className="mt-0.5">{pickAdjustmentIcon(adj)}</span>
                 <div className="min-w-0">
@@ -327,7 +327,7 @@ function StatCard({
   const Icon = STAT_ICONS[label];
 
   return (
-    <Card className="group relative overflow-hidden transition-shadow hover:shadow-md">
+    <Card className="group relative overflow-hidden transition-colors hover:bg-muted/30">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
           {Icon ? (

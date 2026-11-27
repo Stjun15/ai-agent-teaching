@@ -154,7 +154,7 @@ export function ExplainColdStart({
                   <button
                     key={axe.title}
                     type="button"
-                    className="w-full rounded-lg border bg-card text-left transition-colors hover:bg-muted/30"
+                    className="w-full rounded-lg border border-rule bg-card text-left transition-colors hover:bg-muted/30"
                     onClick={() => {
                       setExpandedAxes((prev) => {
                         const next = new Set(prev);

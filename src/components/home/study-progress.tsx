@@ -94,7 +94,7 @@ export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
 
       {/* 纸面卡：首屏已经有一块深色终端，这里再用整块实底会出现两个
           同权重的色块。只把「继续」按钮做实，其余交给纸面与细边框。 */}
-      <div className="mt-4 rounded-xl border border-border bg-card px-6 py-5">
+      <div className="mt-4 rounded-xl border border-rule bg-card px-6 py-5">
         <p className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
           <BookOpen className="size-4 shrink-0 text-primary" />
           {started ? `接下来 · 第 ${current.orderLabel} 讲` : "从这一讲开始"}

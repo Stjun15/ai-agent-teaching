@@ -49,7 +49,7 @@ function formatDate(iso: string): string {
 
 function AdjustmentCard({ adjustment }: { adjustment: PathAdjustment }) {
   return (
-    <div className="flex gap-2 rounded-md border bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
+    <div className="flex gap-2 rounded-md border border-rule bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
       <span className="mt-0.5">{pickIcon(adjustment.reason)}</span>
       <div className="min-w-0 flex-1">
         <p className="font-medium text-foreground">{adjustment.reason}</p>

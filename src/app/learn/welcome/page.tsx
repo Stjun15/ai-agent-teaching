@@ -163,7 +163,7 @@ export default async function WelcomePage() {
             ))}
           </div>
 
-          <div className="mt-6 rounded-xl border bg-muted/30 px-5 py-4">
+          <div className="mt-6 rounded-lg border border-rule bg-muted/30 px-5 py-4">
             <p className="text-sm font-medium">你站在一面镜子里。</p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               镜子外面是现在的你——在读这一页。镜子里面是做完这一切的你——你交付的网页上，

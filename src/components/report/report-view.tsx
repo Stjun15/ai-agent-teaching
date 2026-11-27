@@ -102,7 +102,7 @@ export function ReportView() {
 
   if (!hasAnything) {
     return (
-      <div className="max-w-xl rounded-xl border bg-card p-6">
+      <div className="max-w-xl rounded-lg border border-rule bg-card p-6">
         <p className="text-sm font-medium">还没有可汇总的学习数据</p>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           这份报告的全部数字都来自真实记录（掌握度、答题、错题、Prompt 历史），
