@@ -233,6 +233,79 @@
   }
 }
 
+/* 复刻页：换阶段时纸面沿星轨方向轻轻滑入，展开步骤时纸片下落。
+   位移控制在 10px 以内，只做方向提示，不做翻页式大动效。 */
+@keyframes replica-phase-in {
+  from {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.replica-phase-in {
+  animation: replica-phase-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes replica-step-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.replica-step-open {
+  animation: replica-step-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 复刻页：讲义书脊抽屉。桌面从右滑入；< md 用 CSS 变量翻成底部上滑。
+   位移 ≤32px，只做进场方向提示 —— 受全局 prefers-reduced-motion 降级。 */
+@keyframes replica-drawer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(
+      var(--drawer-in-x, 24px),
+      var(--drawer-in-y, 0px),
+      0
+    );
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.replica-drawer-in {
+  animation: replica-drawer-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 767px) {
+  .replica-drawer-in {
+    --drawer-in-x: 0px;
+    --drawer-in-y: 32px;
+  }
+}
+
+@keyframes replica-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.replica-fade-in {
+  animation: replica-fade-in 160ms ease-out;
+}
+
 /* 系统级动效降级：前庭敏感用户面前，所有装饰动画退化为静止 */
 @media (prefers-reduced-motion: reduce) {
   *,
