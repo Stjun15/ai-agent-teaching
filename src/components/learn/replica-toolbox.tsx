@@ -5,19 +5,14 @@ import {
   Clipboard,
   ClipboardCheck,
   Loader2,
-  MessageSquare,
   Terminal,
   Wrench,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ValidateSubmit } from "@/components/code/validate-submit";
 
-import {
-  REPLICA_PHASES,
-  type ReplicaPhase,
-} from "@/lib/platform-replica-phases";
+import { type ReplicaPhase } from "@/lib/platform-replica-phases";
 import {
   extractCodeBlockFromMarkdown,
   isStandalonePhase,
@@ -27,7 +22,7 @@ import {
   type StandaloneScriptContent,
 } from "@/lib/replica-check-parser";
 
-type Tab = "script" | "agent-check" | "validate";
+type Tab = "script" | "agent-check";
 
 /**
  * 一次 skill 拉取的结果快照。
@@ -78,13 +73,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function ReplicaToolbox({
-  phase,
-  moduleId,
-}: {
-  phase: ReplicaPhase;
-  moduleId: string;
-}) {
+export function ReplicaToolbox({ phase }: { phase: ReplicaPhase }) {
   const [activeTab, setActiveTab] = useState<Tab>(
     phase.acceptanceScript ? "script" : "agent-check",
   );
@@ -95,7 +84,6 @@ export function ReplicaToolbox({
   );
   const [standaloneCopied, setStandaloneCopied] = useState(false);
 
-  const isLastPhase = phase.index === REPLICA_PHASES.length - 1;
   const isStandalone = isStandalonePhase(phase.index);
 
   const skillId = `platform-replica-${String(phase.index).padStart(2, "0")}-check`;
@@ -188,15 +176,6 @@ export function ReplicaToolbox({
       label: isStandalone ? "自查脚本" : "Agent 自查",
       icon: <Wrench className="size-3.5" />,
     },
-    ...(isLastPhase
-      ? [
-          {
-            key: "validate" as Tab,
-            label: "交付与检验单",
-            icon: <MessageSquare className="size-3.5" />,
-          },
-        ]
-      : []),
   ];
 
   return (
@@ -424,21 +403,6 @@ export function ReplicaToolbox({
                 ) : null}
               </>
             ) : null}
-          </div>
-        ) : null}
-
-        {/* 交付与检验单 Tab */}
-        {activeTab === "validate" ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm text-muted-foreground">
-              逐条对照 8
-              条验收清单，每条写一句话证据贴进编辑器，点「提交点评」。点评导师按评分维度出正式检验单（维度分、扣分点、改进建议，并计入掌握度）。
-            </p>
-            <ValidateSubmit
-              moduleId={moduleId}
-              redirectOnComplete={false}
-              showReviewLinks={false}
-            />
           </div>
         ) : null}
       </CardContent>
