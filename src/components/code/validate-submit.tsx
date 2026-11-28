@@ -34,15 +34,9 @@ import { CodeEditor } from "@/components/code/code-editor";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ApiError, apiPost } from "@/lib/client-api";
-import { currentStudentId } from "@/lib/client-identity";
 import { useElapsed } from "@/hooks/use-elapsed";
 import { useCodeStore } from "@/stores";
-import {
-  normalizeIssue,
-  normalizeSuggestion,
-  type ValidateResponse,
-} from "@/lib/validation-response";
+import { submitValidation } from "@/lib/submit-validation";
 
 export function ValidateSubmit({
   moduleId,
@@ -77,7 +71,6 @@ export function ValidateSubmit({
     if (store.code.trim() === "") return;
 
     setSubmitting(true);
-    store.beginValidation();
 
     // 先跳转，API 调用在后台继续 —— store 是全局的，validate 页会读到结果。
     if (redirectOnComplete) {
@@ -85,47 +78,15 @@ export function ValidateSubmit({
     }
 
     try {
-      const studentId = currentStudentId();
-      if (studentId === "") {
-        throw new ApiError(
-          0,
-          "NO_IDENTITY",
-          "还没有学生身份，刷新页面后再试。",
-          true,
-        );
-      }
-      if (sessionIdRef.current === null) {
-        const created = await apiPost<{ sessionId: string }>("/api/session", {
-          studentId,
-          moduleId,
-        });
-        sessionIdRef.current = created.sessionId;
-      }
-      const result = await apiPost<ValidateResponse>("/api/agent/validate", {
-        studentId,
-        sessionId: sessionIdRef.current,
+      const result = await submitValidation({
         moduleId,
-        taskType: store.taskType,
         content: store.code,
-      });
-      setUsedFallback(result.usedFallback);
-      useCodeStore.getState().resolveValidation({
-        id: "",
-        studentId,
         sessionId: sessionIdRef.current,
-        taskType: store.taskType,
-        totalScore: result.totalScore,
-        level: result.level,
-        isCorrect: result.isCorrect,
-        dimensions: result.dimensions,
-        issues: result.issues.map(normalizeIssue),
-        suggestions: result.suggestions.map(normalizeSuggestion),
-        createdAt: new Date().toISOString(),
       });
-    } catch (error) {
-      const message =
-        error instanceof ApiError ? error.message : "网络异常，请重试。";
-      useCodeStore.getState().failValidation(message);
+      sessionIdRef.current = result.sessionId;
+      setUsedFallback(result.usedFallback);
+    } catch {
+      // 失败文案已经由 submitValidation 写进 store，这里只收尾。
     } finally {
       setSubmitting(false);
     }
@@ -158,7 +119,7 @@ function ValidatingNotice() {
 }
 
 /** 点评结果面板：状态（批改中 / 失败 / 结果）三分支。 */
-function ValidationReport({
+export function ValidationReport({
   usedFallback,
   moduleId,
   showReviewLinks,
