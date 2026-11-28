@@ -46,8 +46,8 @@ import {
 import { MarkdownView } from "@/components/chat/markdown-view";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { apiPost, ApiError } from "@/lib/client-api";
-import { currentStudentId } from "@/lib/client-identity";
+import { ApiError } from "@/lib/client-api";
+import { submitValidation, type ValidationPipelineStep } from "@/lib/submit-validation";
 import { cn } from "@/lib/utils";
 import { randomUuid } from "@/lib/uuid";
 import {
@@ -63,7 +63,7 @@ import {
   type FloatingSession,
 } from "@/stores/floating-chat";
 
-const PANEL_WIDTH = 380;
+/** 面板宽度：桌面固定 380px；窄屏由 --panel-w 的 min() 吃满视口减边距（见面板 style）。 */
 const PANEL_HEIGHT = 480;
 
 const SUGGESTED_QUESTIONS = [
@@ -107,6 +107,24 @@ export function FloatingChatBot() {
     () => true,
     () => false,
   );
+
+  // 页面验收区的「去悬浮球验收」按钮会派发这个事件：开球 + 切到验收 Tab。
+  useEffect(() => {
+    const onOpenAcceptance = () => {
+      setOpen(true);
+      setView("chat");
+      setMode("agent");
+    };
+    window.addEventListener(
+      "replica:open-acceptance",
+      onOpenAcceptance as EventListener,
+    );
+    return () =>
+      window.removeEventListener(
+        "replica:open-acceptance",
+        onOpenAcceptance as EventListener,
+      );
+  }, []);
 
   const [pos, setPos] = useState(() => {
     if (typeof window !== "undefined") {
@@ -352,8 +370,19 @@ export function FloatingChatBot() {
             "fixed right-6 bottom-6 z-50 flex flex-col overflow-hidden",
             "rounded-xl border border-input bg-background shadow-2xl",
             "animate-in duration-300 slide-in-from-bottom-4",
+            // 窄屏（<md）左右收进 16px —— 380px 固定宽在 <390 视口会越出左缘
+            // （实测 390 视口 x=-29）。宽度由 --panel-w 在断点处翻转（见 style）。
+            "max-md:right-4 max-md:left-4",
           )}
-          style={{ width: PANEL_WIDTH, height: PANEL_HEIGHT }}
+          style={
+            {
+              width: "var(--panel-w)",
+              height: PANEL_HEIGHT,
+              // 内联 style 优先级高于任何类，所以窄屏宽度不能用类改 ——
+              // 让变量自己响应断点：≤767px 吃满视口减边距，否则固定 380px。
+              "--panel-w": "min(380px, 100vw - 32px)",
+            } as React.CSSProperties
+          }
         >
           {view === "history" ? (
             <HistoryView
@@ -728,12 +757,23 @@ type AgentTurn =
   | { id: string; role: "assistant"; content: string }
   | { id: string; role: "result"; response: ValidateResponse };
 
+/** 工具链面板的可视节点：与 submitValidation 的管线回调一一对应。 */
+const PIPELINE_STEPS = [
+  { key: "identity", label: "身份确认", desc: "读取当前学生身份" },
+  { key: "session", label: "建会话", desc: "POST /api/session，同一挂载内复用" },
+  { key: "validate", label: "点评 Agent", desc: "POST /api/agent/validate，编排层按清单评分" },
+  { key: "normalize", label: "结果归一", desc: "issues/suggestions 转统一结构" },
+  { key: "store", label: "写报告链路", desc: "结果写入 CodeStore → 报告页/掌握度" },
+] as const;
+
+type PipelineKey = (typeof PIPELINE_STEPS)[number]["key"];
+
 /**
  * 验收 Agent。
  *
- * 复刻页的提交内容在 `useCodeStore` 里（工具箱的交付与检验单编辑器），
- * 所以这里不读页面、也不要求用户跑验收脚本：直接取 store 的内容提交给
- * `/api/agent/validate`，结果就地渲染。
+ * 验收的执行器：证据在页面验收区（useCodeStore），这里把提交链路
+ * （submitValidation 共享实现）跑完，工具链面板把管线逐步点亮，
+ * 结果就地渲染。会话在本次挂载内复用（sessionRef）。
  */
 function AgentView({
   mode,
@@ -748,6 +788,10 @@ function AgentView({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** 工具链面板：最近一次点亮到哪一步；null = 本次会话还没跑过管线。 */
+  const [pipelineStep, setPipelineStep] = useState<PipelineKey | null>(null);
+  const [pipelineError, setPipelineError] = useState<string | null>(null);
+  const [pipelineBusy, setPipelineBusy] = useState(false);
   const sessionRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -763,11 +807,11 @@ function AgentView({
 
   const validateSubmission = useCallback(async () => {
     setError(null);
+    setPipelineError(null);
+    setPipelineBusy(true);
+    setPipelineStep(null);
     setBusy(true);
     try {
-      const studentId = currentStudentId();
-      if (!studentId) throw new Error("还没有学生身份，刷新页面后再试。");
-
       const store = useCodeStore.getState();
       if (store.moduleId !== AGENT_MODULE_ID) {
         setTurns((prev) => [
@@ -776,7 +820,7 @@ function AgentView({
             id: randomUuid(),
             role: "assistant",
             content:
-              "还没读到复刻项目的提交内容。先在右侧「工具箱 → 交付与检验单」里打开编辑器，把证据写好，再回来验收。",
+              "还没读到复刻项目的验收证据。先在页面下方的「验收证据」区把证据填好，再回来验收。",
           },
         ]);
         return;
@@ -790,7 +834,7 @@ function AgentView({
             id: randomUuid(),
             role: "assistant",
             content:
-              "复刻项目的编辑器里还没有内容。先写下 8 条验收清单的逐条证据，再让我验收。",
+              "复刻项目的验收证据还是空的。先在页面下方的「验收证据」区填好证据，再让我验收。",
           },
         ]);
         return;
@@ -805,33 +849,27 @@ function AgentView({
         },
       ]);
 
-      if (sessionRef.current === null) {
-        const created = await apiPost<{ sessionId: string }>("/api/session", {
-          studentId,
-          moduleId: AGENT_MODULE_ID,
-        });
-        sessionRef.current = created.sessionId;
-      }
-
-      const response = await apiPost<ValidateResponse>("/api/agent/validate", {
-        studentId,
-        sessionId: sessionRef.current,
+      const result = await submitValidation({
         moduleId: AGENT_MODULE_ID,
-        taskType: store.taskType,
         content,
+        sessionId: sessionRef.current,
+        onStep: (step: ValidationPipelineStep) => setPipelineStep(step),
       });
+      sessionRef.current = result.sessionId;
 
       setTurns((prev) => [
         ...prev,
-        { id: randomUuid(), role: "result", response },
+        { id: randomUuid(), role: "result", response: result.response },
       ]);
     } catch (err: unknown) {
-      setError(
+      const message =
         err instanceof ApiError || err instanceof Error
           ? err.message
-          : "验收请求失败，请稍后重试。",
-      );
+          : "验收请求失败，请稍后重试。";
+      setError(message);
+      setPipelineError(message);
     } finally {
+      setPipelineBusy(false);
       setBusy(false);
     }
   }, []);
@@ -897,6 +935,69 @@ function AgentView({
       >
         <div className="rounded-md border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
           验收范围仅限教学平台复刻的交付内容。结果会写入报告与掌握度，请确认提交的是最终版。
+        </div>
+
+        {/* ---- 工具链面板：验收管线的可视轨道（执行时逐步点亮）---- */}
+        <div className="rounded-md border border-rule/60 bg-muted/20 px-2.5 py-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              验收工具链
+            </span>
+            {pipelineBusy ? (
+              <Loader2 className="size-3 animate-spin text-primary" />
+            ) : pipelineError ? (
+              <AlertTriangle className="size-3 text-warn" aria-hidden />
+            ) : pipelineStep === "store" ? (
+              <CircleCheck className="size-3 text-ok" aria-hidden />
+            ) : null}
+          </div>
+          <ol className="mt-1.5 space-y-1">
+            {PIPELINE_STEPS.map((step, i) => {
+              const order = PIPELINE_STEPS.findIndex((s) => s.key === pipelineStep);
+              const done = pipelineStep !== null && i <= order;
+              const active = pipelineStep === step.key;
+              return (
+                <li key={step.key} className="flex items-start gap-1.5">
+                  <span
+                    aria-hidden
+                    className={
+                      "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border text-[8px] font-bold " +
+                      (done
+                        ? "border-ok/60 bg-ok/10 text-ok"
+                        : "border-rule bg-background text-muted-foreground/50")
+                    }
+                  >
+                    {done ? "✓" : i + 1}
+                  </span>
+                  <span className="min-w-0">
+                    <span
+                      className={
+                        "block text-[11px] leading-tight " +
+                        (done
+                          ? "font-medium text-foreground"
+                          : "text-muted-foreground/70")
+                      }
+                    >
+                      {step.label}
+                    </span>
+                    <span
+                      className={
+                        "block text-[10px] leading-tight " +
+                        (active
+                          ? "text-primary"
+                          : "text-muted-foreground/40")
+                      }
+                    >
+                      {step.desc}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          {pipelineError ? (
+            <p className="mt-1.5 text-[10px] text-warn">{pipelineError}</p>
+          ) : null}
         </div>
 
         {turns.length === 0 ? (
