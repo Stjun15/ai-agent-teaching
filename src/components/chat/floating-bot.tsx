@@ -55,9 +55,12 @@ import {
   normalizeSuggestion,
   type ValidateResponse,
 } from "@/lib/validation-response";
+import { getCollectedFiles } from "@/lib/collect-student-code";
 import { handleSSE, isAbortError, SSEHttpError } from "@/lib/sse";
+import { parsePhaseIndex } from "@/lib/verify-rules";
 import { useCodeStore } from "@/stores";
 import {
+  toAgentHistory,
   useFloatingChatStore,
   type FloatingMessage,
   type FloatingSession,
@@ -233,6 +236,9 @@ export function FloatingChatBot() {
             // 悬浮球只在复刻页出现：把模块带进请求，答疑会读这一讲的教材。
             moduleId: "platform-replica",
             phaseContext: buildPhaseContext(),
+            // 学生点过「附带项目代码」后，把采集的项目文件随请求转发 ——
+            // 服务端的 verify_phase 工具据此跑自动核验。
+            collectedFiles: getCollectedFiles() ?? undefined,
           },
           (event) => {
             if (!mountedRef.current) return;
@@ -751,11 +757,35 @@ function ModeTabs({
 const AGENT_MODULE_ID = "platform-replica";
 /** 验收意图：只处理「验收/批改/点评/过没过」这类句子。 */
 const ACCEPT_INTENT = /验收|批改|点评|评一下|过没过|通过吗|能不能过/;
+/**
+ * 自动核验意图：学生说「帮我验收启动台 / 核验第一斧 / 验证一下 XX 阶段」这类句子时，
+ * 走 /api/chat 的 verify_phase 工具管线（程序化核验），而不是提交证据点评。
+ * 必须先于 ACCEPT_INTENT 判定 ——「帮我验收启动台」同时含「验收」，若先命中
+ * ACCEPT_INTENT 会把空表单提交给点评 Agent，出现「让学生填表单」的倒退体验。
+ */
+const VERIFY_INTENT =
+  /帮我验收|核验|自动核验|验收第?[一二三四五]节|验收第?[一二三四五]斧|验收(启动台|龙骨|结算)|验证.*(阶段|启动台|第一斧|第二斧|第三斧|龙骨|结算)/;
 
-type AgentTurn =
-  | { id: string; role: "student"; content: string }
-  | { id: string; role: "assistant"; content: string }
-  | { id: string; role: "result"; response: ValidateResponse };
+/** 本地 UI 形态的 Agent 对话 turn（result 携带完整点评响应）。 */
+interface AgentTurnLocal {
+  id: string;
+  role: "student" | "assistant" | "result";
+  content: string;
+  response?: ValidateResponse;
+}
+type AgentTurn = AgentTurnLocal;
+
+/**
+ * 从自然语言里抽阶段序号：「启动台」=0、「第一斧/对话骨架/第二节」=1 …
+ * 验收 Agent 的发问（「要不要我帮你验收第二节」）与学生回答（「要」）都靠它
+ * 把语义落到 verify_phase 的 phaseIndex。
+ */
+
+/** 学生对 Agent 提问的肯定应答（配合 VERIFY_OFFER 上下文触发核验）。 */
+const AFFIRMATIVE = /^(要|好|好的|可以|嗯|行|是的|对|麻烦|麻烦了|请|OK|ok|好呀|好啊|需要|验吧|验一下)[吧呢啊呀。！!！]?$/;
+
+/** 最近一条 assistant 消息是否在提议验收（含「帮你验收/核验/要不要.*验」）。 */
+const VERIFY_OFFER = /(帮你|来)?(自动)?(验收|核验)|要不要.*验|说一声.*验/;
 
 /** 工具链面板的可视节点：与 submitValidation 的管线回调一一对应。 */
 const PIPELINE_STEPS = [
@@ -784,7 +814,58 @@ function AgentView({
   onModeChange: (mode: PanelMode) => void;
   onClose: () => void;
 }) {
-  const [turns, setTurns] = useState<AgentTurn[]>([]);
+  // Agent 对话持久化：turns 以 floating-chat store（localStorage）为持久层。
+  // setTurns 包装器在本地更新的同时把最终形态写回 store —— 流式 token、
+  // 核验报告、点评结果卡全部经此同步，刷新后从 store 恢复。
+  const [turns, setTurnsState] = useState<AgentTurn[]>(() =>
+    // 从 store 恢复：持久化层只存 result 子集，回放时补成最小 response
+    // （AgentResultCard 需要的五个字段足够渲染结果卡）。
+    useFloatingChatStore.getState().agentTurns.map((t) =>
+      t.role === "result" && t.result
+        ? {
+            id: t.id,
+            role: "result" as const,
+            content: t.content,
+            response: {
+              totalScore: t.result.totalScore,
+              level: t.result.level,
+              isCorrect: t.result.isCorrect,
+              issues: [],
+              suggestions: [],
+              usedFallback: t.result.usedFallback,
+            } as unknown as ValidateResponse,
+          }
+        : { id: t.id, role: t.role, content: t.content },
+    ),
+  );
+  const setTurns = useCallback(
+    (updater: (prev: AgentTurn[]) => AgentTurn[]) => {
+      setTurnsState((prev) => {
+        const next = updater(prev);
+        // 持久化：result turn 只存展示子集（response 的完整对象过大且含
+        // dimensions 等渲染专用字段）。
+        useFloatingChatStore.setState({
+          agentTurns: next.map((t) =>
+            t.role === "result"
+              ? {
+                  id: t.id,
+                  role: "result" as const,
+                  content: "",
+                  result: {
+                    totalScore: t.response?.totalScore ?? 0,
+                    level: t.response?.level ?? "",
+                    isCorrect: t.response?.isCorrect ?? false,
+                    usedFallback: t.response?.usedFallback ?? false,
+                  },
+                }
+              : t,
+          ),
+        });
+        return next;
+      });
+    },
+    [],
+  );
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -859,7 +940,12 @@ function AgentView({
 
       setTurns((prev) => [
         ...prev,
-        { id: randomUuid(), role: "result", response: result.response },
+        {
+          id: randomUuid(),
+          role: "result",
+          content: "",
+          response: result.response,
+        },
       ]);
     } catch (err: unknown) {
       const message =
@@ -872,7 +958,59 @@ function AgentView({
       setPipelineBusy(false);
       setBusy(false);
     }
-  }, []);
+  }, [setTurns]);
+
+  // 自动核验路径：说「帮我验收 XX」→ /api/chat 的 verify_phase 工具管线。
+  // token 流进当前 assistant turn；工具调用事件（核验进行中）给一条提示。
+  const runAutoVerify = useCallback(
+    async (instruction: string) => {
+      const turnId = randomUuid();
+      setTurns((prev) => [
+        ...prev,
+        { id: turnId, role: "assistant", content: "" },
+      ]);
+      setPipelineBusy(true);
+      try {
+        // Agent 的对话记忆：把本 Tab 已有的 turns（排除 result 结果卡与正在
+        // 生成的空占位）作为 history 传给模型 —— 它才知道自己刚才问过什么、
+        // 学生答了什么。映射收敛在 toAgentHistory（store 层单一出口）。
+        const history = toAgentHistory(
+          useFloatingChatStore.getState().agentTurns,
+        );
+        await handleSSE(
+          "/api/chat",
+          {
+            content: instruction,
+            history,
+            moduleId: AGENT_MODULE_ID,
+            collectedFiles: getCollectedFiles() ?? undefined,
+          },
+          (event) => {
+            if (event.type === "token") {
+              setTurns((prev) =>
+                prev.map((t) =>
+                  t.id === turnId && t.role === "assistant"
+                    ? { ...t, content: t.content + event.data.content }
+                    : t,
+                ),
+              );
+            }
+          },
+          { signal: undefined, onInvalidFrame: () => {} },
+        );
+      } catch (error: unknown) {
+        const message =
+          error instanceof ApiError || error instanceof Error
+            ? error.message
+            : "核验请求失败，请稍后重试。";
+        setError(message);
+        setPipelineError(message);
+      } finally {
+        setPipelineBusy(false);
+      }
+    },
+    [setTurns],
+  );
 
   const handleSend = useCallback(() => {
     const trimmed = text.trim();
@@ -884,6 +1022,38 @@ function AgentView({
       { id: randomUuid(), role: "student", content: trimmed },
     ]);
 
+    // 上下文应答：Agent 刚问「要不要我帮你验收第二节」，学生答「要」——
+    // 从那条 assistant 消息里抽出阶段序号，直接重放核验。这层记忆让
+    // 短应答不至于掉进 fallthrough 引导文案（正是实测踩到的倒退体验）。
+    const lastAssistant = [...useFloatingChatStore.getState().agentTurns]
+      .reverse()
+      .find((t) => t.role === "assistant");
+    const offeredPhase =
+      lastAssistant && VERIFY_OFFER.test(lastAssistant.content)
+        ? parsePhaseIndex(lastAssistant.content)
+        : null;
+    if (AFFIRMATIVE.test(trimmed) && offeredPhase !== null) {
+      const instruction =
+        offeredPhase === 0
+          ? "帮我验收启动台"
+          : `帮我验收第 ${offeredPhase + 1} 阶段`;
+      void runAutoVerify(instruction);
+      return;
+    }
+
+    // 自动核验优先：说「帮我验收启动台」这类句子时走 verify_phase 管线，
+    // 不触发证据点评（否则空表单提交会让 Agent 反过来要求填表单）。
+    if (VERIFY_INTENT.test(trimmed)) {
+      // 把解析到的阶段序号附进指令，模型调 verify_phase 时不必再猜。
+      const phaseIdx = parsePhaseIndex(trimmed);
+      const instruction =
+        phaseIdx !== null
+          ? `${trimmed}（阶段序号：${phaseIdx}）`
+          : trimmed;
+      void runAutoVerify(instruction);
+      return;
+    }
+
     if (!ACCEPT_INTENT.test(trimmed)) {
       setTurns((prev) => [
         ...prev,
@@ -891,14 +1061,14 @@ function AgentView({
           id: randomUuid(),
           role: "assistant",
           content:
-            "验收模式只做批改。想问概念、报错或实现思路，切到上面的「答疑」。",
+            "想让我自动核验项目，说「帮我验收启动台」这类句子；要按已填证据正式点评，说「评一下我的提交」。",
         },
       ]);
       return;
     }
 
     void validateSubmission();
-  }, [text, busy, validateSubmission]);
+  }, [text, busy, validateSubmission, runAutoVerify, setTurns]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1025,6 +1195,7 @@ function AgentView({
         ) : (
           turns.map((turn) => {
             if (turn.role === "result") {
+              if (!turn.response) return null;
               return <AgentResultCard key={turn.id} response={turn.response} />;
             }
             const isStudent = turn.role === "student";
