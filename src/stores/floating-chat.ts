@@ -33,12 +33,62 @@ export interface FloatingSession {
 
 export type FloatingStatus = "idle" | "streaming" | "error";
 
+/** Agent（验收）Tab 的一条对话记录。result 携带点评结果卡数据。 */
+export interface AgentTurn {
+  id: string;
+  role: "student" | "assistant" | "result";
+  content: string;
+  /** role === "result" 时的点评结果（ValidateResponse 的展示子集）。 */
+  result?: {
+    totalScore: number;
+    level: string;
+    isCorrect: boolean;
+    usedFallback: boolean;
+  };
+}
+
+/**
+ * agentTurns → `/api/chat` 请求体的 `history` 字段。
+ *
+ * schema 只收 `student` | `assistant` 两种角色（api.ts 的 history），result
+ * turn 是点评结果卡、不是对话轮，直接丢弃；content 为空的 turn 是正在生成
+ * 的流式占位，也不进历史（调用方刚 push 的空 assistant turn 因此自动排除）。
+ * 此前调用方内联映射时把学生角色写成了 `"user"`，整条请求被 schema 400
+ * 挡下（真机实测：history.0.role: Invalid option）—— 收进本文件做单一出口，
+ * 角色值域与 schema 的漂移在 `tsc` 处就地爆掉。
+ */
+export function toAgentHistory(
+  turns: readonly AgentTurn[],
+  limit = 8,
+): { role: "student" | "assistant"; content: string }[] {
+  return turns
+    .filter(
+      (t): t is AgentTurn & { role: "student" | "assistant" } =>
+        t.role !== "result" && t.content !== "",
+    )
+    .slice(-limit)
+    .map((t) => ({ role: t.role, content: t.content }));
+}
+
 export interface FloatingChatState {
   sessions: Record<string, FloatingSession>;
   sessionOrder: string[];
   activeSessionId: string | null;
   status: FloatingStatus;
   errorMessage: string | null;
+
+  /** Agent（验收）Tab 的持久化对话记录。 */
+  agentTurns: AgentTurn[];
+
+  beginAgentTurn: (content: string) => string;
+  appendAgentTurn: (
+    role: "assistant" | "result",
+    content: string,
+    result?: AgentTurn["result"],
+  ) => string;
+  appendAgentToken: (turnId: string, content: string) => void;
+  appendAgentResult: (result: AgentTurn["result"]) => string;
+  clearAgentTurns: () => void;
 
   ensureSession: () => string;
   createSession: () => string;
@@ -208,6 +258,58 @@ export const useFloatingChatStore = create<FloatingChatState>()(
           });
         },
 
+        // ---- Agent（验收）Tab：持久化对话记录 ----
+        agentTurns: [],
+
+        beginAgentTurn: (content: string): string => {
+          const turn: AgentTurn = {
+            id: newId(),
+            role: "student",
+            content,
+          };
+          set((state) => ({ agentTurns: [...state.agentTurns, turn] }));
+          return turn.id;
+        },
+
+        appendAgentTurn: (
+          role: "assistant" | "result",
+          content: string,
+          result?: AgentTurn["result"],
+        ): string => {
+          const turn: AgentTurn = {
+            id: newId(),
+            role,
+            content,
+            ...(result ? { result } : {}),
+          };
+          set((state) => ({ agentTurns: [...state.agentTurns, turn] }));
+          return turn.id;
+        },
+
+        appendAgentToken: (turnId: string, content: string): void => {
+          set((state) => ({
+            agentTurns: state.agentTurns.map((t) =>
+              t.id === turnId && t.role === "assistant"
+                ? { ...t, content: t.content + content }
+                : t,
+            ),
+          }));
+        },
+
+        appendAgentResult: (result: AgentTurn["result"]): string => {
+          const turn: AgentTurn = {
+            id: newId(),
+            role: "result",
+            content: "",
+            result,
+          };
+          set((state) => ({ agentTurns: [...state.agentTurns, turn] }));
+          return turn.id;
+        },
+
+        clearAgentTurns: () =>
+          set((state) => ({ ...state, agentTurns: [] })),
+
         beginTurn: (content: string): string => {
           get().ensureSession();
           const studentId = newId();
@@ -332,6 +434,7 @@ export const useFloatingChatStore = create<FloatingChatState>()(
             activeSessionId: null,
             status: "idle",
             errorMessage: null,
+            agentTurns: [],
           }),
       };
     },
@@ -368,6 +471,7 @@ export const useFloatingChatStore = create<FloatingChatState>()(
         sessions: settleSessions(state.sessions),
         sessionOrder: state.sessionOrder,
         activeSessionId: state.activeSessionId,
+        agentTurns: state.agentTurns,
       }),
       merge: (persisted, current) => ({
         ...current,
