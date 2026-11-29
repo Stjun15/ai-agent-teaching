@@ -333,6 +333,21 @@ export async function POST(req: Request): Promise<Response> {
     // MCP SDK 未安装或加载失败 —— 静默回退
   }
 
+  // verify_phase 工具：学生说「帮我验收 XX」时，Agent 调它对采集的项目文件
+  // 跑静态核验。采集文件由前端经请求转发（sessionStorage → collectedFiles），
+  // 工厂闭包持有 —— 工具读的是**本次请求**带进来的数据，服务端不落盘。
+  if (parsed.data.collectedFiles) {
+    const { createVerifyPhaseTool } = await import(
+      "@/lib/agent/tools/verify-phase"
+    );
+    const tool = createVerifyPhaseTool(parsed.data.collectedFiles);
+    loopOptions.extraTools = [...(loopOptions.extraTools ?? []), tool.name];
+    loopOptions.extraCustomTools = [
+      ...(loopOptions.extraCustomTools ?? []),
+      tool,
+    ];
+  }
+
   const { response } = runAgentLoop(loopOptions);
 
   return response;
