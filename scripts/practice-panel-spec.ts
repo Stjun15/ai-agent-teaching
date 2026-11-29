@@ -21,6 +21,7 @@ import { fireEvent } from "@testing-library/react";
 
 import { PracticePanel } from "@/components/learn/practice-panel";
 import { useStudentStore } from "@/stores/student";
+import { usePracticeStore } from "@/stores/practice";
 
 // ---------------------------------------------------------------------------
 // 共享状态复位 & fetch 拦截
@@ -58,6 +59,9 @@ beforeEach(() => {
 
   // 种子学生 ID（"00000000-0000-4000-8000-000000000001"）在 localStorage 不可用时退回
   useStudentStore.setState({ mastery: {} });
+  // 练习状态按 moduleId 存在全局 PracticeStore（9642e76 起，切步保留题目）
+  // —— 测试间不复位会把上一用例的题目带进下一用例（11-28 实测 9 例失败）。
+  usePracticeStore.setState({ byModule: {} });
 });
 
 afterEach(() => {

@@ -35,22 +35,26 @@ test("工作区挂的是接线组件，不是裸编辑器", () => {
 });
 
 test("接线层真的调用点评端点，且会话先建后用", () => {
-  const wiring = read("../src/components/code/validate-submit.tsx");
+  // 2026-11-28 起 API 往返抽取进共享管线 submit-validation.ts（6d605e9），
+  // ValidateSubmit 只消费其结果 —— 端点与顺序的守卫跟着搬到新家。
+  const pipeline = read("../src/lib/submit-validation.ts");
   assert.match(
-    wiring,
+    pipeline,
     /apiPost<ValidateResponse>\("\/api\/agent\/validate"/,
     "必须调用 /api/agent/validate —— 这是点评闭环的核心一步",
   );
   assert.match(
-    wiring,
+    pipeline,
     /apiPost<\{ sessionId: string \}>\("\/api\/session"/,
     "点评需要真实会话（服务端校验归属），必须在提交前创建会话",
   );
   // 会话的创建必须先于点评请求 —— 文本顺序在这里就是执行顺序。
   assert.ok(
-    wiring.indexOf('/api/session"') < wiring.indexOf('/api/agent/validate"'),
+    pipeline.indexOf('/api/session"') < pipeline.indexOf('/api/agent/validate"'),
     "会话创建必须出现在点评调用之前（首次提交时先开会话）",
   );
+  // 兜底标记在组件层消费：管线回传，面板明说「这次分数不算数」。
+  const wiring = read("../src/components/code/validate-submit.tsx");
   assert.match(
     wiring,
     /usedFallback/,
@@ -101,9 +105,11 @@ test("工作区常驻当前步横幅（切步反馈不能只靠左栏高亮）",
     /LEARNING_STEPS\.find\(\(step\) => step\.id === currentStepId\)/,
     "横幅数据必须来自 LEARNING_STEPS —— 在模块元数据之外抄步骤表是禁忌",
   );
+  // 2026-11-27 restyle 在 JSX 里插了 `{" "}`（5cff449），正则需容忍 JSX
+  // 表达式占位：空白节点与空格等价。
   assert.match(
     workspace,
-    /第 \{stepIndex\(currentStep\.id\) \+ 1\} \/ \{LEARNING_STEPS\.length\} 步/,
+    /第 \{stepIndex\(currentStep\.id\) \+ 1\} \/ \{LEARNING_STEPS\.length\}\s*\{\s*"\s*"\s*\}\s*步/,
     "中栏必须常驻「第 N / 7 步 · 名称」横幅，只换左栏高亮不算切步反馈",
   );
 });
