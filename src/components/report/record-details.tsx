@@ -234,7 +234,7 @@ export function ErrorBookSection() {
             <option value="__all__">全部模块</option>
             {data.moduleIds.map((id) => (
               <option key={id} value={id}>
-                {id}
+                {moduleNameOf(id)}
               </option>
             ))}
           </select>
@@ -418,6 +418,19 @@ export function ErrorBookSection() {
   );
 }
 
+/**
+ * 模块 id → 展示名。绝大多数讲由学习页传名进来，报告这里是「自取数据」的
+ * 独立岛；platform-replica 是唯一没有通用讲页的定制模块，特例映射。
+ * 其余 id 沿用原样（与 modules.ts 的运行期数据不在同一层，避免客户端引 fs）。
+ */
+const MODULE_NAME_OVERRIDES: Record<string, string> = {
+  "platform-replica": "教学平台复刻",
+};
+
+function moduleNameOf(id: string): string {
+  return MODULE_NAME_OVERRIDES[id] ?? id;
+}
+
 /** Prompt 历史。数据自取，内部管理模块筛选与分页状态。 */
 export function PromptHistorySection() {
   const [moduleId, setModuleId] = useState<string | null>(null);
@@ -511,7 +524,7 @@ export function PromptHistorySection() {
             <option value="__all__">全部模块</option>
             {data.moduleIds.map((id) => (
               <option key={id} value={id}>
-                {id}
+                {moduleNameOf(id)}
               </option>
             ))}
           </select>
