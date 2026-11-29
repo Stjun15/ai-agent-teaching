@@ -48,7 +48,12 @@ export const ValidateSchema = z.object({
   studentId: z.string().uuid(),
   sessionId: z.string().uuid(),
   taskType: z.enum(["prompt", "tool", "code", "qa"]),
-  content: z.string().min(1).max(10000),
+  /**
+   * 复刻模块的提交含自动采集的学生项目代码（collect-student-code 的
+   * MAX_TOTAL_CHARS=40000 + 证据结构标题），上限定为 50000 对齐。
+   * SQLite TEXT 无长度约束；reviewer 上下文（DashScope 128K）可承载。
+   */
+  content: z.string().min(1).max(50000),
   moduleId: z.string().min(1),
 });
 
@@ -213,6 +218,15 @@ export const ChatRequestSchema = z.object({
    * 只承载**位置信息**，不承载教材内容：教材走 moduleId 的概念页注入。
    */
   phaseContext: z.string().min(1).max(500).optional(),
+  /**
+   * 学生项目代码的采集结果（相对路径 → 文本内容）。
+   *
+   * 由验收证据区的「附带项目代码」按钮采集（File System Access 只读扫描），
+   * 存 sessionStorage，随悬浮球请求转发 —— `verify_phase` 工具据此在服务端
+   * 跑静态核验（见 `verify-phase.ts`）。整个映射 ≤ 40KB（采集器有总量上限），
+   * 不落库、只在本次请求内存里存在。
+   */
+  collectedFiles: z.record(z.string(), z.string()).optional(),
   /**
    * 学生提交的截图（代码截图 / 终端输出 / 作品截图）。
    *
