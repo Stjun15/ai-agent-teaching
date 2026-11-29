@@ -16,12 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 
 import { DifficultyBadge } from "@/components/learn/difficulty-badge";
-import {
-  ReplicaCardPattern,
-  ReplicaNebula,
-} from "@/components/learn/replica-nebula";
+import { ReplicaCardPattern, ReplicaNebula } from "@/components/learn/replica-nebula";
 import { ReplicaStarTrail } from "@/components/learn/replica-star-trail";
-import { ReplicaToolbox } from "@/components/learn/replica-toolbox";
 import { ReplicaLessonDrawer } from "@/components/learn/replica-lesson-drawer";
 import { ReplicaAcceptance } from "@/components/learn/replica-acceptance";
 import { useReplicaPhase } from "@/hooks/use-replica-phase";
@@ -305,8 +301,6 @@ export function PlatformReplicaWorkspace({
             ) : (
               <>
                 <PhaseDetailCard key={`card-${phase.index}`} phase={phase} />
-                {/* ---- 工具箱：验收脚本 / Skill 自查 ---- */}
-                <ReplicaToolbox key={`toolbox-${phase.index}`} phase={phase} />
                 {/* ---- 验收证据：采集表单。提交在悬浮球（验收 Agent + 工具链面板）---- */}
                 <ReplicaAcceptance
                   key={`accept-${phase.index}`}
@@ -626,11 +620,24 @@ function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
           </div>
         )}
 
+        {/* 验收脚本：学生本机跑命令的参考（原工具箱 script tab 的内容）。 */}
+        {phase.acceptanceScript ? (
+          <details className="rounded-lg border border-rule/70 bg-card px-3 py-2">
+            <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+              <FileText className="size-3.5" />
+              验收脚本（复制到学生项目的终端逐条跑）
+            </summary>
+            <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-xs leading-relaxed whitespace-pre">
+              {phase.acceptanceScript}
+            </pre>
+          </details>
+        ) : null}
+
         {phase.acceptanceScript || phase.acceptanceDesc ? (
           <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 dark:border-blue-800 dark:bg-blue-950/30">
             <p className="text-xs text-blue-700 dark:text-blue-400">
               验收证据在本阶段下方填写；正式提交交给右下角悬浮球的「验收」Tab——
-              那里能看到完整验收工具链。验收脚本和 Skill 自查仍在本阶段工具箱。
+              那里能看到完整验收工具链。
             </p>
           </div>
         ) : null}
