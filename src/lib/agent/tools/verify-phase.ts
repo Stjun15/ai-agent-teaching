@@ -1,0 +1,78 @@
+/**
+ * verify_phase 工具 —— 验收 Agent 的自动核验手
+ *
+ * 作用
+ * ----
+ * 学生在悬浮球里说「帮我验收启动台」时，模型调用本工具：从请求转发的
+ * 采集文件映射（浏览器 File System Access 只读扫描的产物）里，按该阶段
+ * 的规则常量跑静态检查，返回 ✓/✗ 报告与修复指引。
+ *
+ * 安全边界
+ * --------
+ * 只做字符串断言，永不执行学生项目的代码（无 child_process、无 npm/node）。
+ * 文件映射来自浏览器端已授权的只读扫描，经 /api/chat 请求体转发到服务端。
+ */
+
+import { defineTool } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
+
+import { formatReport, verifyPhase } from "@/lib/auto-verify";
+
+export function createVerifyPhaseTool(
+  collectedFiles: Record<string, string> | null,
+) {
+  return defineTool({
+  name: "verify_phase",
+  label: "自动核验阶段",
+  description:
+    "自动核验学生教学平台项目的指定阶段（0=启动台, 1=对话骨架, 2=多步Agent, " +
+    "3=知识+数据库+点评, 4=页面连线, 5=结算）。返回 ✓/✗ 逐条核验报告与修复指引。" +
+    "学生说「帮我验收 XX」时调用；学生未采集项目文件时提示先点「附带项目代码」。",
+  parameters: Type.Object({
+    phaseIndex: Type.Number({
+      description: "阶段序号 0-5",
+    }),
+  }),
+    execute: async (_toolCallId, params) => {
+    if (!collectedFiles || Object.keys(collectedFiles).length === 0) {
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text:
+              "还没有采集到学生项目文件。请先在页面验收证据区点「附带项目代码」" +
+              "选择你的项目文件夹，采集完成后再对我说「帮我验收 XX」。",
+          },
+        ],
+        details: { phaseIndex: params.phaseIndex, verified: false, passed: 0, total: 0 },
+      };
+    }
+    const report = verifyPhase(collectedFiles, params.phaseIndex);
+    if (!report) {
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: `阶段序号 ${params.phaseIndex} 不存在（有效范围 0-5）。`,
+          },
+        ],
+        details: { phaseIndex: params.phaseIndex, verified: false, passed: 0, total: 0 },
+      };
+    }
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: formatReport(report),
+        },
+      ],
+      details: {
+        phaseIndex: params.phaseIndex,
+        verified: true,
+        passed: report.passed,
+        total: report.total,
+      },
+    };
+  },
+  });
+}
