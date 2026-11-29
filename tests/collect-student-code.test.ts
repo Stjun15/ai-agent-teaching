@@ -133,6 +133,48 @@ describe("collectFromDirectory", () => {
     expect(result.files.length).toBe(2);
     expect(result.stoppedEarly).toBe(true);
   });
+
+  it("选了父目录时：唯一顶层目录的前缀被剥掉（项目根对齐）", async () => {
+    // 学生误选 D:/ai-agent-teaching-demo（父目录）——文件全在 teaching-platform/ 下。
+    // 采集器应把前缀剥掉，规则要求的裸路径（package.json）才能命中。
+    const result = await collectFromDirectory(
+      fakeHandle("demo", [
+        {
+          kind: "dir",
+          name: "teaching-platform",
+          children: [
+            { kind: "file", name: "package.json", text: '{"name":"x"}' },
+            {
+              kind: "dir",
+              name: "src",
+              children: [{ kind: "file", name: "a.ts", text: "export {};" }],
+            },
+          ],
+        },
+        // 干扰项：一个不在项目里的散文件——存在时前缀不唯一，不应剥
+        { kind: "file", name: "readme.md", text: "note" },
+      ]) as never,
+    );
+    // readme.md 让顶层不唯一 → 不剥前缀
+    expect(result.files.some((f) => f.path === "teaching-platform/package.json")).toBe(true);
+    expect(result.files.some((f) => f.path === "readme.md")).toBe(true);
+  });
+
+  it("唯一顶层目录且无散文件：前缀剥离，裸路径命中", async () => {
+    const result = await collectFromDirectory(
+      fakeHandle("demo", [
+        {
+          kind: "dir",
+          name: "teaching-platform",
+          children: [
+            { kind: "file", name: "package.json", text: '{"name":"x"}' },
+          ],
+        },
+      ]) as never,
+    );
+    const paths = result.files.map((f) => f.path);
+    expect(paths).toEqual(["package.json"]);
+  });
 });
 
 describe("buildCodeEvidence", () => {
@@ -152,5 +194,50 @@ describe("buildCodeEvidence", () => {
     expect(md.includes("超长截断")).toBe(true);
     // 截断注记只跟着 truncated 的那一份
     expect(md.split("超长截断").length - 1).toBe(1);
+  });
+});
+
+describe("collectFromFileList（http 环境的 webkitdirectory 降级路径）", () => {
+  /** 构造 <input type="file" webkitdirectory> 产出的 FileList 形状（含 webkitRelativePath）。 */
+  function fakeFileList(
+    items: Array<{ name: string; relPath: string; text: string }>,
+  ): File[] {
+    return items.map(
+      (item) =>
+        ({
+          name: item.name,
+          webkitRelativePath: item.relPath,
+          text: async () => item.text,
+        }) as unknown as File,
+    );
+  }
+
+  it("从 FileList 采集：键为 webkitRelativePath，白名单/跳目录同样生效", async () => {
+    const { collectFromFileList } = await import("@/lib/collect-student-code");
+    const result = await collectFromFileList(
+      fakeFileList([
+        { name: "package.json", relPath: "teaching-platform/package.json", text: '{"name":"x"}' },
+        { name: "logo.png", relPath: "teaching-platform/logo.png", text: "bin" },
+        { name: "dep.ts", relPath: "teaching-platform/node_modules/x/dep.ts", text: "dep" },
+        { name: "a.ts", relPath: "teaching-platform/src/a.ts", text: "export {};" },
+      ]),
+    );
+    const paths = result.files.map((f) => f.path).sort();
+    expect(paths).toEqual(["package.json", "src/a.ts"]);
+    expect(result.skippedCount).toBe(2);
+  });
+
+  it("自动剥唯一顶层目录前缀（与目录选择路径同一对齐规则）", async () => {
+    const { collectFromFileList } = await import("@/lib/collect-student-code");
+    const result = await collectFromFileList(
+      fakeFileList([
+        { name: "package.json", relPath: "teaching-platform/package.json", text: '{"name":"x"}' },
+        { name: "a.ts", relPath: "teaching-platform/src/a.ts", text: "export {};" },
+      ]),
+    );
+    expect(result.files.map((f) => f.path).sort()).toEqual([
+      "package.json",
+      "src/a.ts",
+    ]);
   });
 });

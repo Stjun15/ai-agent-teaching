@@ -177,6 +177,11 @@ export async function collectFromDirectory(
 
   await walk(handle, "", 0);
 
+  // 学生常误选项目的父目录（如 D:/demo 而不是 D:/demo/teaching-platform）。
+  // 若采集结果全部落在同一个顶层目录下且根上没有散文件，就把该前缀剥掉 ——
+  // 项目根对齐到那个唯一的项目文件夹，规则引擎要求的裸路径才能命中。
+  alignProjectRoot(files);
+
   // 顺序稳定：按路径排序，同一次选择与同一次提交的拼装是确定性的。
   files.sort((a, b) => a.path.localeCompare(b.path));
   return {
@@ -184,6 +189,99 @@ export async function collectFromDirectory(
     stoppedEarly: files.length >= maxFiles || totalChars >= MAX_TOTAL_CHARS,
     skippedCount,
   };
+}
+
+/**
+ * 项目根对齐：学生常误选项目的父目录，文件键全部带同一个项目文件夹前缀，
+ * 规则引擎要求的裸路径就全对不上。若所有文件都落在唯一顶层目录下且根上
+ * 没有散文件，剥掉该前缀 —— 选父目录与选项目本体结果一致。
+ */
+function alignProjectRoot(files: CollectedCode[]): void {
+  if (files.length === 0) return;
+  const prefixes = new Set(
+    files.map((f) =>
+      f.path.includes("/") ? f.path.slice(0, f.path.indexOf("/") + 1) : "",
+    ),
+  );
+  const rootLooseFiles = files.some((f) => !f.path.includes("/"));
+  if (prefixes.size === 1 && !rootLooseFiles) {
+    const prefix = prefixes.values().next().value as string;
+    for (const file of files) {
+      file.path = file.path.slice(prefix.length);
+    }
+  }
+}
+
+/**
+ * 结构化文件映射存进 sessionStorage：悬浮球的 verify_phase 工具在服务端
+ * 跑核验时从请求里读到它。会话级存储——新标签页/新会话需要重新采集，
+ * 避免把学生代码长期留在浏览器存储里。目录选择与 FileList 两条路径共用。
+ */
+function persistCollected(result: CollectResult): void {
+  try {
+    const map: Record<string, string> = {};
+    for (const file of result.files) map[file.path] = file.content;
+    window.sessionStorage.setItem(
+      "ai-teaching:collected-code",
+      JSON.stringify({ files: map, at: Date.now() }),
+    );
+  } catch {
+    // 存不进去不阻塞主流程——采集的 Markdown 证据仍然返回。
+  }
+}
+
+/**
+ * 从 <input type="file" webkitdirectory> 的 FileList 采集。
+ *
+ * 为什么需要这条降级路径：`showDirectoryPicker` 只在 secure context（HTTPS/
+ * localhost）可用，而公网的裸 IP 入口是 http —— File System Access API 为
+ * `undefined`。webkitdirectory 是普通 HTML 文件选择器，不受 secure context
+ * 限制，全浏览器可用。走与目录选择完全相同的白名单/截断/根对齐规则。
+ */
+export async function collectFromFileList(
+  fileList: ArrayLike<File>,
+): Promise<CollectResult> {
+  const files: CollectedCode[] = [];
+  let totalChars = 0;
+  let skippedCount = 0;
+
+  for (const file of Array.from(fileList)) {
+    if (files.length >= MAX_FILES || totalChars >= MAX_TOTAL_CHARS) break;
+
+    // webkitRelativePath 形如 "teaching-platform/src/a.ts"——含顶层目录名。
+    const relPath = (file as File & { webkitRelativePath?: string })
+      .webkitRelativePath;
+    const path = relPath && relPath !== "" ? relPath : file.name;
+    const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+
+    // 整条路径每一段都过跳目录规则：node_modules/x/dep.ts 的直接父目录是
+    // x，只查一段会漏——必须查全链（与 walk 的递归跳过等价）。
+    const dirParts = dir === "" ? [] : dir.split("/");
+    if (dirParts.some((part) => isSkippedDir(part))) {
+      skippedCount += 1;
+      continue;
+    }
+    if (!isAllowedFile(file.name)) {
+      skippedCount += 1;
+      continue;
+    }
+
+    const text = await file.text();
+    const truncated = text.length > MAX_FILE_CHARS;
+    const content = truncated ? text.slice(0, MAX_FILE_CHARS) : text;
+    files.push({ path, content, truncated });
+    totalChars += content.length;
+  }
+
+  alignProjectRoot(files);
+  files.sort((a, b) => a.path.localeCompare(b.path));
+  const result: CollectResult = {
+    files,
+    stoppedEarly: files.length >= MAX_FILES || totalChars >= MAX_TOTAL_CHARS,
+    skippedCount,
+  };
+  persistCollected(result);
+  return result;
 }
 
 /**
@@ -211,5 +309,34 @@ export async function collectStudentCode(): Promise<string> {
   }
   const handle = await window.showDirectoryPicker({ mode: "read" });
   const result = await collectFromDirectory(handle as DirHandleLike);
+  lastCollectResult = result;
+  persistCollected(result);
   return buildCodeEvidence(result.files);
+}
+
+/** showDirectoryPicker 是否可用（secure context 判定，供 UI 选采集路径）。 */
+export function showDirectoryPickerSupported(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.showDirectoryPicker === "function"
+  );
+}
+
+/** 最近一次目录选择采集的原始结果（FileList 路径走参数回传，不经此）。 */
+let lastCollectResult: CollectResult | null = null;
+export function getLastCollectResult(): CollectResult | null {
+  return lastCollectResult;
+}
+
+/** 从 sessionStorage 读最近一次采集的文件映射（服务端工具经请求转发使用）。 */
+export function getCollectedFiles(): Record<string, string> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem("ai-teaching:collected-code");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { files: Record<string, string> };
+    return parsed.files ?? null;
+  } catch {
+    return null;
+  }
 }
