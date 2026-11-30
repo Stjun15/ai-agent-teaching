@@ -1221,6 +1221,13 @@ function AgentView({
   const [pipelineStep, setPipelineStep] = useState<PipelineKey | null>(null);
   const [pipelineError, setPipelineError] = useState<string | null>(null);
   const [pipelineBusy, setPipelineBusy] = useState(false);
+  /**
+   * 核验管线可视化：Agent 执行步骤的实时轨迹（tool_call/tool_result 驱动）。
+   * 学生看到的是「Agent 正在读你的代码 → 调用 verify_phase → 报告」，不是黑盒。
+   */
+  const [verifySteps, setVerifySteps] = useState<
+    { label: string; state: "running" | "done" }[]
+  >([]);
   const sessionRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -1322,7 +1329,8 @@ function AgentView({
   }, [setTurns]);
 
   // 自动核验路径：说「帮我验收 XX」→ /api/chat 的 verify_phase 工具管线。
-  // token 流进当前 assistant turn；工具调用事件（核验进行中）给一条提示。
+  // token 流进当前 assistant turn；tool_call/tool_result 驱动核验管线
+  // 可视化面板 —— 学生看到的不是黑盒，是 Agent 的执行步骤。
   const runAutoVerify = useCallback(
     async (instruction: string, thread: number) => {
       const turnId = randomUuid();
@@ -1357,6 +1365,48 @@ function AgentView({
                   ),
                 thread,
               );
+            } else if (event.type === "tool_call") {
+              setVerifySteps((prev) => [
+                ...prev,
+                { label: `调用 ${event.data.toolName}`, state: "running" },
+              ]);
+            } else if (event.type === "tool_result") {
+              setVerifySteps((prev) =>
+                prev.map((s, i) =>
+                  i === prev.length - 1 && s.state === "running"
+                    ? { ...s, state: "done" }
+                    : s,
+                ),
+              );
+              // verify_phase 的 details 里有 passed/total —— 回传页面刷新
+              // 状态条（此前恒「未验」的接线缺口）。
+              const result = event.data.result as
+                | {
+                    details?: {
+                      phaseIndex?: number;
+                      passed?: number;
+                      total?: number;
+                      verified?: boolean;
+                    };
+                  }
+                | undefined;
+              const details = result?.details;
+              if (
+                details &&
+                typeof details.phaseIndex === "number" &&
+                details.verified === true
+              ) {
+                // 回传页面刷新状态条（此前恒「未验」的接线缺口）。
+                window.dispatchEvent(
+                  new CustomEvent("replica:verify-done", {
+                    detail: {
+                      phaseIndex: details.phaseIndex,
+                      passed: details.passed ?? 0,
+                      total: details.total ?? 0,
+                    },
+                  }),
+                );
+              }
             }
           },
           { signal: undefined, onInvalidFrame: () => {} },
@@ -1475,6 +1525,29 @@ function AgentView({
         <div className="rounded-md border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
           验收范围仅限教学平台复刻的交付内容。结果会写入报告与掌握度，请确认提交的是最终版。
         </div>
+
+        {/* ---- 核验管线可视化：Agent 执行轨迹实时点亮（非黑盒）---- */}
+        {verifySteps.length > 0 ? (
+          <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
+            <span className="text-[11px] font-medium text-primary">
+              Agent 执行轨迹
+            </span>
+            <ol className="mt-1 space-y-0.5">
+              {verifySteps.map((s, i) => (
+                <li key={i} className="flex items-center gap-1.5 text-[11px]">
+                  {s.state === "running" ? (
+                    <Loader2 className="size-3 shrink-0 animate-spin text-primary" aria-hidden />
+                  ) : (
+                    <CircleCheck className="size-3 shrink-0 text-ok" aria-hidden />
+                  )}
+                  <span className={s.state === "running" ? "text-primary" : "text-muted-foreground"}>
+                    {s.label}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
 
         {/* ---- 工具链面板：验收管线的可视轨道（执行时逐步点亮）---- */}
         <div className="rounded-md border border-rule/60 bg-muted/20 px-2.5 py-2">
