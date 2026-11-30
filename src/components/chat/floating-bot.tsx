@@ -60,6 +60,7 @@ import {
 import { getCollectedFiles } from "@/lib/collect-student-code";
 import { handleSSE, isAbortError, SSEHttpError } from "@/lib/sse";
 import { parsePhaseIndex } from "@/lib/verify-rules";
+import { REVIEW_THREAD } from "@/stores/floating-chat";
 import { useCodeStore } from "@/stores";
 import {
   toAgentHistory,
@@ -1067,6 +1068,67 @@ const PIPELINE_STEPS = [
 
 type PipelineKey = (typeof PIPELINE_STEPS)[number]["key"];
 
+/** 持久层 turn（result 只存子集）→ 本地渲染 turn（result 补最小 response）。 */
+function fromStoredTurns(
+  stored: {
+    id: string;
+    role: "student" | "assistant" | "result";
+    content: string;
+    result?: {
+      totalScore: number;
+      level: string;
+      isCorrect: boolean;
+      usedFallback: boolean;
+    };
+  }[],
+): AgentTurn[] {
+  return stored.map((t) =>
+    t.role === "result" && t.result
+      ? {
+          id: t.id,
+          role: "result" as const,
+          content: t.content,
+          response: {
+            totalScore: t.result.totalScore,
+            level: t.result.level,
+            isCorrect: t.result.isCorrect,
+            issues: [],
+            suggestions: [],
+            usedFallback: t.result.usedFallback,
+          } as unknown as ValidateResponse,
+        }
+      : { id: t.id, role: t.role, content: t.content },
+  );
+}
+
+/** 本地渲染 turn → 持久层 turn（result 收敛为五字段子集）。 */
+function toStoredTurn(t: AgentTurn): {
+  id: string;
+  role: "student" | "assistant" | "result";
+  content: string;
+  result?: {
+    totalScore: number;
+    level: string;
+    isCorrect: boolean;
+    usedFallback: boolean;
+  };
+} {
+  if (t.role === "result") {
+    return {
+      id: t.id,
+      role: "result" as const,
+      content: "",
+      result: {
+        totalScore: t.response?.totalScore ?? 0,
+        level: t.response?.level ?? "",
+        isCorrect: t.response?.isCorrect ?? false,
+        usedFallback: t.response?.usedFallback ?? false,
+      },
+    };
+  }
+  return { id: t.id, role: t.role, content: t.content };
+}
+
 /** 面板尺寸按钮：全屏↔还原，图标随 body[data-panel-enlarged] 真值切换。 */
 function PanelSizeButton({ inset }: { inset: boolean }) {
   const [enlarged, setEnlarged] = useState(false);
@@ -1120,58 +1182,38 @@ function AgentView({
   onModeChange: (mode: PanelMode) => void;
   onClose: () => void;
 }) {
-  // Agent 对话持久化：turns 以 floating-chat store（localStorage）为持久层。
-  // setTurns 包装器在本地更新的同时把最终形态写回 store —— 流式 token、
-  // 核验报告、点评结果卡全部经此同步，刷新后从 store 恢复。
+  // Agent 对话持久化：按阶段分线程。activeThread 由阶段 chips 切换（点评
+  // 线程用 REVIEW_THREAD）；切线程 = 换一份 turns，互不串台。当前线程从
+  // store 恢复（result turn 只存子集，回放补成最小 response）。
+  const [activeThread, setActiveThread] = useState<number>(0);
   const [turns, setTurnsState] = useState<AgentTurn[]>(() =>
-    // 从 store 恢复：持久化层只存 result 子集，回放时补成最小 response
-    // （AgentResultCard 需要的五个字段足够渲染结果卡）。
-    useFloatingChatStore.getState().agentTurns.map((t) =>
-      t.role === "result" && t.result
-        ? {
-            id: t.id,
-            role: "result" as const,
-            content: t.content,
-            response: {
-              totalScore: t.result.totalScore,
-              level: t.result.level,
-              isCorrect: t.result.isCorrect,
-              issues: [],
-              suggestions: [],
-              usedFallback: t.result.usedFallback,
-            } as unknown as ValidateResponse,
-          }
-        : { id: t.id, role: t.role, content: t.content },
-    ),
+    fromStoredTurns(useFloatingChatStore.getState().agentThreads[0] ?? []),
   );
   const setTurns = useCallback(
-    (updater: (prev: AgentTurn[]) => AgentTurn[]) => {
+    (updater: (prev: AgentTurn[]) => AgentTurn[], thread: number) => {
       setTurnsState((prev) => {
         const next = updater(prev);
         // 持久化：result turn 只存展示子集（response 的完整对象过大且含
-        // dimensions 等渲染专用字段）。
-        useFloatingChatStore.setState({
-          agentTurns: next.map((t) =>
-            t.role === "result"
-              ? {
-                  id: t.id,
-                  role: "result" as const,
-                  content: "",
-                  result: {
-                    totalScore: t.response?.totalScore ?? 0,
-                    level: t.response?.level ?? "",
-                    isCorrect: t.response?.isCorrect ?? false,
-                    usedFallback: t.response?.usedFallback ?? false,
-                  },
-                }
-              : t,
-          ),
-        });
+        // dimensions 等渲染专用字段）。显式带 thread —— 流式 token 在
+        // appendAgentToken 里也带，防中途切线程把报告写错桶。
+        useFloatingChatStore.setState((state) => ({
+          agentThreads: {
+            ...state.agentThreads,
+            [thread]: next.map(toStoredTurn),
+          },
+        }));
         return next;
       });
     },
     [],
   );
+  /** 切线程：从 store 恢复目标线程的持久化 turns。 */
+  const switchThread = useCallback((thread: number) => {
+    setActiveThread(thread);
+    setTurnsState(fromStoredTurns(
+      useFloatingChatStore.getState().agentThreads[thread] ?? [],
+    ));
+  }, []);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1201,40 +1243,49 @@ function AgentView({
     try {
       const store = useCodeStore.getState();
       if (store.moduleId !== AGENT_MODULE_ID) {
-        setTurns((prev) => [
-          ...prev,
-          {
-            id: randomUuid(),
-            role: "assistant",
-            content:
-              "还没读到复刻项目的验收证据。先在页面下方的「验收证据」区把证据填好，再回来验收。",
-          },
-        ]);
+        setTurns(
+          (prev) => [
+            ...prev,
+            {
+              id: randomUuid(),
+              role: "assistant",
+              content:
+                "还没读到复刻项目的验收证据。先在页面下方的「验收证据」区把证据填好，再回来验收。",
+            },
+          ],
+          REVIEW_THREAD,
+        );
         return;
       }
 
       const content = store.code.trim();
       if (content === "") {
-        setTurns((prev) => [
+        setTurns(
+          (prev) => [
+            ...prev,
+            {
+              id: randomUuid(),
+              role: "assistant",
+              content:
+                "复刻项目的验收证据还是空的。先在页面下方的「验收证据」区填好证据，再让我验收。",
+            },
+          ],
+          REVIEW_THREAD,
+        );
+        return;
+      }
+
+      setTurns(
+        (prev) => [
           ...prev,
           {
             id: randomUuid(),
             role: "assistant",
-            content:
-              "复刻项目的验收证据还是空的。先在页面下方的「验收证据」区填好证据，再让我验收。",
+            content: "正在按复刻项目的验收清单检查你的提交…",
           },
-        ]);
-        return;
-      }
-
-      setTurns((prev) => [
-        ...prev,
-        {
-          id: randomUuid(),
-          role: "assistant",
-          content: "正在按复刻项目的验收清单检查你的提交…",
-        },
-      ]);
+        ],
+        REVIEW_THREAD,
+      );
 
       const result = await submitValidation({
         moduleId: AGENT_MODULE_ID,
@@ -1244,15 +1295,19 @@ function AgentView({
       });
       sessionRef.current = result.sessionId;
 
-      setTurns((prev) => [
-        ...prev,
-        {
-          id: randomUuid(),
-          role: "result",
-          content: "",
-          response: result.response,
-        },
-      ]);
+      setTurns(
+        (prev) => [
+          ...prev,
+          {
+            id: randomUuid(),
+            role: "result",
+            content: "",
+            response: result.response,
+          },
+        ],
+        REVIEW_THREAD,
+      );
+      setActiveThread(REVIEW_THREAD);
     } catch (err: unknown) {
       const message =
         err instanceof ApiError || err instanceof Error
@@ -1269,19 +1324,19 @@ function AgentView({
   // 自动核验路径：说「帮我验收 XX」→ /api/chat 的 verify_phase 工具管线。
   // token 流进当前 assistant turn；工具调用事件（核验进行中）给一条提示。
   const runAutoVerify = useCallback(
-    async (instruction: string) => {
+    async (instruction: string, thread: number) => {
       const turnId = randomUuid();
-      setTurns((prev) => [
-        ...prev,
-        { id: turnId, role: "assistant", content: "" },
-      ]);
+      setTurns(
+        (prev) => [...prev, { id: turnId, role: "assistant", content: "" }],
+        thread,
+      );
       setPipelineBusy(true);
       try {
         // Agent 的对话记忆：把本 Tab 已有的 turns（排除 result 结果卡与正在
         // 生成的空占位）作为 history 传给模型 —— 它才知道自己刚才问过什么、
         // 学生答了什么。映射收敛在 toAgentHistory（store 层单一出口）。
         const history = toAgentHistory(
-          useFloatingChatStore.getState().agentTurns,
+          useFloatingChatStore.getState().agentThreads[thread] ?? [],
         );
         await handleSSE(
           "/api/chat",
@@ -1293,12 +1348,14 @@ function AgentView({
           },
           (event) => {
             if (event.type === "token") {
-              setTurns((prev) =>
-                prev.map((t) =>
-                  t.id === turnId && t.role === "assistant"
-                    ? { ...t, content: t.content + event.data.content }
-                    : t,
-                ),
+              setTurns(
+                (prev) =>
+                  prev.map((t) =>
+                    t.id === turnId && t.role === "assistant"
+                      ? { ...t, content: t.content + event.data.content }
+                      : t,
+                  ),
+                thread,
               );
             }
           },
@@ -1323,15 +1380,15 @@ function AgentView({
     if (trimmed === "" || busy) return;
 
     setText("");
-    setTurns((prev) => [
-      ...prev,
-      { id: randomUuid(), role: "student", content: trimmed },
-    ]);
+    setTurns(
+      (prev) => [...prev, { id: randomUuid(), role: "student", content: trimmed }],
+      activeThread,
+    );
 
     // 上下文应答：Agent 刚问「要不要我帮你验收第二节」，学生答「要」——
     // 从那条 assistant 消息里抽出阶段序号，直接重放核验。这层记忆让
     // 短应答不至于掉进 fallthrough 引导文案（正是实测踩到的倒退体验）。
-    const lastAssistant = [...useFloatingChatStore.getState().agentTurns]
+    const lastAssistant = [...turns]
       .reverse()
       .find((t) => t.role === "assistant");
     const offeredPhase =
@@ -1343,7 +1400,8 @@ function AgentView({
         offeredPhase === 0
           ? "帮我验收启动台"
           : `帮我验收第 ${offeredPhase + 1} 阶段`;
-      void runAutoVerify(instruction);
+      void runAutoVerify(instruction, offeredPhase);
+      switchThread(offeredPhase);
       return;
     }
 
@@ -1356,25 +1414,29 @@ function AgentView({
         phaseIdx !== null
           ? `${trimmed}（阶段序号：${phaseIdx}）`
           : trimmed;
-      void runAutoVerify(instruction);
+      void runAutoVerify(instruction, phaseIdx ?? activeThread);
+      if (phaseIdx !== null) setActiveThread(phaseIdx);
       return;
     }
 
     if (!ACCEPT_INTENT.test(trimmed)) {
-      setTurns((prev) => [
-        ...prev,
-        {
-          id: randomUuid(),
-          role: "assistant",
-          content:
-            "想让我自动核验项目，说「帮我验收启动台」这类句子；要按已填证据正式点评，说「评一下我的提交」。",
-        },
-      ]);
+      setTurns(
+        (prev) => [
+          ...prev,
+          {
+            id: randomUuid(),
+            role: "assistant",
+            content:
+              "想让我自动核验项目，说「帮我验收启动台」这类句子；要按已填证据正式点评，说「评一下我的提交」。",
+          },
+        ],
+        activeThread,
+      );
       return;
     }
 
     void validateSubmission();
-  }, [text, busy, validateSubmission, runAutoVerify, setTurns]);
+  }, [text, busy, activeThread, turns, validateSubmission, runAutoVerify, setTurns, switchThread]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
