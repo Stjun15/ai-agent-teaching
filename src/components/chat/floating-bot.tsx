@@ -1563,7 +1563,7 @@ function AgentView({
     }
 
     void validateSubmission();
-  }, [text, busy, activeThread, turns, validateSubmission, runAutoVerify, runPhaseVerify, setTurns, switchThread]);
+  }, [text, busy, activeThread, turns, validateSubmission, runAutoVerify, setTurns, switchThread]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
