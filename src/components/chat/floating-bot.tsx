@@ -59,7 +59,7 @@ import {
 } from "@/lib/validation-response";
 import { getCollectedFiles } from "@/lib/collect-student-code";
 import { handleSSE, isAbortError, SSEHttpError } from "@/lib/sse";
-import { parsePhaseIndex } from "@/lib/verify-rules";
+import { parsePhaseIndex, VERIFY_RULES } from "@/lib/verify-rules";
 import { REVIEW_THREAD } from "@/stores/floating-chat";
 import { useCodeStore } from "@/stores";
 import {
@@ -226,6 +226,9 @@ export function FloatingChatBot() {
     [],
   );
 
+  // --- 面板拖动 + 放大 ----
+  // 面板默认贴右下角（与气泡一致的视觉锚点）；拖过之后记住位置。
+  // enlarged 只切高度档位（480/640），宽度保持 --panel-w 的断点逻辑。
   // --- 面板拖动 + 全屏 ----
   // 面板默认贴右下角（与气泡一致的视觉锚点）；拖过之后记住位置。
   // 全屏态吃满视口，拖动停用。
@@ -627,19 +630,21 @@ export function FloatingChatBot() {
             !enlarged && "md:cursor-grab md:active:cursor-grabbing",
           )}
           style={
-            (enlarged
-              ? { width: "100vw", height: "100dvh", "--panel-w": "100vw" }
-              : {
-                  width: panelSize ? `${panelSize.w}px` : "var(--panel-w)",
-                  height: panelSize ? `${panelSize.h}px` : PANEL_HEIGHT,
-                  // 内联 style 优先级高于任何类，所以窄屏宽度不能用类改 ——
-                  // 让变量自己响应断点：≤767px 吃满视口减边距，否则固定 380px。
-                  // 拉动过的尺寸直接内联，优先于断点变量（用户显式选择优先）。
-                  "--panel-w": `min(${PANEL_WIDTH}px, 100vw - 32px)`,
-                  ...(hydrated && panelPos !== null
-                    ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto" }
-                    : {}),
-                }) as React.CSSProperties
+            (
+              enlarged
+                ? { width: "100vw", height: "100dvh", "--panel-w": "100vw" }
+                : {
+                    width: panelSize ? `${panelSize.w}px` : "var(--panel-w)",
+                    height: panelSize ? `${panelSize.h}px` : PANEL_HEIGHT,
+                    // 内联 style 优先级高于任何类，所以窄屏宽度不能用类改 ——
+                    // 让变量自己响应断点：≤767px 吃满视口减边距，否则固定 380px。
+                    // 拉动过的尺寸直接内联，优先于断点变量（用户显式选择优先）。
+                    "--panel-w": `min(${PANEL_WIDTH}px, 100vw - 32px)`,
+                    ...(hydrated && panelPos !== null
+                      ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto" }
+                      : {}),
+                  }
+            ) as unknown as React.CSSProperties
           }
         >
           {view === "history" ? (
@@ -1068,6 +1073,12 @@ const PIPELINE_STEPS = [
 
 type PipelineKey = (typeof PIPELINE_STEPS)[number]["key"];
 
+/**
+ * 阶段 chips 的数据源 —— 直接复用核验规则常量的 title，不抄第二份。
+ * （replica-acceptance.tsx 的状态条同源；两处永远一致。）
+ */
+const PHASES = VERIFY_RULES.map((r) => ({ index: r.phaseIndex, title: r.title }));
+
 /** 持久层 turn（result 只存子集）→ 本地渲染 turn（result 补最小 response）。 */
 function fromStoredTurns(
   stored: {
@@ -1332,7 +1343,7 @@ function AgentView({
   // token 流进当前 assistant turn；tool_call/tool_result 驱动核验管线
   // 可视化面板 —— 学生看到的不是黑盒，是 Agent 的执行步骤。
   const runAutoVerify = useCallback(
-    async (instruction: string, thread: number) => {
+    async (instruction: string, thread: number, phaseHint?: number) => {
       const turnId = randomUuid();
       setTurns(
         (prev) => [...prev, { id: turnId, role: "assistant", content: "" }],
@@ -1340,9 +1351,8 @@ function AgentView({
       );
       setPipelineBusy(true);
       try {
-        // Agent 的对话记忆：把本 Tab 已有的 turns（排除 result 结果卡与正在
-        // 生成的空占位）作为 history 传给模型 —— 它才知道自己刚才问过什么、
-        // 学生答了什么。映射收敛在 toAgentHistory（store 层单一出口）。
+        // Agent 的对话记忆：只带本线程的 turns（各阶段线程互不串台），
+        // 排除 result 结果卡与空占位。映射收敛在 toAgentHistory。
         const history = toAgentHistory(
           useFloatingChatStore.getState().agentThreads[thread] ?? [],
         );
@@ -1353,6 +1363,8 @@ function AgentView({
             history,
             moduleId: AGENT_MODULE_ID,
             collectedFiles: getCollectedFiles() ?? undefined,
+            // 子页面 ?phase=N 的真值：服务端据此纠偏模型传的 phaseIndex。
+            phaseHint,
           },
           (event) => {
             if (event.type === "token") {
@@ -1425,6 +1437,64 @@ function AgentView({
     [setTurns],
   );
 
+  /**
+   * 复刻页当前子页面：URL ?phase=N 是模块识别的唯一真值（默认 0=启动台，
+   * 上下文条始终明示当前模块）。切子页面时页面会 dispatch
+   * `replica:phase-changed`，这里同步线程与上下文。
+   */
+  const [currentPhase, setCurrentPhase] = useState<number>(() =>
+    typeof window === "undefined"
+      ? 0
+      : (Number(new URLSearchParams(window.location.search).get("phase")) || 0),
+  );
+  useEffect(() => {
+    const sync = () => {
+      const n = Number(new URLSearchParams(window.location.search).get("phase")) || 0;
+      setCurrentPhase(n);
+      switchThread(n);
+    };
+    window.addEventListener("popstate", sync);
+    window.addEventListener("replica:phase-changed", sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      window.removeEventListener("replica:phase-changed", sync);
+    };
+  }, [switchThread]);
+
+  /**
+   * 一键验收当前模块：instruction 带阶段序号（history 里模型可读），
+   * phaseHint 走 runAutoVerify 的请求字段 —— 模型不参与识别。
+   */
+  const runPhaseVerify = useCallback(
+    (phaseIndex: number) => {
+      if (busy) return;
+      // 无采集文件时不发请求：轨迹面板直接给前置检查失败 + 引导（省 token）。
+      if (getCollectedFiles() === null) {
+        switchThread(phaseIndex);
+        setVerifySteps([{ label: "前置检查：未采集项目代码", state: "done" }]);
+        setTurns(
+          (prev) => [
+            ...prev,
+            {
+              id: randomUuid(),
+              role: "assistant",
+              content:
+                "还没读到你的项目代码。先在页面下方点「附带项目代码」选择项目文件夹，采集完成后再点「帮我验收这一模块」。",
+            },
+          ],
+          phaseIndex,
+        );
+        return;
+      }
+      switchThread(phaseIndex);
+      setVerifySteps([{ label: `定位模块：${PHASES[phaseIndex].title}`, state: "done" }]);
+      const instruction =
+        phaseIndex === 0 ? "帮我验收启动台" : `帮我验收${PHASES[phaseIndex].title}`;
+      void runAutoVerify(instruction, phaseIndex);
+    },
+    [busy, runAutoVerify, setTurns, switchThread],
+  );
+
   const handleSend = useCallback(() => {
     const trimmed = text.trim();
     if (trimmed === "" || busy) return;
@@ -1435,35 +1505,42 @@ function AgentView({
       activeThread,
     );
 
-    // 上下文应答：Agent 刚问「要不要我帮你验收第二节」，学生答「要」——
-    // 从那条 assistant 消息里抽出阶段序号，直接重放核验。这层记忆让
-    // 短应答不至于掉进 fallthrough 引导文案（正是实测踩到的倒退体验）。
-    const lastAssistant = [...turns]
+    // 短应答「继续/好/要」：Agent 刚提议验收（或刚核验完某阶段）时，
+    // 解析它文案里的阶段，重放核验 —— 不再掉进 fallthrough 引导文案
+    // （公网实测：核验完第一斧答「继续」被引导文案接住）。
+    const lastAssistant = [...(turns)]
       .reverse()
       .find((t) => t.role === "assistant");
     const offeredPhase =
-      lastAssistant && VERIFY_OFFER.test(lastAssistant.content)
+      lastAssistant &&
+      (VERIFY_OFFER.test(lastAssistant.content) || /继续|下一/.test(lastAssistant.content))
         ? parsePhaseIndex(lastAssistant.content)
         : null;
+    if (/^(继续|下一[个步])?$/.test(trimmed) && offeredPhase !== null) {
+      const instruction =
+        offeredPhase === 0
+          ? "帮我验收启动台"
+          : `帮我验收${PHASES[offeredPhase].title}`;
+      void runAutoVerify(instruction, offeredPhase);
+      switchThread(offeredPhase);
+      return;
+    }
     if (AFFIRMATIVE.test(trimmed) && offeredPhase !== null) {
       const instruction =
         offeredPhase === 0
           ? "帮我验收启动台"
-          : `帮我验收第 ${offeredPhase + 1} 阶段`;
+          : `帮我验收${PHASES[offeredPhase].title}`;
       void runAutoVerify(instruction, offeredPhase);
       switchThread(offeredPhase);
       return;
     }
 
-    // 自动核验优先：说「帮我验收启动台」这类句子时走 verify_phase 管线，
-    // 不触发证据点评（否则空表单提交会让 Agent 反过来要求填表单）。
+    // 自动核验优先：说「帮我验收启动台/第一板斧」这类句子时走 verify_phase
+    // 管线（板斧说法实测漏接，正则补「板斧」）；阶段名序号随请求带给模型。
     if (VERIFY_INTENT.test(trimmed)) {
-      // 把解析到的阶段序号附进指令，模型调 verify_phase 时不必再猜。
       const phaseIdx = parsePhaseIndex(trimmed);
       const instruction =
-        phaseIdx !== null
-          ? `${trimmed}（阶段序号：${phaseIdx}）`
-          : trimmed;
+        phaseIdx !== null ? `${trimmed}（阶段序号：${phaseIdx}）` : trimmed;
       void runAutoVerify(instruction, phaseIdx ?? activeThread);
       if (phaseIdx !== null) setActiveThread(phaseIdx);
       return;
@@ -1477,7 +1554,7 @@ function AgentView({
             id: randomUuid(),
             role: "assistant",
             content:
-              "想让我自动核验项目，说「帮我验收启动台」这类句子；要按已填证据正式点评，说「评一下我的提交」。",
+              "想让我自动核验项目，点上面的阶段按钮或说「帮我验收启动台」这类句子；要按已填证据正式点评，切到「点评」线程说「评一下我的提交」。",
           },
         ],
         activeThread,
@@ -1486,7 +1563,7 @@ function AgentView({
     }
 
     void validateSubmission();
-  }, [text, busy, activeThread, turns, validateSubmission, runAutoVerify, setTurns, switchThread]);
+  }, [text, busy, activeThread, turns, validateSubmission, runAutoVerify, runPhaseVerify, setTurns, switchThread]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1524,6 +1601,31 @@ function AgentView({
       >
         <div className="rounded-md border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
           验收范围仅限教学平台复刻的交付内容。结果会写入报告与掌握度，请确认提交的是最终版。
+        </div>
+
+        {/* ---- 当前模块上下文条 + 唯一选项：一键验收这一模块 ---- */}
+        <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-[11px] text-muted-foreground">
+              当前模块：
+              <span className="font-medium text-foreground">
+                {PHASES[currentPhase]?.title ?? PHASES[0].title}
+              </span>
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={busy || pipelineBusy}
+            onClick={() => runPhaseVerify(currentPhase)}
+            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+          >
+            {busy || pipelineBusy ? (
+              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            ) : (
+              <ShieldCheck className="size-3.5" aria-hidden />
+            )}
+            帮我验收这一模块
+          </button>
         </div>
 
         {/* ---- 核验管线可视化：Agent 执行轨迹实时点亮（非黑盒）---- */}
@@ -1672,7 +1774,7 @@ function AgentView({
         ) : null}
 
         {error ? (
-          <p className="rounded-md bg-red-50 px-2.5 py-1.5 text-xs text-red-700 dark:bg-red-950/30 dark:text-red-300">
+          <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
             {error}
           </p>
         ) : null}
