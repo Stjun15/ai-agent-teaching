@@ -3,12 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import {
-  ChevronLeft,
-  ChevronRight,
-  MessageSquare,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, MessageSquare, X } from "lucide-react";
 
 import { AssignmentCard } from "@/components/learn/assignment-card";
 import {
@@ -36,6 +31,7 @@ import { lectureOpenerPrompt } from "@/lib/lecture-openers";
 import { VisualizationPanel } from "@/components/chat/visualization-panel";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageContainer } from "@/components/ui/page-container";
 
 import type { StepType } from "@/lib/db";
 import { useCodeStore, useQaStore } from "@/stores";
@@ -288,7 +284,7 @@ export function ModuleWorkspace({
     <div className="relative isolate flex w-full flex-1 flex-col">
       <LessonNebula />
       <LessonNebulaStyles />
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">
+      <PageContainer as="main" size="workspace" className="flex-1 py-6">
         {/* ---------- 面包屑 + 标题 ---------- */}
         <nav aria-label="面包屑" className="mb-3 text-xs text-muted-foreground">
           <ol className="flex items-center gap-1">
@@ -671,7 +667,7 @@ export function ModuleWorkspace({
             </aside>
           )}
         </div>
-      </main>
+      </PageContainer>
     </div>
   );
 }

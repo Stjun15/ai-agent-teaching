@@ -1,12 +1,17 @@
+import { PageContainer } from "@/components/ui/page-container";
+
 export default function ModuleLoading() {
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-1 gap-0">
+    <PageContainer size="workspace" className="flex flex-1 gap-0 px-0">
       {/* 左栏骨架 */}
       <div className="hidden w-64 shrink-0 border-r px-4 py-6 lg:block">
         <div className="mb-4 h-4 w-20 animate-pulse rounded bg-muted" />
         <div className="flex flex-col gap-2">
           {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="h-6 w-full animate-pulse rounded bg-muted" />
+            <div
+              key={i}
+              className="h-6 w-full animate-pulse rounded bg-muted"
+            />
           ))}
         </div>
       </div>
@@ -29,6 +34,6 @@ export default function ModuleLoading() {
           <div className="h-3 w-5/6 animate-pulse rounded bg-muted" />
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

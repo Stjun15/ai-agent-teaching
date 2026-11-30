@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Blocks } from "lucide-react";
 
 import { siteConfig } from "@/lib/site";
+import { PageContainer } from "@/components/ui/page-container";
 
 /**
  * 全站页脚。
@@ -13,7 +14,10 @@ import { siteConfig } from "@/lib/site";
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t bg-muted/30">
-      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+      <PageContainer
+        size="shell"
+        className="flex flex-col gap-6 py-10 sm:flex-row sm:items-start sm:justify-between"
+      >
         <div className="max-w-sm">
           <div className="flex items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
@@ -56,11 +60,14 @@ export function SiteFooter() {
             </Link>
           </div>
         </nav>
-      </div>
+      </PageContainer>
       <div className="border-t">
-        <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between px-4 py-4 text-xs text-muted-foreground sm:px-6">
+        <PageContainer
+          size="shell"
+          className="flex items-center justify-between py-4 text-xs text-muted-foreground"
+        >
           <span>{siteConfig.name}</span>
-        </div>
+        </PageContainer>
       </div>
     </footer>
   );

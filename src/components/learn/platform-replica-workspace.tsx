@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { PageContainer } from "@/components/ui/page-container";
 
 import { DifficultyBadge } from "@/components/learn/difficulty-badge";
 import { ReplicaCardPattern, ReplicaNebula } from "@/components/learn/replica-nebula";
@@ -124,11 +125,11 @@ export function PlatformReplicaWorkspace({
   const phase = REPLICA_PHASES[activePhaseIndex];
 
   return (
-    // 外层只承载星空：它必须全宽，而任务卡住在 1400px 版心里。
+    // 外层只承载星空：它必须全宽，而任务卡与教学工作台共用 1600px 版心。
     <div className="relative isolate flex w-full flex-1 flex-col">
       <ReplicaNebula />
       <ReplicaCardPattern />
-      <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6">
+      <PageContainer as="main" size="workspace" className="flex-1 py-6">
         <nav aria-label="面包屑" className="mb-3 text-xs text-muted-foreground">
           <ol className="flex items-center gap-1">
             <li>
@@ -352,7 +353,7 @@ export function PlatformReplicaWorkspace({
               {wikiLoading ? (
                 <span className="shrink-0 text-xs">加载中…</span>
               ) : wikiError ? (
-                <span className="shrink-0 text-xs text-red-600">加载失败</span>
+                <span className="shrink-0 text-xs text-danger">加载失败</span>
               ) : wikiContent ? (
                 <span className="shrink-0 text-xs">
                   约 {(wikiContent.length / 10000).toFixed(1)} 万字
@@ -376,7 +377,7 @@ export function PlatformReplicaWorkspace({
         />
         {/* 底部固定翻页条是 fixed：< md 时给主内容让出它的高度。 */}
         <div aria-hidden className="h-[53px] md:hidden" />
-      </main>
+      </PageContainer>
 
       {/* ---- 移动端底部固定翻页：随滚动始终可达。悬浮球（56px，右下）
           悬在其上层（z-50 > z-20）且可拖走 —— 底栏主热区在左侧，右侧
@@ -651,39 +652,39 @@ function PreKnowledgeSection({ entries }: { entries: PreKnowledgeEntry[] }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="rounded-lg border border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/30">
+    <div className="rounded-lg border border-primary/20 bg-primary/5">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         className="flex w-full items-center justify-between px-3 py-2 text-left"
       >
-        <div className="flex items-center gap-1.5 text-sm font-medium text-green-700 dark:text-green-400">
+        <div className="flex items-center gap-1.5 text-sm font-medium text-primary">
           <span className="text-sm">📖</span>
           前置知识速查
-          <span className="text-sm font-normal text-green-600 dark:text-green-500">
+          <span className="text-sm font-normal text-muted-foreground">
             （{entries.length} 个词条，遇到不认识的先看这里）
           </span>
         </div>
         <ChevronRight
-          className={`size-4 text-green-600 transition-transform ${expanded ? "rotate-90" : ""}`}
+          className={`size-4 text-primary transition-transform ${expanded ? "rotate-90" : ""}`}
         />
       </button>
       {expanded ? (
-        <div className="border-t border-green-200 px-3 py-2 dark:border-green-800">
+        <div className="border-t border-primary/15 px-3 py-2">
           <ul className="space-y-1.5">
             {entries.map((e, i) => (
               <li key={i} className="text-sm leading-relaxed">
-                <span className="font-medium text-green-800 dark:text-green-300">
+                <span className="font-medium text-foreground">
                   {e.term}
                 </span>
-                <span className="text-green-700 dark:text-green-400">
+                <span className="text-muted-foreground">
                   {" —— "}
                   {e.explanation}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-green-600 dark:text-green-500">
+          <p className="mt-2 text-sm text-muted-foreground">
             还有词不懂？在下方对话里直接问导师：「xxx 是什么意思？」
           </p>
         </div>

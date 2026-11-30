@@ -3,16 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Blocks,
-  Compass,
-  Home,
-  LineChart,
-  Settings,
-} from "lucide-react";
+import { Blocks, Compass, Home, LineChart, Settings } from "lucide-react";
 import { motion } from "motion/react";
 
 import { Badge } from "@/components/ui/badge";
+import { PageContainer } from "@/components/ui/page-container";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "./user-menu";
@@ -50,7 +45,10 @@ export function TopNav() {
 
   return (
     <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center gap-3 px-4 sm:gap-6 sm:px-6">
+      <PageContainer
+        size="shell"
+        className="flex h-14 items-center gap-3 sm:gap-6"
+      >
         <Link
           href="/"
           className="flex items-center gap-2"
@@ -124,7 +122,7 @@ export function TopNav() {
         </nav>
 
         <UserMenu className="ml-auto" />
-      </div>
+      </PageContainer>
     </header>
   );
 }
