@@ -229,6 +229,8 @@ export function FloatingChatBot() {
   // 面板默认贴右下角（与气泡一致的视觉锚点）；拖过之后记住位置。
   // 全屏态吃满视口，拖动停用。
   const [panelPos, setPanelPos] = useState<{ x: number; y: number } | null>(null);
+  /** 用户拉动（resize）后的面板尺寸；null = 未拉动过（走默认 380×480）。 */
+  const [panelSize, setPanelSize] = useState<{ w: number; h: number } | null>(null);
   const panelDragRef = useRef({
     dragging: false,
     startX: 0,
@@ -340,6 +342,91 @@ export function FloatingChatBot() {
         x: parseFloat(panel.style.left) || 0,
         y: parseFloat(panel.style.top) || 0,
       });
+    },
+    [],
+  );
+
+  // --- 面板拉动（resize）：左下角把手改变宽高，同款实时直写 DOM 模式 ----
+  const MIN_PANEL_W = 300;
+  const MIN_PANEL_H = 400;
+  const panelResizeRef = useRef({
+    resizing: false,
+    startX: 0,
+    startY: 0,
+    originW: 0,
+    originH: 0,
+    originX: 0,
+    originY: 0,
+    /** move 落定的最终尺寸——up 落 state 的数据源（不读 rect，免时序竞态）。 */
+    lastW: undefined as number | undefined,
+    lastH: undefined as number | undefined,
+  });
+
+  const onPanelResizeDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.stopPropagation();
+      const panel = e.currentTarget.parentElement;
+      if (!panel) return;
+      const rect = panel.getBoundingClientRect();
+      panelResizeRef.current = {
+        resizing: true,
+        startX: e.clientX,
+        startY: e.clientY,
+        originW: rect.width,
+        originH: rect.height,
+        originX: rect.left,
+        originY: rect.top,
+        lastW: undefined,
+        lastH: undefined,
+      };
+      capturePointer(e.currentTarget as HTMLElement, e.pointerId);
+    },
+    [],
+  );
+
+  const onPanelResizeMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!panelResizeRef.current.resizing) return;
+      // 隔离手势：不许冒泡到面板的拖动 move（两套直写互相覆盖）。
+      e.stopPropagation();
+      // 左下角把手：向左拉变宽、向下拉变高（面板右上角锚定不动）。
+      const dw = panelResizeRef.current.startX - e.clientX;
+      const dh = e.clientY - panelResizeRef.current.startY;
+      const panel = (e.currentTarget as HTMLElement).parentElement;
+      if (!panel) return;
+      const w = Math.min(
+        Math.max(MIN_PANEL_W, panelResizeRef.current.originW + dw),
+        window.innerWidth - PANEL_EDGE_GAP - panelResizeRef.current.originX,
+      );
+      const h = Math.min(
+        Math.max(MIN_PANEL_H, panelResizeRef.current.originH + dh),
+        window.innerHeight - PANEL_EDGE_GAP - panelResizeRef.current.originY,
+      );
+      // 实时直写（与拖动同款）：width 走内联样式覆盖 --panel-w。
+      panel.style.width = `${w}px`;
+      panel.style.height = `${h}px`;
+      // 收尾数据源：up 不再读 rect（时序不可控），直接用 move 落定的值。
+      panelResizeRef.current.lastW = w;
+      panelResizeRef.current.lastH = h;
+    },
+    [],
+  );
+
+  const onPanelResizeUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      // 阻断冒泡：面板的拖动 pointerup 会误处理 resize 的收尾（把手在面板
+      // 内部，up 冒泡上去会把 panelPos 设成 NaN→0，重渲染覆盖回默认尺寸）。
+      e.stopPropagation();
+      panelResizeRef.current.resizing = false;
+      releasePointer(e.currentTarget as HTMLElement, e.pointerId);
+      const panel = (e.currentTarget as HTMLElement).parentElement;
+      if (!panel) return;
+      // 拉动结束落 state（供全屏切换退出后恢复用户拉好的尺寸）。
+      // 数据源 = move 落定的 ref 值；没 move 过（纯点击）不更新。
+      const { lastW, lastH } = panelResizeRef.current;
+      if (lastW !== undefined && lastH !== undefined) {
+        setPanelSize({ w: Math.round(lastW), h: Math.round(lastH) });
+      }
     },
     [],
   );
@@ -542,10 +629,11 @@ export function FloatingChatBot() {
             (enlarged
               ? { width: "100vw", height: "100dvh", "--panel-w": "100vw" }
               : {
-                  width: "var(--panel-w)",
-                  height: PANEL_HEIGHT,
+                  width: panelSize ? `${panelSize.w}px` : "var(--panel-w)",
+                  height: panelSize ? `${panelSize.h}px` : PANEL_HEIGHT,
                   // 内联 style 优先级高于任何类，所以窄屏宽度不能用类改 ——
                   // 让变量自己响应断点：≤767px 吃满视口减边距，否则固定 380px。
+                  // 拉动过的尺寸直接内联，优先于断点变量（用户显式选择优先）。
                   "--panel-w": `min(${PANEL_WIDTH}px, 100vw - 32px)`,
                   ...(hydrated && panelPos !== null
                     ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto" }
@@ -586,6 +674,23 @@ export function FloatingChatBot() {
               mode={mode}
               onModeChange={setMode}
               onClose={() => setOpen(false)}
+            />
+          )}
+          {/* 拉动把手（resize）：左下角，普通态可见；全屏态隐藏。 */}
+          {!enlarged && (
+            <div
+              data-panel-resize-grip
+              onPointerDown={onPanelResizeDown}
+              onPointerMove={onPanelResizeMove}
+              onPointerUp={onPanelResizeUp}
+              aria-label="拉动改变面板大小"
+              title="拉动改变大小"
+              className="absolute bottom-0 left-0 z-10 size-4 cursor-nwse-resize touch-none select-none rounded-br-xl"
+              style={{
+                background:
+                  "linear-gradient(135deg, transparent 0 50%, var(--muted-foreground, #888) 50% 60%, transparent 60% 70%, var(--muted-foreground, #888) 70% 80%, transparent 80%)",
+                opacity: 0.5,
+              }}
             />
           )}
         </div>
