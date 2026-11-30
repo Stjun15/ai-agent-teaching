@@ -8,6 +8,7 @@ import { ModuleCard } from "@/components/learn/module-card";
 import { LearnNebula } from "@/components/learn/learn-nebula";
 import { RefreshOnMount } from "@/components/learn/refresh-on-mount";
 import { ReviewDueCard } from "@/components/learn/review-due-card";
+import { PageContainer } from "@/components/ui/page-container";
 import { loadModules } from "@/lib/modules";
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ export default async function LearnPage() {
     // 外层铺满视口承载星云，内层限宽放内容 —— 与首页、登录页同一套结构。
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden">
       <LearnNebula />
-      <div className="mx-auto w-full max-w-[1120px] px-5 py-12 sm:px-8 sm:py-16">
+      <PageContainer className="py-12 sm:py-16">
         <RefreshOnMount />
         <header className="max-w-2xl">
           <p className="text-[0.75rem] font-medium tracking-[0.24em] text-primary uppercase">
@@ -44,8 +45,9 @@ export default async function LearnPage() {
           </h1>
           <p className="mt-4 leading-relaxed text-pretty text-muted-foreground">
             {modules.length} 个模块按依赖关系排定顺序。 每个模块走完「概念讲解 →
-            观察示范 → 动手模仿 → 校验点评 → 可视化 → 变式练习 → 掌握判定」七步，
-            掌握度达标后再进入下一个 —— 这是掌握式学习的顺序，不建议跳讲。
+            观察示范 → 动手模仿 → 校验点评 → 可视化 → 变式练习 →
+            掌握判定」七步， 掌握度达标后再进入下一个 ——
+            这是掌握式学习的顺序，不建议跳讲。
           </p>
         </header>
 
@@ -123,7 +125,7 @@ export default async function LearnPage() {
             ))}
           </div>
         )}
-      </div>
+      </PageContainer>
     </main>
   );
 }

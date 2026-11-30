@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { SettingsNebula } from "@/components/settings/settings-nebula";
 import { SettingsView } from "@/components/settings/settings-view";
+import { PageContainer } from "@/components/ui/page-container";
 
 export const metadata: Metadata = {
   title: "设置",
@@ -20,7 +21,7 @@ export default function SettingsPage() {
     // 与首页、登录页、学习中心、学习报告同构：外层铺满承载星云，内层限宽放内容。
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden">
       <SettingsNebula />
-      <div className="mx-auto w-full max-w-[1120px] px-5 py-12 sm:px-8 sm:py-16">
+      <PageContainer className="py-12 sm:py-16">
         <header className="max-w-2xl">
           <h1 className="text-[2rem] tracking-tight sm:text-[2.4rem]">设置</h1>
           <p className="mt-4 leading-relaxed text-pretty text-muted-foreground">
@@ -32,7 +33,7 @@ export default function SettingsPage() {
         <div className="mt-10">
           <SettingsView />
         </div>
-      </div>
+      </PageContainer>
     </main>
   );
 }

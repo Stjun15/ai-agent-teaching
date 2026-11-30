@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ReportView } from "@/components/report/report-view";
+import { PageContainer } from "@/components/ui/page-container";
 import {
   ErrorCardPattern,
   ReportNebula,
@@ -25,7 +26,7 @@ export default function ReportPage() {
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden">
       <ReportNebula />
       <ErrorCardPattern />
-      <div className="mx-auto w-full max-w-[1120px] px-5 py-12 sm:px-8 sm:py-16">
+      <PageContainer className="py-12 sm:py-16">
         <header className="max-w-2xl">
           <h1 className="text-[2rem] tracking-tight sm:text-[2.4rem]">
             学习报告
@@ -40,7 +41,7 @@ export default function ReportPage() {
         <div className="mt-10">
           <ReportView />
         </div>
-      </div>
+      </PageContainer>
     </main>
   );
 }

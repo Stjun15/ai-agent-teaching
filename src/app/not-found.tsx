@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { PageContainer } from "@/components/ui/page-container";
 
 /**
  * 全局 404。
@@ -13,7 +14,10 @@ import { Button } from "@/components/ui/button";
  */
 export default function NotFound() {
   return (
-    <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center sm:px-6">
+    <PageContainer
+      as="main"
+      className="flex flex-1 flex-col items-center justify-center gap-4 py-24 text-center"
+    >
       <p className="text-5xl font-semibold tracking-tight text-muted-foreground">
         404
       </p>
@@ -29,6 +33,6 @@ export default function NotFound() {
           <Link href="/">回到首页</Link>
         </Button>
       </div>
-    </main>
+    </PageContainer>
   );
 }

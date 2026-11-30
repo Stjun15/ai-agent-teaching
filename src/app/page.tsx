@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { AgentLoop } from "@/components/home/agent-loop";
 import { HomeNebulaField, Nebula } from "@/components/home/home-nebula";
 import { difficultyLevelLabel } from "@/components/learn/difficulty-badge";
+import { PageContainer } from "@/components/ui/page-container";
 import {
   StudyProgress,
   StudyProgressSkeleton,
@@ -121,7 +122,7 @@ function Hero() {
       {/* 首屏不单独再铺一片星云：整页星云由 `HomeNebulaField` 统一铺排，
           第一处就落在首屏右侧。这里若再加一片，两片会叠在同一位置，
           浓度和渲染开销都翻倍。 */}
-      <div className="relative mx-auto grid w-full max-w-[1160px] gap-12 px-5 pt-20 pb-20 sm:px-8 sm:pt-28 sm:pb-28 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+      <PageContainer className="relative grid gap-12 pt-20 pb-20 sm:pt-28 sm:pb-28 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
         <div>
           <h1 className="max-w-[16em] text-[2.4rem] leading-[1.06] font-semibold tracking-[-0.025em] text-balance sm:text-[3.7rem]">
             用 AI 教学生
@@ -169,7 +170,7 @@ function Hero() {
             <AgentLoop />
           </div>
         </div>
-      </div>
+      </PageContainer>
     </section>
   );
 }
@@ -193,7 +194,7 @@ function Abilities() {
         opacity={0.42}
       />
 
-      <div className="paper-panel relative mx-auto w-full max-w-[1160px] px-5 sm:px-8">
+      <PageContainer className="paper-panel relative">
         <SectionMark index="I" label="能力模型" />
         <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-12">
           <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight sm:text-[2.2rem]">
@@ -220,7 +221,7 @@ function Abilities() {
             </li>
           ))}
         </ul>
-      </div>
+      </PageContainer>
     </section>
   );
 }
@@ -232,7 +233,7 @@ function Abilities() {
 function Flow() {
   return (
     <section className="content-auto mt-24 sm:mt-32">
-      <div className="paper-panel relative mx-auto w-full max-w-[1160px] px-5 sm:px-8">
+      <PageContainer className="paper-panel relative">
         <SectionMark index="II" label="学习流程" />
         <h2 className="mt-5 text-[1.75rem] leading-[1.15] font-semibold tracking-tight sm:text-[2.2rem]">
           一次学习的完整过程
@@ -263,7 +264,7 @@ function Flow() {
 
           <StepDial className="mx-auto hidden w-full max-w-[22rem] lg:block" />
         </div>
-      </div>
+      </PageContainer>
     </section>
   );
 }
@@ -434,7 +435,7 @@ function FactsPlaceholder() {
 function CurriculumSkeleton() {
   return (
     <section className="mt-24 sm:mt-32">
-      <div className="relative mx-auto w-full max-w-[1160px] bg-background px-5 sm:px-8">
+      <PageContainer className="relative bg-background">
         <div className="h-4 w-40 animate-pulse rounded bg-muted/70" />
         <div className="mt-6 h-10 w-72 animate-pulse rounded bg-muted/60" />
         <div className="mt-10 flex flex-col gap-1">
@@ -442,7 +443,7 @@ function CurriculumSkeleton() {
             <div key={i} className="h-12 animate-pulse rounded bg-muted/40" />
           ))}
         </div>
-      </div>
+      </PageContainer>
     </section>
   );
 }
@@ -465,7 +466,7 @@ async function HomeCurriculum() {
 
   return (
     <section id="modules" className="content-auto mt-24 scroll-mt-24 sm:mt-32">
-      <div className="paper-panel relative mx-auto w-full max-w-[1160px] px-5 sm:px-8">
+      <PageContainer className="paper-panel relative">
         <Nebula
           className="-top-16 -right-[26rem] hidden h-[60rem] w-[60rem] lg:block"
           opacity={0.38}
@@ -517,7 +518,7 @@ async function HomeCurriculum() {
             ))}
           </ul>
         </div>
-      </div>
+      </PageContainer>
     </section>
   );
 }
@@ -534,7 +535,7 @@ async function HomeCurriculum() {
 function Closing() {
   return (
     <section className="content-auto mt-24 sm:mt-32">
-      <div className="paper-panel relative mx-auto w-full max-w-[1160px] px-5 sm:px-8">
+      <PageContainer className="paper-panel relative">
         <Nebula
           className="-top-16 -right-[28rem] hidden h-[56rem] w-[56rem] lg:block"
           opacity={0.32}
@@ -570,7 +571,7 @@ function Closing() {
             </Link>
           </div>
         </div>
-      </div>
+      </PageContainer>
     </section>
   );
 }
@@ -602,7 +603,7 @@ function HomeStyles() {
   z-index: -1;
   pointer-events: none;
   /* 渐隐带必须窄于内边距，否则首尾的字会压在半透明区上 ——
-     版心 px-8 = 32px，容器 1160 宽时 1% ≈ 11.6px，
+     版心 px-8 = 32px，容器 1120 宽时 1% ≈ 11.2px，
      取 1.6%（≈19px）留一点余量，文字的左右边界就全在纸面里。
      纸本身 84% 不透明：正文对比度实测仍在 AA 以上，
      而星云环线透出约一成半，边界从「切断」变成「淡出」。 */
