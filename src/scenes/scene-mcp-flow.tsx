@@ -103,7 +103,7 @@ export function SceneMcpFlow({
         ) : null}
 
         {reached(1) && stalled ? (
-          <p className="flex animate-in items-start gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1.5 text-sm leading-relaxed text-rose-900 duration-300 fade-in dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+          <p className="flex animate-in items-start gap-1.5 rounded-md border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-sm leading-relaxed text-danger duration-300 fade-in">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
             描述为空，模型只能靠名字猜该不该用它 ——
             这个工具等于不存在。调用链在第二步就断了。
@@ -146,7 +146,7 @@ export function SceneMcpFlow({
         ) : null}
 
         {reached(4) ? (
-          <div className="flex animate-in flex-col gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-2 duration-300 fade-in dark:border-emerald-900 dark:bg-emerald-950/40">
+          <div className="flex animate-in flex-col gap-1 rounded-md border border-ok/30 bg-ok-soft px-2.5 py-2 duration-300 fade-in">
             <span className="text-sm text-muted-foreground">
               结果流回 Agent —— 它拿到的是内容，看不到中间经过了谁
             </span>

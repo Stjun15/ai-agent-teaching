@@ -95,7 +95,7 @@ export function SceneRoleFilter({
                 className={cn(
                   "flex items-center gap-1 rounded-full border px-2 py-1 text-sm",
                   reached(3)
-                    ? "animate-in border-emerald-300 bg-emerald-50 text-emerald-900 duration-500 fade-in slide-in-from-left-2 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                    ? "animate-in border-ok/30 bg-ok-soft text-ok duration-500 fade-in slide-in-from-left-2"
                     : "border-ring bg-accent text-accent-foreground",
                 )}
               >
@@ -167,7 +167,7 @@ function ReplyPanel({
         tone === "active"
           ? "border-ring bg-accent/40"
           : tone === "done"
-            ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30"
+            ? "border-ok/30 bg-ok-soft/60"
             : "border-border bg-card",
       )}
     >

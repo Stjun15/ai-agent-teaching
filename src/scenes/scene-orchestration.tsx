@@ -146,8 +146,8 @@ export function SceneOrchestration({
             className={cn(
               "animate-in rounded-md border px-2.5 py-2 text-sm duration-300 fade-in",
               passed
-                ? "border-emerald-300 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40"
-                : "border-rose-300 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40",
+                ? "border-ok/30 bg-ok-soft"
+                : "border-danger/30 bg-danger-soft",
             )}
           >
             <p className="flex items-center gap-1.5 font-medium">

@@ -19,17 +19,12 @@ const badgeVariants = cva(
          *
          * 不用 `--chart-*` 那组变量：那套颜色是给图表准备的，本意是「序列区分」
          * 而不是「等级高低」，用在难度徽标上会出现「难度越高颜色越浅」这种
-         * 与直觉相反的情况。这里显式给三档固定色。
-         *
-         * 饱和度压到 emerald-50/700 这一档：原来 100/800 的底在浅纸上是
-         * 一块抢眼的色斑，六个徽标并排时整页颜色失控。
+         * 与直觉相反的情况。这里复用低饱和状态色，让「通过 / 留意 / 风险」
+         * 与页面其它位置保持同一套含义。
          */
-        levelLow:
-          "border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-        levelMid:
-          "border-transparent bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-        levelHigh:
-          "border-transparent bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+        levelLow: "border-transparent bg-ok-soft text-ok",
+        levelMid: "border-transparent bg-warn-soft text-warn",
+        levelHigh: "border-transparent bg-danger-soft text-danger",
       },
     },
     defaultVariants: {

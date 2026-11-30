@@ -108,7 +108,7 @@ export function SceneRetrieveGenerate({
                 </span>
                 <span className="min-w-0 flex-1">{chunk.text}</span>
                 {chunk.relevant ? null : (
-                  <span className="shrink-0 rounded bg-rose-100 px-1 text-sm text-rose-900 dark:bg-rose-950 dark:text-rose-200">
+                  <span className="shrink-0 rounded bg-danger-soft px-1 text-sm text-danger">
                     低相关
                   </span>
                 )}
@@ -127,7 +127,7 @@ export function SceneRetrieveGenerate({
         ) : null}
 
         {reached(5) ? (
-          <div className="animate-in rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-sm duration-300 fade-in dark:border-emerald-900 dark:bg-emerald-950/40">
+          <div className="animate-in rounded-md border border-ok/30 bg-ok-soft px-2.5 py-2 text-sm duration-300 fade-in">
             <p className="text-sm text-muted-foreground">生成回答</p>
             <p className="mt-1 leading-relaxed">
               <Typewriter text={answer} />

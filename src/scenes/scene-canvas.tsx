@@ -39,17 +39,16 @@ export type SceneTone = "idle" | "active" | "done" | "alert";
 export const TONE_SURFACE: Record<SceneTone, string> = {
   idle: "border-border bg-card text-muted-foreground",
   active: "border-ring bg-accent text-accent-foreground shadow-sm",
-  done: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200",
-  alert:
-    "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200",
+  done: "border-ok/30 bg-ok-soft text-ok",
+  alert: "border-danger/30 bg-danger-soft text-danger",
 };
 
 /** 连线类元素的状态色（比卡片淡一档，不与节点抢注意力）。 */
 export const TONE_LINE: Record<SceneTone, string> = {
   idle: "text-border",
   active: "text-ring",
-  done: "text-emerald-400 dark:text-emerald-700",
-  alert: "text-rose-400 dark:text-rose-700",
+  done: "text-ok",
+  alert: "text-danger",
 };
 
 /**

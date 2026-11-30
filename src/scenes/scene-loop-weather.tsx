@@ -101,7 +101,7 @@ export function SceneLoopWeather({
         >
           {reached(4) ? <Thought text="我拿到数据了，可以回答" /> : <Waiting />}
           {reached(5) ? (
-            <div className="rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-2 text-sm dark:border-emerald-900 dark:bg-emerald-950/40">
+            <div className="rounded-md border border-ok/30 bg-ok-soft">
               <p className="text-sm text-muted-foreground">最终回复</p>
               <p className="mt-1 leading-relaxed">
                 <Typewriter text={answer} />

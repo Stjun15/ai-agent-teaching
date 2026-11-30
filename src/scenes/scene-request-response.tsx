@@ -123,9 +123,7 @@ export function SceneRequestResponse({
           <div
             className={cn(
               "rounded-md border px-2.5 py-2 text-sm",
-              stream
-                ? "border-emerald-300 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40"
-                : "border-border bg-muted/40",
+              stream ? "border-ok/30 bg-ok-soft" : "border-border bg-muted/40",
             )}
           >
             <p className="text-sm text-muted-foreground">
