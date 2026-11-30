@@ -195,7 +195,7 @@ export function ReplicaLessonDrawer({
                 正在加载讲义…
               </div>
             ) : error ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-sm text-red-600">
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-sm text-danger">
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="size-4" />
                   讲义加载失败：{error}

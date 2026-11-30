@@ -52,7 +52,7 @@ export function TunnelUrlBadge() {
         title="复制地址"
       >
         {copied ? (
-          <Check className="size-3 text-green-500" />
+          <Check className="size-3 text-ok" />
         ) : (
           <Copy className="size-3" />
         )}

@@ -65,27 +65,22 @@ const SUBSYSTEMS = [
  */
 const ROADMAP = [
   {
-    color: "text-emerald-500",
     label: "先学会指挥",
     items: "有纪律的 Vibe Coding → TypeScript 基础速通",
   },
   {
-    color: "text-amber-500",
     label: "让 AI 动起来",
     items: "LLM API → System Prompt → Agent Loop → 工具调用",
   },
   {
-    color: "text-orange-500",
     label: "让 AI 有知识",
     items: "RAG → LLM Wiki",
   },
   {
-    color: "text-red-500",
     label: "让 AI 会协作",
     items: "多 Agent → MCP → AI 安全",
   },
   {
-    color: "text-sky-500",
     label: "毕业课题",
     items: "教学平台复刻 —— 把前面十一讲拼成一个能用的产品",
   },
@@ -245,20 +240,25 @@ export default async function WelcomePage() {
 
           <div className="mt-5 space-y-0">
             <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
-              <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+              <CheckCircle2 className="size-5 shrink-0 text-ok" />
               <span className="text-sm font-medium">
                 你正在看（写在最前面）
               </span>
             </div>
             <div className="-mt-px ml-[18px] h-5 border-l-2 border-dashed border-border" />
-            {ROADMAP.map((step) => (
+            {ROADMAP.map((step, index) => (
               <div key={step.label}>
-                <div className="flex items-center gap-3 rounded-lg border bg-background px-4 py-3">
-                  <span className={`shrink-0 text-xs font-bold ${step.color}`}>
-                    {step.label}
+                <div className="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 rounded-lg border bg-background px-4 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+                  <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+                    {String(index + 1).padStart(2, "0")}
                   </span>
-                  <span className="text-sm text-muted-foreground">
-                    {step.items}
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-foreground">
+                      {step.label}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">
+                      {step.items}
+                    </span>
                   </span>
                 </div>
                 <div className="-mt-px ml-[18px] h-5 border-l-2 border-dashed border-border" />
@@ -288,7 +288,7 @@ export default async function WelcomePage() {
 
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
             <div className="flex items-start gap-3 rounded-lg border bg-background px-4 py-3 transition-shadow duration-300 hover:shadow-sm">
-              <Wrench className="mt-0.5 size-5 shrink-0 text-emerald-500" />
+              <Wrench className="mt-0.5 size-5 shrink-0 text-ok" />
               <div>
                 <span className="font-semibold text-foreground">
                   推荐：VS Code + Trae 插件 + DeepSeek V4 Pro。
@@ -305,8 +305,8 @@ export default async function WelcomePage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-500" />
+            <div className="flex items-start gap-3 rounded-lg border border-warn/30 bg-warn-soft px-4 py-3">
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn" />
               <div>
                 <span className="font-semibold text-foreground">
                   别一上来就开最顶级的 Agent、最贵的模型。
@@ -328,12 +328,12 @@ export default async function WelcomePage() {
 
           <ul className="mt-5 space-y-2 text-sm text-muted-foreground">
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-              装 VS Code → 装 Trae 插件 → 模型选 DeepSeek V4 Pro
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />装 VS
+              Code → 装 Trae 插件 → 模型选 DeepSeek V4 Pro
               这一档，别急着开最贵的那档。
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-500" />
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />
               打开一个空文件夹，让它改一个小文件，先确认你能逐行看懂它改了什么。
             </li>
           </ul>

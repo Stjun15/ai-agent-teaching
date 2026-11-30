@@ -10,6 +10,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 
+import { PageContainer } from "@/components/ui/page-container";
+
 const LEARN_STEPS = [
   { label: "概念讲解", done: true },
   { label: "观察示范", done: true },
@@ -55,13 +57,13 @@ const MOCK_ADJUSTMENTS: Array<{
 function cardIcon(type: (typeof MOCK_ADJUSTMENTS)[number]["type"]) {
   switch (type) {
     case "consecutive":
-      return <AlertTriangle className="size-3.5 shrink-0 text-amber-500" />;
+      return <AlertTriangle className="size-3.5 shrink-0 text-warn" />;
     case "buildup":
-      return <Lightbulb className="size-3.5 shrink-0 text-blue-500" />;
+      return <Lightbulb className="size-3.5 shrink-0 text-primary" />;
     case "decline":
-      return <RotateCcw className="size-3.5 shrink-0 text-rose-500" />;
+      return <RotateCcw className="size-3.5 shrink-0 text-danger" />;
     case "skip":
-      return <ArrowRight className="size-3.5 shrink-0 text-emerald-500" />;
+      return <ArrowRight className="size-3.5 shrink-0 text-ok" />;
   }
 }
 
@@ -81,13 +83,13 @@ function typeLabel(type: (typeof MOCK_ADJUSTMENTS)[number]["type"]) {
 function typeBadgeColor(type: (typeof MOCK_ADJUSTMENTS)[number]["type"]) {
   switch (type) {
     case "consecutive":
-      return "bg-amber-100 text-amber-800 border-amber-200";
+      return "border-warn/25 bg-warn-soft text-warn";
     case "buildup":
-      return "bg-blue-100 text-blue-800 border-blue-200";
+      return "border-primary/20 bg-primary/10 text-primary";
     case "decline":
-      return "bg-rose-100 text-rose-800 border-rose-200";
+      return "border-danger/25 bg-danger-soft text-danger";
     case "skip":
-      return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      return "border-ok/25 bg-ok-soft text-ok";
   }
 }
 
@@ -95,7 +97,10 @@ export default function DemoAdjustmentsPage() {
   const [visible, setVisible] = useState(true);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8 px-6 py-8 md:flex-row">
+    <PageContainer
+      size="workspace"
+      className="flex min-w-0 flex-col gap-8 py-8 md:flex-row"
+    >
       {/* ================================================================ */}
       {/* 左栏 —— 模拟模块页 module-workspace 的 <aside>                    */}
       {/* ================================================================ */}
@@ -117,7 +122,7 @@ export default function DemoAdjustmentsPage() {
                 className="flex items-center gap-2 rounded px-2 py-1 text-xs"
               >
                 {step.done ? (
-                  <Check className="size-3.5 shrink-0 text-emerald-600" />
+                  <Check className="size-3.5 shrink-0 text-ok" />
                 ) : i === 2 ? (
                   <Circle className="size-3.5 shrink-0 fill-primary text-primary" />
                 ) : (
@@ -218,22 +223,22 @@ export default function DemoAdjustmentsPage() {
             {
               rule: "规则 1 · 连续失败",
               desc: "同一概念连续 3 次校验不通过（72h 内）→ 插入变式题 + 回放教学",
-              icon: <AlertTriangle className="size-4 text-amber-500" />,
+              icon: <AlertTriangle className="size-4 text-warn" />,
             },
             {
               rule: "规则 2 · 掌握下降",
               desc: "当前模块掌握度比上一已完成模块低 ≥ 2 分 → 换讲法、巩固后再练",
-              icon: <RotateCcw className="size-4 text-rose-500" />,
+              icon: <RotateCcw className="size-4 text-danger" />,
             },
             {
               rule: "规则 3 · 错题积压",
               desc: "累计错题数（DB errorCount 字段）≥ 3 → 暂停推进、集中复习",
-              icon: <Lightbulb className="size-4 text-blue-500" />,
+              icon: <Lightbulb className="size-4 text-primary" />,
             },
             {
               rule: "规则 4 · 建议跳过",
               desc: "掌握度 ≥ 4 但模块 status 为 in_progress → 跳过余下练习",
-              icon: <ArrowRight className="size-4 text-emerald-500" />,
+              icon: <ArrowRight className="size-4 text-ok" />,
             },
           ].map((item) => (
             <div
@@ -257,8 +262,8 @@ export default function DemoAdjustmentsPage() {
             数据流
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            {/* 五个标签用同一组色，原来 amber/blue/rose/emerald/purple 各一色
-                —— 这是「数据流」的同一串节点，不需要五种颜色区分。 */}
+            {/* 五个标签用同一组色，不按节点类型各取一色 ——
+                这是同一条数据流，颜色只表达状态，不负责给节点编号。 */}
             <span className="rounded bg-warn-soft px-1.5 py-0.5 text-warn">
               answer-grade
             </span>
@@ -281,6 +286,6 @@ export default function DemoAdjustmentsPage() {
           </div>
         </div>
       </main>
-    </div>
+    </PageContainer>
   );
 }

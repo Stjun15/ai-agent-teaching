@@ -765,7 +765,7 @@ function CorrectForm({
 }) {
   if (state.done) {
     return (
-      <p className="mt-2 flex items-center gap-1 text-xs text-green-600">
+      <p className="mt-2 flex items-center gap-1 text-xs text-ok">
         <Check className="size-3.5" />
         已提交，档期已往后推进
       </p>

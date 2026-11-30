@@ -89,7 +89,7 @@ export default function ChangePasswordPage() {
           <CardContent>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               {success ? (
-                <p className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
+                <p className="flex items-center gap-1.5 text-sm text-ok">
                   密码已更新。
                 </p>
               ) : null}
