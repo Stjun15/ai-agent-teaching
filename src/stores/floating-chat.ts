@@ -70,24 +70,35 @@ export function toAgentHistory(
     .map((t) => ({ role: t.role, content: t.content }));
 }
 
+/**
+ * 验收 Tab 的点评线程 key —— 与 0-5 的核验阶段线程并列存放。
+ * 「评一下我的提交」不属于某个阶段，独立成线程。
+ */
+export const REVIEW_THREAD = -1;
+
 export interface FloatingChatState {
   sessions: Record<string, FloatingSession>;
   sessionOrder: string[];
   activeSessionId: string | null;
   status: FloatingStatus;
-  errorMessage: string | null;
+  errorMessage: null | string;
 
-  /** Agent（验收）Tab 的持久化对话记录。 */
-  agentTurns: AgentTurn[];
+  /**
+   * Agent（验收）Tab 的对话线程：按核验阶段独立分桶（0-5），
+   * 点评对话在 REVIEW_THREAD。学生切换阶段 chip 时各看各的，
+   * 互不串台 —— 对话记忆（toAgentHistory）也只带本线程的 turns。
+   */
+  agentThreads: Record<number, AgentTurn[]>;
 
-  beginAgentTurn: (content: string) => string;
+  beginAgentTurn: (content: string, thread: number) => string;
   appendAgentTurn: (
     role: "assistant" | "result",
     content: string,
+    thread: number,
     result?: AgentTurn["result"],
   ) => string;
-  appendAgentToken: (turnId: string, content: string) => void;
-  appendAgentResult: (result: AgentTurn["result"]) => string;
+  appendAgentToken: (turnId: string, content: string, thread: number) => void;
+  appendAgentResult: (result: AgentTurn["result"], thread: number) => string;
   clearAgentTurns: () => void;
 
   ensureSession: () => string;
@@ -170,7 +181,7 @@ function settleSessions(
  */
 type PersistedFloatingChatState = Pick<
   FloatingChatState,
-  "sessions" | "sessionOrder" | "activeSessionId"
+  "sessions" | "sessionOrder" | "activeSessionId" | "agentThreads"
 >;
 
 export const useFloatingChatStore = create<FloatingChatState>()(
@@ -258,22 +269,28 @@ export const useFloatingChatStore = create<FloatingChatState>()(
           });
         },
 
-        // ---- Agent（验收）Tab：持久化对话记录 ----
-        agentTurns: [],
+        // ---- Agent（验收）Tab：按阶段分桶的持久化对话线程 ----
+        agentThreads: {},
 
-        beginAgentTurn: (content: string): string => {
+        beginAgentTurn: (content: string, thread: number): string => {
           const turn: AgentTurn = {
             id: newId(),
             role: "student",
             content,
           };
-          set((state) => ({ agentTurns: [...state.agentTurns, turn] }));
+          set((state) => ({
+            agentThreads: {
+              ...state.agentThreads,
+              [thread]: [...(state.agentThreads[thread] ?? []), turn],
+            },
+          }));
           return turn.id;
         },
 
         appendAgentTurn: (
           role: "assistant" | "result",
           content: string,
+          thread: number,
           result?: AgentTurn["result"],
         ): string => {
           const turn: AgentTurn = {
@@ -282,33 +299,46 @@ export const useFloatingChatStore = create<FloatingChatState>()(
             content,
             ...(result ? { result } : {}),
           };
-          set((state) => ({ agentTurns: [...state.agentTurns, turn] }));
+          set((state) => ({
+            agentThreads: {
+              ...state.agentThreads,
+              [thread]: [...(state.agentThreads[thread] ?? []), turn],
+            },
+          }));
           return turn.id;
         },
 
-        appendAgentToken: (turnId: string, content: string): void => {
+        appendAgentToken: (turnId: string, content: string, thread: number): void => {
           set((state) => ({
-            agentTurns: state.agentTurns.map((t) =>
-              t.id === turnId && t.role === "assistant"
-                ? { ...t, content: t.content + content }
-                : t,
-            ),
+            agentThreads: {
+              ...state.agentThreads,
+              [thread]: (state.agentThreads[thread] ?? []).map((t) =>
+                t.id === turnId && t.role === "assistant"
+                  ? { ...t, content: t.content + content }
+                  : t,
+              ),
+            },
           }));
         },
 
-        appendAgentResult: (result: AgentTurn["result"]): string => {
+        appendAgentResult: (result: AgentTurn["result"], thread: number): string => {
           const turn: AgentTurn = {
             id: newId(),
             role: "result",
             content: "",
             result,
           };
-          set((state) => ({ agentTurns: [...state.agentTurns, turn] }));
+          set((state) => ({
+            agentThreads: {
+              ...state.agentThreads,
+              [thread]: [...(state.agentThreads[thread] ?? []), turn],
+            },
+          }));
           return turn.id;
         },
 
         clearAgentTurns: () =>
-          set((state) => ({ ...state, agentTurns: [] })),
+          set((state) => ({ ...state, agentThreads: {} })),
 
         beginTurn: (content: string): string => {
           get().ensureSession();
@@ -434,7 +464,7 @@ export const useFloatingChatStore = create<FloatingChatState>()(
             activeSessionId: null,
             status: "idle",
             errorMessage: null,
-            agentTurns: [],
+            agentThreads: {},
           }),
       };
     },
@@ -471,12 +501,18 @@ export const useFloatingChatStore = create<FloatingChatState>()(
         sessions: settleSessions(state.sessions),
         sessionOrder: state.sessionOrder,
         activeSessionId: state.activeSessionId,
-        agentTurns: state.agentTurns,
+        agentThreads: state.agentThreads,
       }),
-      merge: (persisted, current) => ({
-        ...current,
-        ...(persisted as Partial<FloatingChatState>),
-      }),
+      merge: (persisted, current) => {
+        const p = persisted as Partial<FloatingChatState>;
+        // 迁移：v1 存的是扁平 agentTurns（不分线程）—— 全部落入点评线程，
+        // 学生在阶段线程里看不到旧核验对话，但数据不丢。
+        const legacy = (p as { agentTurns?: AgentTurn[] }).agentTurns;
+        if (legacy && !p.agentThreads) {
+          return { ...current, ...p, agentThreads: { [REVIEW_THREAD]: legacy } };
+        }
+        return { ...current, ...p };
+      },
     },
   ),
 );

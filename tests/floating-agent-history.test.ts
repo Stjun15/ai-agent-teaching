@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { toAgentHistory, useFloatingChatStore } from "@/stores/floating-chat";
+import { REVIEW_THREAD, toAgentHistory, useFloatingChatStore } from "@/stores/floating-chat";
 
 /** node 环境没有 localStorage：挂最小 stub（persist 中间件需要它）。 */
 const storage = new Map<string, string>();
@@ -12,60 +12,87 @@ vi.stubGlobal("localStorage", {
 });
 
 /**
- * Agent（验收）Tab 的对话持久化。
+ * Agent（验收）Tab 的对话持久化 —— 按核验阶段分线程。
  *
- * 现状（RED 依据）：AgentView 的 turns 是 useState 内存态，刷新即丢；
- * 学生在公网跑完核验/点评后关掉面板，记录全部消失。
- * 期望：Agent 对话（含核验报告与点评结果卡）存进 floating-chat store 的
- * 持久化 slice，与答疑会话同生命周期（localStorage、按学生隔离）。
+ * 学生在阶段 chips 里切换时各线程互不串台；点评对话独立在 REVIEW_THREAD。
+ * 持久化到 localStorage（按学生隔离），刷新后各线程恢复。
  */
-describe("Agent 对话持久化", () => {
+describe("Agent 对话持久化（按阶段分线程）", () => {
   beforeEach(() => {
     localStorage.clear();
     useFloatingChatStore.getState().reset();
   });
 
-  it("beginAgentTurn 追加一条 student turn 并持久化", () => {
+  it("beginAgentTurn 落入指定线程，不串其他线程", () => {
     const store = useFloatingChatStore.getState();
-    const id = store.beginAgentTurn("帮我验收启动台");
+    const id = store.beginAgentTurn("帮我验收启动台", 0);
     expect(id).toBeTruthy();
 
-    const turns = useFloatingChatStore.getState().agentTurns;
-    expect(turns.length).toBe(1);
-    expect(turns[0].role).toBe("student");
-    expect(turns[0].content).toBe("帮我验收启动台");
+    expect(useFloatingChatStore.getState().agentThreads[0]).toHaveLength(1);
+    expect(useFloatingChatStore.getState().agentThreads[0][0].role).toBe("student");
+    expect(useFloatingChatStore.getState().agentThreads[0][0].content).toBe("帮我验收启动台");
+    // 其他线程不被污染
+    expect(useFloatingChatStore.getState().agentThreads[1]).toBeUndefined();
+    expect(useFloatingChatStore.getState().agentThreads[REVIEW_THREAD]).toBeUndefined();
   });
 
-  it("appendAgentToken 增量写入 assistant turn 内容", () => {
+  it("appendAgentToken 只写入指定线程的 assistant turn", () => {
     const store = useFloatingChatStore.getState();
-    store.beginAgentTurn("帮我验收启动台");
-    const assistantId = store.appendAgentTurn("assistant", "");
-    store.appendAgentToken(assistantId, "✓ package.json");
-    store.appendAgentToken(assistantId, " ✓ Next.js 依赖");
-    const turns = useFloatingChatStore.getState().agentTurns;
-    expect(turns[1].role).toBe("assistant");
-    expect(turns[1].content).toBe("✓ package.json ✓ Next.js 依赖");
+    const thread0Id = store.appendAgentTurn("assistant", "", 0);
+    store.appendAgentToken(thread0Id, "✓ package.json", 0);
+    store.appendAgentToken(thread0Id, " ✓ Next.js 依赖", 0);
+
+    // 同期线程 2 有自己的 turn，不得被线程 0 的 token 误写（显式带 thread 的理由）
+    store.appendAgentTurn("assistant", "幽灵", 2);
+    store.appendAgentToken(thread0Id, " 又来一行", 0);
+
+    expect(useFloatingChatStore.getState().agentThreads[0][0].content).toBe(
+      "✓ package.json ✓ Next.js 依赖 又来一行",
+    );
+    expect(useFloatingChatStore.getState().agentThreads[0][0].role).toBe("assistant");
+    expect(useFloatingChatStore.getState().agentThreads[2][0].content).toBe("幽灵");
+  });
+
+  it("线程互不串台：线程 0 与线程 1 各自独立积累对话", () => {
+    const store = useFloatingChatStore.getState();
+    store.beginAgentTurn("帮我验收启动台", 0);
+    store.appendAgentTurn("assistant", "启动台 2/2 通过", 0);
+    store.beginAgentTurn("帮我验收对话骨架", 1);
+    store.appendAgentTurn("assistant", "对话骨架 3/5 通过", 1);
+
+    expect(useFloatingChatStore.getState().agentThreads[0]).toEqual([
+      expect.objectContaining({ role: "student", content: "帮我验收启动台" }),
+      expect.objectContaining({ role: "assistant", content: "启动台 2/2 通过" }),
+    ]);
+    expect(useFloatingChatStore.getState().agentThreads[1]).toEqual([
+      expect.objectContaining({ role: "student", content: "帮我验收对话骨架" }),
+      expect.objectContaining({ role: "assistant", content: "对话骨架 3/5 通过" }),
+    ]);
   });
 
   it("记录在 store reset 后仍在（localStorage 持久化），clearAgentTurns 才清空", () => {
     const store = useFloatingChatStore.getState();
-    store.beginAgentTurn("帮我验收启动台");
+    store.beginAgentTurn("帮我验收启动台", 0);
     store.clearAgentTurns();
-    expect(useFloatingChatStore.getState().agentTurns.length).toBe(0);
+    expect(useFloatingChatStore.getState().agentThreads).toEqual({});
   });
 
-  it("agentTurns 的角色集合覆盖 student / assistant / result 三种", () => {
+  it("agentThreads 覆盖 student / assistant / result 三种角色", () => {
     const store = useFloatingChatStore.getState();
-    store.beginAgentTurn("帮我验收启动台");
-    const turnId = store.appendAgentTurn("assistant", "核验完成：2/2");
-    expect(turnId).toBeTruthy();
-    store.appendAgentResult({
-      totalScore: 88,
-      level: "良好",
-      isCorrect: true,
-      usedFallback: false,
-    } as never);
-    const roles = useFloatingChatStore.getState().agentTurns.map((t) => t.role);
+    store.beginAgentTurn("评一下我的提交", REVIEW_THREAD);
+    store.appendAgentTurn("assistant", "正在按复刻项目的验收清单检查你的提交…", REVIEW_THREAD);
+    store.appendAgentResult(
+      {
+        totalScore: 88,
+        level: "良好",
+        isCorrect: true,
+        usedFallback: false,
+      },
+      REVIEW_THREAD,
+    );
+    const roles = useFloatingChatStore
+      .getState()
+      .agentThreads[REVIEW_THREAD].map((t) => t.role);
     expect(roles).toEqual(["student", "assistant", "result"]);
   });
 });
