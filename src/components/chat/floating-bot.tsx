@@ -36,8 +36,10 @@ import {
   GripVertical,
   History,
   Loader2,
+  Maximize2,
   MessageCircle,
   MessageSquarePlus,
+  Minimize2,
   ShieldCheck,
   Trash2,
   X,
@@ -67,7 +69,10 @@ import {
 } from "@/stores/floating-chat";
 
 /** 面板宽度：桌面固定 380px；窄屏由 --panel-w 的 min() 吃满视口减边距（见面板 style）。 */
+const PANEL_WIDTH = 380;
 const PANEL_HEIGHT = 480;
+/** 全屏切换事件：detail 携带当前全屏态，按钮据此换图标。 */
+const PANEL_TOGGLE_SIZE_EVENT = "floating-panel:toggle-size";
 
 const SUGGESTED_QUESTIONS = [
   "什么是 Vibe Coding？",
@@ -217,6 +222,53 @@ export function FloatingChatBot() {
     },
     [],
   );
+
+  // 标题栏全屏按钮（子组件拿不到这里的 state）→ 事件解耦，与
+  // replica:open-acceptance 同款既有模式。事件协议：
+  //   按钮 → 普通 Event（无 detail）=「请翻转」；面板翻转后 → CustomEvent
+  //   带 detail =「当前态是 X」的回传，只给按钮换图标。回传事件必须被面板
+  //   监听器忽略（instanceof CustomEvent 检查）—— 否则 Esc 路径的
+  //   setEnlarged(false) 会被面板再翻转一次，状态弹回、永远退不出全屏
+  //   （Playwright 实测抓到的真 bug）。
+  const [enlarged, setEnlargedState] = useState(false);
+  // 全屏态广播到 DOM（data 属性）：按钮/键盘钩子读真值，不经事件时序猜测。
+  useEffect(() => {
+    document.body.dataset.panelEnlarged = enlarged ? "true" : "false";
+    return () => {
+      delete document.body.dataset.panelEnlarged;
+    };
+  }, [enlarged]);
+  useEffect(() => {
+    const onToggleSize = (e: Event) => {
+      // detail = 状态回传（来自 setEnlarged），不翻转；无 detail = 按钮请求。
+      if (e instanceof CustomEvent) return;
+      setEnlargedState((prev) => !prev);
+    };
+    window.addEventListener(
+      PANEL_TOGGLE_SIZE_EVENT,
+      onToggleSize as EventListener,
+    );
+    return () =>
+      window.removeEventListener(
+        PANEL_TOGGLE_SIZE_EVENT,
+        onToggleSize as EventListener,
+      );
+  }, []);
+  const setEnlarged = useCallback((next: boolean) => {
+    setEnlargedState(next);
+    window.dispatchEvent(
+      new CustomEvent(PANEL_TOGGLE_SIZE_EVENT, { detail: { enlarged: next } }),
+    );
+  }, []);
+  // 全屏态按 Escape 退出（拖动/普通态不受影响）。
+  useEffect(() => {
+    if (!enlarged) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setEnlarged(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [enlarged, setEnlarged]);
 
   const store = useFloatingChatStore;
   const activeSessionId = useFloatingChatStore((s) => s.activeSessionId);
@@ -398,21 +450,24 @@ export function FloatingChatBot() {
       {open && (
         <div
           className={cn(
-            "fixed right-6 bottom-6 z-50 flex flex-col overflow-hidden",
+            "fixed z-50 flex flex-col overflow-hidden",
             "rounded-xl border border-input bg-background shadow-2xl",
             "animate-in duration-300 slide-in-from-bottom-4",
-            // 窄屏（<md）左右收进 16px —— 380px 固定宽在 <390 视口会越出左缘
-            // （实测 390 视口 x=-29）。宽度由 --panel-w 在断点处翻转（见 style）。
-            "max-md:right-4 max-md:left-4",
+            // 全屏：吃满视口（inset-0），不圆角不拖动；普通态未拖动贴右下角。
+            enlarged
+              ? "inset-0 rounded-none border-x-0 border-b-0 border-t-0"
+              : "right-6 bottom-6 max-md:right-4 max-md:left-4",
           )}
           style={
-            {
-              width: "var(--panel-w)",
-              height: PANEL_HEIGHT,
-              // 内联 style 优先级高于任何类，所以窄屏宽度不能用类改 ——
-              // 让变量自己响应断点：≤767px 吃满视口减边距，否则固定 380px。
-              "--panel-w": "min(380px, 100vw - 32px)",
-            } as React.CSSProperties
+            (enlarged
+              ? { width: "100vw", height: "100dvh", "--panel-w": "100vw" }
+              : {
+                  width: "var(--panel-w)",
+                  height: PANEL_HEIGHT,
+                  // 内联 style 优先级高于任何类，所以窄屏宽度不能用类改 ——
+                  // 让变量自己响应断点：≤767px 吃满视口减边距，否则固定 380px。
+                  "--panel-w": `min(${PANEL_WIDTH}px, 100vw - 32px)`,
+                }) as React.CSSProperties
           }
         >
           {view === "history" ? (
@@ -668,6 +723,7 @@ function ChatView({
           >
             <X className="size-4" />
           </button>
+          <PanelSizeButton inset />
         </div>
       </div>
 
@@ -822,6 +878,43 @@ const PIPELINE_STEPS = [
 ] as const;
 
 type PipelineKey = (typeof PIPELINE_STEPS)[number]["key"];
+
+/** 面板尺寸按钮：全屏↔还原，图标随 body[data-panel-enlarged] 真值切换。 */
+function PanelSizeButton({ inset }: { inset: boolean }) {
+  const [enlarged, setEnlarged] = useState(false);
+  // 状态源是面板写在 body 上的 data 属性（不经事件时序）；MutationObserver
+  // 监听属性变化。事件 detail 只做即时提示，DOM 是唯一真值。
+  useEffect(() => {
+    const sync = () => setEnlarged(document.body.dataset.panelEnlarged === "true");
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["data-panel-enlarged"],
+    });
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <button
+      type="button"
+      aria-label={enlarged ? "退出全屏" : "全屏面板"}
+      title={enlarged ? "退出全屏（Esc）" : "全屏"}
+      onClick={() =>
+        window.dispatchEvent(new Event(PANEL_TOGGLE_SIZE_EVENT))
+      }
+      className={cn(
+        "rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+        inset && "mr-1",
+      )}
+    >
+      {enlarged ? (
+        <Minimize2 className="size-4" />
+      ) : (
+        <Maximize2 className="size-4" />
+      )}
+    </button>
+  );
+}
 
 /**
  * 验收 Agent。
@@ -1120,6 +1213,7 @@ function AgentView({
         >
           <X className="size-4" />
         </button>
+        <PanelSizeButton inset />
       </div>
 
       <ModeTabs mode={mode} onChange={onModeChange} />
