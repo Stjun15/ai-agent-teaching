@@ -71,6 +71,8 @@ import {
 /** 面板宽度：桌面固定 380px；窄屏由 --panel-w 的 min() 吃满视口减边距（见面板 style）。 */
 const PANEL_WIDTH = 380;
 const PANEL_HEIGHT = 480;
+/** 拖动边界与视口边缘的留隙。 */
+const PANEL_EDGE_GAP = 8;
 /** 全屏切换事件：detail 携带当前全屏态，按钮据此换图标。 */
 const PANEL_TOGGLE_SIZE_EVENT = "floating-panel:toggle-size";
 
@@ -223,6 +225,18 @@ export function FloatingChatBot() {
     [],
   );
 
+  // --- 面板拖动 + 全屏 ----
+  // 面板默认贴右下角（与气泡一致的视觉锚点）；拖过之后记住位置。
+  // 全屏态吃满视口，拖动停用。
+  const [panelPos, setPanelPos] = useState<{ x: number; y: number } | null>(null);
+  const panelDragRef = useRef({
+    dragging: false,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+  });
+
   // 标题栏全屏按钮（子组件拿不到这里的 state）→ 事件解耦，与
   // replica:open-acceptance 同款既有模式。事件协议：
   //   按钮 → 普通 Event（无 detail）=「请翻转」；面板翻转后 → CustomEvent
@@ -269,6 +283,66 @@ export function FloatingChatBot() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [enlarged, setEnlarged]);
+
+  const onPanelPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    // 只响应标题栏抓手；交互元素与 resize 把手不受影响。
+    if (
+      (e.target as HTMLElement).closest(
+        "button, textarea, input, a, [data-panel-resize-grip]",
+      )
+    )
+      return;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    panelDragRef.current = {
+      dragging: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: rect.left,
+      originY: rect.top,
+    };
+    capturePointer(e.currentTarget as HTMLElement, e.pointerId);
+  }, []);
+
+  const onPanelPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!panelDragRef.current.dragging) return;
+      const dx = e.clientX - panelDragRef.current.startX;
+      const dy = e.clientY - panelDragRef.current.startY;
+      // 实时跟随：直写 DOM（跳过 React 渲染管线——每次 move setState 会
+      // 因面板子树重渲染产生明显延迟），pointerup 时才把最终位置落 state。
+      const panel = e.currentTarget;
+      const x = Math.min(
+        Math.max(PANEL_EDGE_GAP, panelDragRef.current.originX + dx),
+        window.innerWidth - PANEL_WIDTH - PANEL_EDGE_GAP,
+      );
+      const y = Math.min(
+        Math.max(PANEL_EDGE_GAP, panelDragRef.current.originY + dy),
+        window.innerHeight - PANEL_HEIGHT + PANEL_EDGE_GAP,
+      );
+      panel.style.left = `${x}px`;
+      panel.style.top = `${y}px`;
+      panel.style.right = "auto";
+      panel.style.bottom = "auto";
+    },
+    [],
+  );
+
+  const onPanelPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      // resize 把手上的 up 属于拉动手势，面板拖动不处理（不依赖事件顺序，
+      // 直接按目标判断）。
+      if ((e.target as HTMLElement).closest("[data-panel-resize-grip]")) return;
+      panelDragRef.current.dragging = false;
+      releasePointer(e.currentTarget as HTMLElement, e.pointerId);
+      // 拖动结束才走 React state（供重渲染与全屏切换恢复使用）。
+      const panel = e.currentTarget;
+      setPanelPos({
+        x: parseFloat(panel.style.left) || 0,
+        y: parseFloat(panel.style.top) || 0,
+      });
+    },
+    [],
+  );
 
   const store = useFloatingChatStore;
   const activeSessionId = useFloatingChatStore((s) => s.activeSessionId);
@@ -449,6 +523,9 @@ export function FloatingChatBot() {
 
       {open && (
         <div
+          onPointerDown={enlarged ? undefined : onPanelPointerDown}
+          onPointerMove={enlarged ? undefined : onPanelPointerMove}
+          onPointerUp={enlarged ? undefined : onPanelPointerUp}
           className={cn(
             "fixed z-50 flex flex-col overflow-hidden",
             "rounded-xl border border-input bg-background shadow-2xl",
@@ -456,7 +533,10 @@ export function FloatingChatBot() {
             // 全屏：吃满视口（inset-0），不圆角不拖动；普通态未拖动贴右下角。
             enlarged
               ? "inset-0 rounded-none border-x-0 border-b-0 border-t-0"
-              : "right-6 bottom-6 max-md:right-4 max-md:left-4",
+              : "max-md:right-4 max-md:left-4 rounded-xl",
+            panelPos === null && !enlarged && "right-6 bottom-6",
+            // 拖动抓手中光标反馈（窄屏布局由 max-md 定位类接管，禁拖）。
+            !enlarged && "md:cursor-grab md:active:cursor-grabbing",
           )}
           style={
             (enlarged
@@ -467,6 +547,9 @@ export function FloatingChatBot() {
                   // 内联 style 优先级高于任何类，所以窄屏宽度不能用类改 ——
                   // 让变量自己响应断点：≤767px 吃满视口减边距，否则固定 380px。
                   "--panel-w": `min(${PANEL_WIDTH}px, 100vw - 32px)`,
+                  ...(hydrated && panelPos !== null
+                    ? { left: panelPos.x, top: panelPos.y, right: "auto", bottom: "auto" }
+                    : {}),
                 }) as React.CSSProperties
           }
         >
