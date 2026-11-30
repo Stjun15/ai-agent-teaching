@@ -219,6 +219,15 @@ export const ChatRequestSchema = z.object({
    */
   phaseContext: z.string().min(1).max(500).optional(),
   /**
+   * 复刻页当前子页面的阶段序号（0-5）—— 一键验收的模块识别真值。
+   *
+   * 子页面 URL `?phase=N` 是唯一真值，前端点「帮我验收这一模块」时显式
+   * 下发；服务端 verify_phase 工厂以此纠偏模型传的 phaseIndex（缺失/超范围
+   * /冲突时以 hint 为准），模型不参与模块识别。缺省 = 非一键路径，不影响
+   * 自由对话。
+   */
+  phaseHint: z.number().int().min(0).max(5).optional(),
+  /**
    * 学生项目代码的采集结果（相对路径 → 文本内容）。
    *
    * 由验收证据区的「附带项目代码」按钮采集（File System Access 只读扫描），

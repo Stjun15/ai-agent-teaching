@@ -16,10 +16,12 @@
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
-import { formatReport, verifyPhase } from "@/lib/auto-verify";
+import { formatReport, resolvePhaseIndex, verifyPhase } from "@/lib/auto-verify";
 
 export function createVerifyPhaseTool(
   collectedFiles: Record<string, string> | null,
+  /** 页面一键验收下发的阶段真值（?phase=N）；缺省 = 自由对话路径。 */
+  phaseHint?: number,
 ) {
   return defineTool({
   name: "verify_phase",
@@ -47,7 +49,10 @@ export function createVerifyPhaseTool(
         details: { phaseIndex: params.phaseIndex, verified: false, passed: 0, total: 0 },
       };
     }
-    const report = verifyPhase(collectedFiles, params.phaseIndex);
+    // phaseHint 纠偏：页面下发的 ?phase=N 是唯一真值，模型传值缺失/超范围/
+    // 冲突时以 hint 为准（模型不参与模块识别）。
+    const phaseIndex = resolvePhaseIndex(params.phaseIndex, phaseHint);
+    const report = phaseIndex === null ? null : verifyPhase(collectedFiles, phaseIndex);
     if (!report) {
       return {
         content: [

@@ -340,7 +340,11 @@ export async function POST(req: Request): Promise<Response> {
     const { createVerifyPhaseTool } = await import(
       "@/lib/agent/tools/verify-phase"
     );
-    const tool = createVerifyPhaseTool(parsed.data.collectedFiles);
+    // phaseHint = 子页面 ?phase=N 的真值，工具据此纠偏模型的 phaseIndex。
+    const tool = createVerifyPhaseTool(
+      parsed.data.collectedFiles,
+      parsed.data.phaseHint,
+    );
     loopOptions.extraTools = [...(loopOptions.extraTools ?? []), tool.name];
     loopOptions.extraCustomTools = [
       ...(loopOptions.extraCustomTools ?? []),

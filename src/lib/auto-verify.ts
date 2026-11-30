@@ -83,6 +83,24 @@ function checkFileRule(
   return results;
 }
 
+/**
+ * phaseHint 纠偏：页面一键验收时前端把子页面 URL 的 ?phase=N 显式下发，
+ * URL 是模块识别的唯一真值 —— 模型传的 phaseIndex 缺失/超范围/与 hint
+ * 冲突时一律以 hint 为准（模型不参与识别，杜绝幻觉）。hint 缺省
+ * （答疑等自由对话路径）时模型传什么用什么；两边都没有则 null，
+ * 由工具返回「阶段不存在」。
+ */
+export function resolvePhaseIndex(
+  requested: number | undefined,
+  hint: number | undefined,
+): number | null {
+  const valid = (n: number | undefined): n is number =>
+    typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 5;
+  if (valid(hint)) return hint;
+  if (valid(requested)) return requested;
+  return null;
+}
+
 /** 对一个阶段跑全部规则。 */
 export function verifyPhase(
   files: CollectedFiles,

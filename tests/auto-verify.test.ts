@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatReport,
   reportToEvidence,
+  resolvePhaseIndex,
   verifyPhase,
 } from "@/lib/auto-verify";
 import { getPhaseRules, parsePhaseIndex, VERIFY_RULES } from "@/lib/verify-rules";
@@ -126,5 +127,39 @@ describe("parsePhaseIndex（阶段名→序号，供上下文应答路由）", (
     ["随便聊两句", null],
   ])("%s → %i", (text, expected) => {
     expect(parsePhaseIndex(text)).toBe(expected);
+  });
+});
+
+/**
+ * resolvePhaseIndex —— phaseHint 纠偏（页面一键验收的精确识别预设）：
+ * 子页面 URL ?phase=N 是唯一真值，前端显式下发 hint；模型传的 phaseIndex
+ * 缺失/超范围/与其冲突时以 hint 为准 —— 模型不参与模块识别，杜绝幻觉。
+ * hint 缺省（答疑等自由对话路径）时模型传什么用什么。
+ */
+describe("resolvePhaseIndex（phaseHint 纠偏）", () => {
+  it("模型传值合法且与 hint 一致 → 直接用", () => {
+    expect(resolvePhaseIndex(2, 2)).toBe(2);
+  });
+
+  it("模型没传 → 用 hint（一键验收的默认路径）", () => {
+    expect(resolvePhaseIndex(undefined, 3)).toBe(3);
+  });
+
+  it("模型传值超范围 → 用 hint 纠偏", () => {
+    expect(resolvePhaseIndex(99, 1)).toBe(1);
+    expect(resolvePhaseIndex(-1, 1)).toBe(1);
+  });
+
+  it("模型传值与 hint 冲突 → hint 优先（URL 真值高于模型猜测）", () => {
+    expect(resolvePhaseIndex(4, 2)).toBe(2);
+  });
+
+  it("无 hint 且模型没传/超范围 → null（工具报「阶段不存在」）", () => {
+    expect(resolvePhaseIndex(undefined, undefined)).toBeNull();
+    expect(resolvePhaseIndex(99, undefined)).toBeNull();
+  });
+
+  it("无 hint 且模型传值合法 → 用模型传值（自由对话路径不受影响）", () => {
+    expect(resolvePhaseIndex(5, undefined)).toBe(5);
   });
 });
