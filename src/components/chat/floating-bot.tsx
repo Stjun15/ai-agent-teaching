@@ -148,6 +148,23 @@ export function FloatingChatBot() {
     moved: false,
   });
 
+  // pointer capture 的 try/catch：合成事件（自动化测试）的 pointerId 没有
+  // 活动指针会抛 NotFoundError——不能让它中断拖动/拉动流程。
+  const capturePointer = (el: HTMLElement, pointerId: number) => {
+    try {
+      el.setPointerCapture(pointerId);
+    } catch {
+      /* 无活动指针时忽略（真实指针不会发生） */
+    }
+  };
+  const releasePointer = (el: HTMLElement, pointerId: number) => {
+    try {
+      el.releasePointerCapture(pointerId);
+    } catch {
+      /* 同上 */
+    }
+  };
+
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLButtonElement>) => {
       dragRef.current = {
@@ -158,7 +175,7 @@ export function FloatingChatBot() {
         startPosY: pos.y,
         moved: false,
       };
-      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      capturePointer(e.target as HTMLElement, e.pointerId);
     },
     [pos],
   );
@@ -171,16 +188,18 @@ export function FloatingChatBot() {
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
         dragRef.current.moved = true;
       }
-      setPos({
-        x: Math.min(
-          Math.max(0, dragRef.current.startPosX + dx),
-          window.innerWidth - BUBBLE_SIZE,
-        ),
-        y: Math.min(
-          Math.max(0, dragRef.current.startPosY + dy),
-          window.innerHeight - BUBBLE_SIZE,
-        ),
-      });
+      // 实时跟随：直写 DOM（同面板拖动），完全跟手；pointerup 才落 state。
+      const bubble = e.currentTarget;
+      const x = Math.min(
+        Math.max(0, dragRef.current.startPosX + dx),
+        window.innerWidth - BUBBLE_SIZE,
+      );
+      const y = Math.min(
+        Math.max(0, dragRef.current.startPosY + dy),
+        window.innerHeight - BUBBLE_SIZE,
+      );
+      bubble.style.left = `${x}px`;
+      bubble.style.top = `${y}px`;
     },
     [],
   );
@@ -188,7 +207,13 @@ export function FloatingChatBot() {
   const onPointerUp = useCallback(
     (e: React.PointerEvent<HTMLButtonElement>) => {
       dragRef.current.dragging = false;
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+      releasePointer(e.target as HTMLElement, e.pointerId);
+      // 拖动结束落 state（React style prop 接管，重渲染不回弹）。
+      const bubble = e.currentTarget;
+      setPos({
+        x: parseFloat(bubble.style.left) || 0,
+        y: parseFloat(bubble.style.top) || 0,
+      });
     },
     [],
   );
