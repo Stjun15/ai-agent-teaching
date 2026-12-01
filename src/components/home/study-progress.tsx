@@ -1,34 +1,18 @@
 "use client";
 
 /**
- * 首屏的「你现在在哪」块。
+ * 首页行动与真实学习进度。
  *
- * 它回答的不是「从哪里开始」，而是**「我学到哪了、下一步做什么」**。
- * 数据全部来自真实来源：
- *
- * - 课程顺序：由服务端 `loadModules()` 算好传进来（按前置依赖排序）。
- *   这里不重新排序，也不在客户端读 frontmatter —— 两份顺序一定会漂移。
- * - 当前进度：`StudentStore.learningPath.currentModule`，由
- *   `useStudentHydrate` 在页面外壳里灌进来（全站已挂）。
- * - 已掌握几讲：`StudentStore.mastery` 里 `score >= MASTERY_PASS_SCORE` 的条数，
- *   与「掌握度达标才解锁下一讲」用的是同一个门槛（`lib/scores.ts`）。
- *
- * **没数据就不编**。`loaded === false`（还没取到）与「取到了但没学过任何一讲」
- * 是两种不同的事实，前者不显示任何进度数字，后者退回「从头开始」。
- * 这正是项目里反复写的那条规矩：0 与「没测过」是两件事。
- *
- * 水合安全：服务端渲染时 store 一定是空的，所以首帧是「从头开始」，
- * 客户端拿到真实进度后才切换。这条路径不会抛水合错——
- * 因为首帧与 hydration 的首个客户端渲染读的是同一份空 store。
+ * 课程顺序由服务端 `loadModules()` 按前置依赖算好；当前进度、掌握度来自
+ * StudentStore。未加载时不编进度数字，零分与未测也保持不同口径。
  */
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Crosshair, FolderOpen, GraduationCap } from "lucide-react";
 
-import { MASTERY_PASS_SCORE, masteryToPercent } from "@/lib/scores";
+import { MASTERY_PASS_SCORE } from "@/lib/scores";
 import { useStudentStore } from "@/stores";
 
-/** 服务端按依赖顺序算好的一份最小课程表。字段刚好够这个块用。 */
 export interface PlanLesson {
   id: string;
   href: string;
@@ -36,115 +20,118 @@ export interface PlanLesson {
   name: string;
 }
 
-/** 「第 N 讲」——两个数字并排时必须各自带单位，否则「6/12」与「第 5 讲」像自相矛盾。 */
-function orderOf(lesson: PlanLesson): string {
-  return `第 ${lesson.orderLabel} 讲`;
-}
-
-export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
+function useCurrentLesson(lessons: PlanLesson[]) {
   const loaded = useStudentStore((state) => state.loaded);
   const mastery = useStudentStore((state) => state.mastery);
   const learningPath = useStudentStore((state) => state.learningPath);
 
-  if (lessons.length === 0) return null;
-
   const passedCount = lessons.filter(
     (lesson) => (mastery[lesson.id]?.score ?? -1) >= MASTERY_PASS_SCORE,
   ).length;
-
-  // 当前讲：优先用学习路径给出的定位；没有路径时按「已掌握几讲」推进
-  const currentId = learningPath?.currentModule;
-  const currentIndex = currentId
-    ? lessons.findIndex((lesson) => lesson.id === currentId)
+  const currentIndex = learningPath?.currentModule
+    ? lessons.findIndex((lesson) => lesson.id === learningPath.currentModule)
     : -1;
   const index = currentIndex >= 0 ? currentIndex : passedCount;
   const current = lessons[Math.min(index, lessons.length - 1)];
   const started = loaded && (currentIndex >= 0 || passedCount > 0);
 
+  return { loaded, passedCount, current, started };
+}
+
+/** 首屏双行动：一个继续学，一个看全貌。 */
+export function HeroActions({ lessons }: { lessons: PlanLesson[] }) {
+  const { current, started } = useCurrentLesson(lessons);
+  if (!current) return null;
+
   return (
-    <div className="mt-10">
-      {/* 进度条：纯色填充，直接把「走了多少」画出来 */}
-      <div className="flex items-center gap-3">
-        <span className="text-[13px] font-medium text-muted-foreground">
-          {started ? `当前停在${orderOf(current)}` : "从头开始"}
-        </span>
-        <span
-          aria-hidden
-          className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border"
-        >
-          <span
-            className="absolute inset-y-0 left-0 rounded-full bg-primary"
-            style={{ width: `${(passedCount / lessons.length) * 100}%` }}
-          />
-        </span>
-        <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
-          {loaded ? (
-            <>
-              已掌握{" "}
-              <strong className="font-mono font-semibold text-foreground">
-                {passedCount}
-              </strong>{" "}
-              / {lessons.length}
-            </>
-          ) : (
-            <>— / {lessons.length}</>
-          )}
-        </span>
-      </div>
-
-      {/* 纸面卡：首屏已经有一块深色终端，这里再用整块实底会出现两个
-          同权重的色块。只把「继续」按钮做实，其余交给纸面与细边框。 */}
-      <div className="mt-4 rounded-xl border border-rule bg-card px-6 py-5">
-        <p className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
-          <BookOpen className="size-4 shrink-0 text-primary" />
-          {started ? `接下来 · 第 ${current.orderLabel} 讲` : "从这一讲开始"}
-        </p>
-        <p className="mt-2 text-[1.45rem] leading-tight font-semibold tracking-tight text-balance sm:text-[1.75rem]">
-          {current.name}
-        </p>
-        {started && mastery[current.id] ? (
-          <p className="mt-2 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-            <CheckCircle2 className="size-3.5 shrink-0 text-ok" />
-            上一轮这里 {masteryToPercent(mastery[current.id].score)}/100
-          </p>
-        ) : (
-          <p className="mt-2 text-[13px] text-muted-foreground">
-            过掌握度才解锁下一讲
-          </p>
-        )}
-        <Link
-          href={current.href}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          {started ? "继续这一讲" : "开始第一讲"}
-          <ArrowRight className="size-4" />
-        </Link>
-      </div>
-
+    <div className="mt-5 flex flex-wrap items-center gap-6">
       <Link
-        href="#modules"
-        className="group mt-3 inline-flex items-center gap-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary"
+        href={current.href}
+        className="inline-flex h-12 items-center gap-2.5 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground shadow-[0_8px_20px_-16px_rgba(35,115,70,0.8)] transition-colors hover:bg-primary/90"
       >
-        先看完整课程大纲
-        <span
-          aria-hidden
-          className="h-px w-8 bg-border transition-all group-hover:w-12 group-hover:bg-primary"
-        />
+        <Crosshair className="size-5" strokeWidth={1.9} />
+        {started ? `继续第 ${current.orderLabel} 讲` : "开始第一讲"}
+      </Link>
+      <Link
+        href="/learn"
+        className="group inline-flex items-center gap-2 text-base font-medium text-primary transition-colors hover:text-primary/80"
+      >
+        查看完整学习路径
+        <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
       </Link>
     </div>
   );
 }
 
-/** 取数期间的骨架。高度贴近真实块，避免内容跳一下。 */
+/** 横向继续学习卡：当前位置、真实掌握度、进入工作台。 */
+export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
+  const { loaded, passedCount, current } = useCurrentLesson(lessons);
+  if (!current) return null;
+
+  const percent = loaded ? Math.round((passedCount / lessons.length) * 100) : 0;
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_10px_30px_-26px_rgba(32,55,38,0.38)]">
+      <div className="flex flex-col gap-4 px-4 py-4 lg:min-h-[80px] lg:flex-row lg:items-center lg:gap-3 lg:px-4 lg:py-2">
+        <div className="flex min-w-[176px] items-center gap-4 lg:gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground lg:size-14">
+            <GraduationCap className="strokeWidth={1.8} size-6 lg:size-7" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[15px] font-medium text-muted-foreground lg:text-base">
+              继续学习
+            </p>
+            <p className="mt-0.5 truncate text-lg font-semibold tracking-[-0.01em] text-foreground lg:text-[19px]">
+              {current.name}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 md:min-w-0 md:flex-1">
+          <span className="rounded-md border border-border bg-muted/50 px-3 py-1.5 text-[15px] font-medium text-muted-foreground">
+            {current.name}
+          </span>
+          <span className="flex items-center gap-2 text-[15px] text-muted-foreground">
+            <span aria-hidden className="size-1 rounded-full bg-primary" />
+            {loaded
+              ? `第 ${current.orderLabel} 讲 · 已掌握 ${passedCount} / ${lessons.length} 讲`
+              : "正在读取学习进度"}
+          </span>
+        </div>
+
+        <div className="flex min-w-[220px] items-center gap-3 lg:max-w-[380px] lg:flex-1">
+          <span className="w-12 shrink-0 text-right text-xl leading-none font-semibold text-primary tabular-nums">
+            {loaded ? `${percent}%` : "—"}
+          </span>
+          <div
+            role="progressbar"
+            aria-label="课程掌握度"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={loaded ? percent : undefined}
+            className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
+              style={{ width: `${loaded ? percent : 0}%` }}
+            />
+          </div>
+        </div>
+
+        <Link
+          href={current.href}
+          className="inline-flex h-12 min-w-36 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 lg:mr-3"
+        >
+          <FolderOpen className="size-[18px]" strokeWidth={1.8} />
+          进入工作台
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export function StudyProgressSkeleton() {
   return (
-    <div className="mt-10">
-      <div className="flex items-center gap-3">
-        <div className="h-4 w-16 animate-pulse rounded bg-muted" />
-        <div className="h-1.5 flex-1 animate-pulse rounded-full bg-muted" />
-        <div className="h-4 w-10 animate-pulse rounded bg-muted" />
-      </div>
-      <div className="mt-4 h-[11.5rem] animate-pulse rounded-xl bg-muted" />
-    </div>
+    <div className="h-[108px] animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none lg:h-[80px]" />
   );
 }

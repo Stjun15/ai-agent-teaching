@@ -43,7 +43,7 @@ export function ReviewDueCard() {
   return (
     <Link
       href="/report?review=1"
-      className="group mt-8 flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm transition-colors hover:border-primary/60 hover:bg-primary/10"
+      className="group mt-8 flex items-center gap-3 rounded-xl border border-primary/25 bg-accent px-4 py-3.5 text-[15px] transition-colors hover:border-primary/45 hover:bg-primary/10"
     >
       <CalendarCheck className="size-4 shrink-0 text-primary" />
       <span className="flex-1">

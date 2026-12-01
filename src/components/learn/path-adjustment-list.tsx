@@ -32,9 +32,7 @@ function pickIcon(reason: string) {
     );
   }
   if (reason.includes("错题")) {
-    return (
-      <Lightbulb className="size-3.5 shrink-0 text-blue-500" aria-hidden />
-    );
+    return <Lightbulb className="size-3.5 shrink-0 text-primary" aria-hidden />;
   }
   if (reason.includes("下降")) {
     return <RotateCcw className="size-3.5 shrink-0 text-danger" aria-hidden />;
@@ -49,7 +47,7 @@ function formatDate(iso: string): string {
 
 function AdjustmentCard({ adjustment }: { adjustment: PathAdjustment }) {
   return (
-    <div className="flex gap-2 rounded-md border border-rule bg-muted/30 px-3 py-2.5 text-xs leading-relaxed">
+    <div className="flex gap-2 rounded-xl border border-rule bg-surface px-3 py-2.5 text-[13px] leading-relaxed">
       <span className="mt-0.5">{pickIcon(adjustment.reason)}</span>
       <div className="min-w-0 flex-1">
         <p className="font-medium text-foreground">{adjustment.reason}</p>
@@ -74,7 +72,7 @@ export function PathAdjustmentList() {
 
   return (
     <section aria-label="路径调整" className="flex flex-col gap-2">
-      <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+      <h2 className="text-[13px] font-medium tracking-wide text-muted-foreground uppercase">
         路径调整
       </h2>
       <div className="flex flex-col gap-2">

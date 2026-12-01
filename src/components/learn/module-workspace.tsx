@@ -6,10 +6,6 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, MessageSquare, X } from "lucide-react";
 
 import { AssignmentCard } from "@/components/learn/assignment-card";
-import {
-  LessonNebula,
-  LessonNebulaStyles,
-} from "@/components/learn/lesson-nebula";
 import { DifficultyBadge } from "@/components/learn/difficulty-badge";
 import { ExplainFullscreen } from "@/components/learn/explain-fullscreen";
 import { KnowledgeCard } from "@/components/learn/knowledge-card";
@@ -32,6 +28,7 @@ import { VisualizationPanel } from "@/components/chat/visualization-panel";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 
 import type { StepType } from "@/lib/db";
 import { useCodeStore, useQaStore } from "@/stores";
@@ -280,10 +277,8 @@ export function ModuleWorkspace({
           { stepFilter: currentStepId, lectureMode: "full" as const };
 
   return (
-    // 外层只承载星空：它必须是全宽的，而三栏在 1600px 版心里。
-    <div className="relative isolate flex w-full flex-1 flex-col">
-      <LessonNebula />
-      <LessonNebulaStyles />
+    // 三栏工作区直接铺在全局暖纸背景上，内容卡片负责分区。
+    <div className="relative isolate flex w-full flex-1 flex-col bg-background">
       <PageContainer as="main" size="workspace" className="flex-1 py-6">
         {/* ---------- 面包屑 + 标题 ---------- */}
         <nav aria-label="面包屑" className="mb-3 text-xs text-muted-foreground">
@@ -301,40 +296,37 @@ export function ModuleWorkspace({
           </ol>
         </nav>
 
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="text-xl font-semibold tracking-tight">
-            {teachingModule.name}
-          </h1>
-          <DifficultyBadge difficulty={teachingModule.difficulty} />
-          {teachingModule.sceneId !== null ? (
-            <Badge variant="muted">
-              配套动画：{sceneLabel(teachingModule.sceneId)}
-            </Badge>
-          ) : null}
-          {prerequisiteNames.length > 0 ? (
-            <span className="text-xs text-muted-foreground">
-              前置：{prerequisiteNames.join("、")}
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              无前置，从这里开始
-            </span>
-          )}
-          <Card className="ml-auto w-full max-w-[280px] min-w-[220px] sm:w-auto">
-            <CardContent>
-              <MasteryCard
-                moduleId={teachingModule.id}
-                moduleName={teachingModule.name}
-              />
-            </CardContent>
-          </Card>
-        </header>
-
-        {teachingModule.summary ? (
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            {teachingModule.summary}
-          </p>
-        ) : null}
+        <PageHeader
+          eyebrow="Lesson workspace"
+          title={teachingModule.name}
+          description={teachingModule.summary ?? undefined}
+          meta={
+            <>
+              <DifficultyBadge difficulty={teachingModule.difficulty} />
+              {teachingModule.sceneId !== null ? (
+                <Badge variant="muted">
+                  配套动画：{sceneLabel(teachingModule.sceneId)}
+                </Badge>
+              ) : null}
+              <span>
+                前置：
+                {prerequisiteNames.length > 0
+                  ? prerequisiteNames.join("、")
+                  : "无"}
+              </span>
+            </>
+          }
+          actions={
+            <Card className="w-full max-w-[280px] min-w-[220px] gap-2 py-4 lg:w-auto">
+              <CardContent>
+                <MasteryCard
+                  moduleId={teachingModule.id}
+                  moduleName={teachingModule.name}
+                />
+              </CardContent>
+            </Card>
+          }
+        />
 
         {/* ---------- 三栏 ---------- */}
         {/*

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, BarChart3, Sparkles } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardTitle } from "@/components/ui/card";
 import { ModuleCard } from "@/components/learn/module-card";
-import { LearnNebula } from "@/components/learn/learn-nebula";
 import { RefreshOnMount } from "@/components/learn/refresh-on-mount";
 import { ReviewDueCard } from "@/components/learn/review-due-card";
 import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import { loadModules } from "@/lib/modules";
 
 export const metadata: Metadata = {
@@ -31,90 +32,67 @@ export default async function LearnPage() {
   const prerequisites = new Map(modules.map((m) => [m.id, m.name]));
 
   return (
-    // 外层铺满视口承载星云，内层限宽放内容 —— 与首页、登录页同一套结构。
-    <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden">
-      <LearnNebula />
-      <PageContainer className="py-12 sm:py-16">
+    <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <PageContainer className="py-10 sm:py-14">
         <RefreshOnMount />
-        <header className="max-w-2xl">
-          <p className="text-[0.75rem] font-medium tracking-[0.24em] text-primary uppercase">
-            Learning
-          </p>
-          <h1 className="mt-3 text-[2rem] tracking-tight sm:text-[2.4rem]">
-            学习中心
-          </h1>
-          <p className="mt-4 leading-relaxed text-pretty text-muted-foreground">
-            {modules.length} 个模块按依赖关系排定顺序。 每个模块走完「概念讲解 →
-            观察示范 → 动手模仿 → 校验点评 → 可视化 → 变式练习 →
-            掌握判定」七步， 掌握度达标后再进入下一个 ——
-            这是掌握式学习的顺序，不建议跳讲。
-          </p>
-        </header>
+        <PageHeader
+          eyebrow="Learning"
+          title="学习中心"
+          description="按依赖关系逐讲前进。每一讲都走完「概念讲解 → 观察示范 → 动手模仿 → 校验点评 → 可视化 → 变式练习 → 掌握判定」七步，掌握度达标后再进入下一讲。"
+          meta={
+            <span>{modules.length} 个模块 · 7 步掌握式学习 · 不建议跳讲</span>
+          }
+          actions={
+            <Button asChild variant="outline" size="sm">
+              <Link href="/report">
+                <BarChart3 className="size-4" />
+                查看学习报告
+              </Link>
+            </Button>
+          }
+        />
 
-        <ReviewDueCard />
+        <div className="mt-8">
+          <ReviewDueCard />
+        </div>
+
+        <Card className="mt-4 gap-4 border-l-2 border-l-primary bg-card py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+              <Sparkles className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle className="text-base">
+                  <Link
+                    href="/learn/welcome"
+                    className="underline-offset-4 hover:underline"
+                  >
+                    写在最前面
+                  </Link>
+                </CardTitle>
+                <Badge variant="outline">序言</Badge>
+              </div>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                这门课最后要做成什么？你正在用的网页就是期末作业——用 AI 教
+                AI，用 Agent 教 Agent。它不走七步流程，也不计掌握度。
+              </p>
+            </div>
+          </div>
+          <Button asChild variant="ghost" size="sm" className="w-fit shrink-0">
+            <Link href="/learn/welcome">
+              进来坐
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </Button>
+        </Card>
 
         {modules.length === 0 ? (
           <p className="mt-10 text-sm text-muted-foreground">
             没有读到任何概念页。请确认 `llm-wiki/concepts/` 下存在概念页面。
           </p>
         ) : (
-          <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {/* 欢迎卡片：独立页面，不走七步教学流程 */}
-            <div>
-              {/* 与教学模块卡同一套纸片语言：发丝裁切边 + 底色差；
-                  序言用徽标区分，不靠另一种边框色或悬浮投影。 */}
-              <Card className="group h-full gap-3 bg-muted/30 transition-colors duration-300 hover:bg-muted/50">
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-3">
-                    <CardTitle className="text-base">
-                      <Link
-                        href="/learn/welcome"
-                        className="underline-offset-4 hover:underline"
-                      >
-                        写在最前面
-                      </Link>
-                    </CardTitle>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      第 0 讲
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <Badge variant="outline">
-                      <Sparkles />
-                      序言
-                    </Badge>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="flex flex-1 flex-col gap-3">
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    这门课最后要做成什么？你正在用的这个网页就是你的期末作业——用
-                    AI 教 AI，用 Agent 教 Agent。
-                  </p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    它不走七步流程，也不计掌握度 —— 读完再回到下面第一讲即可。
-                  </p>
-
-                  <div className="mt-auto flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                      <span>前置：</span>
-                      <span>无（从这里开始）</span>
-                    </div>
-                  </div>
-                </CardContent>
-
-                <div className="mt-auto border-t border-rule px-5 pt-3">
-                  <Link
-                    href="/learn/welcome"
-                    className="flex items-center justify-between text-sm font-medium transition-colors group-hover:text-primary"
-                  >
-                    进来坐
-                    <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
-                  </Link>
-                </div>
-              </Card>
-            </div>
-
+          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {modules.map((teachingModule) => (
               <div key={teachingModule.id}>
                 <ModuleCard

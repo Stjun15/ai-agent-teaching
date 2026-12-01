@@ -15,23 +15,23 @@ import { visibleTagLabels } from "@/lib/tag-labels";
  * 每张卡取一种描在顶上，一屏三张就是三条撞色的横杠 —— 这正是被否决过的
  * 「色彩太多」。但颜色本身不该取消：学生扫一眼要看得出「这是第几讲」。
  *
- * 所以保留一讲一色，收进同一个色相（色相 250，与星云的 --primary 同源），只让明度递减。
+ * 所以保留一讲一色，收进同一个色相（色相 150，与品牌绿同源），只让明度递减。
  * 第 0 讲最浅、越往后越深：位置本身携带了「进度」的含义，
  * 而页面上不再出现第二种色相。
  */
 const ACCENT_STEPS = [
-  "oklch(0.82 0.035 250)",
-  "oklch(0.78 0.042 250)",
-  "oklch(0.74 0.05 250)",
-  "oklch(0.7 0.058 250)",
-  "oklch(0.66 0.066 250)",
-  "oklch(0.62 0.074 250)",
-  "oklch(0.58 0.082 250)",
-  "oklch(0.54 0.088 250)",
-  "oklch(0.5 0.094 250)",
-  "oklch(0.46 0.098 250)",
-  "oklch(0.42 0.1 250)",
-  "oklch(0.38 0.1 250)",
+  "oklch(0.82 0.035 150)",
+  "oklch(0.78 0.042 150)",
+  "oklch(0.74 0.05 150)",
+  "oklch(0.7 0.058 150)",
+  "oklch(0.66 0.066 150)",
+  "oklch(0.62 0.074 150)",
+  "oklch(0.58 0.082 150)",
+  "oklch(0.54 0.088 150)",
+  "oklch(0.5 0.094 150)",
+  "oklch(0.46 0.098 150)",
+  "oklch(0.42 0.1 150)",
+  "oklch(0.38 0.1 150)",
 ];
 
 /** 取讲次对应的索引色。超出表长时回落到最深一档，不循环 —— 循环会让第 13 讲
@@ -73,7 +73,7 @@ export function ModuleCard({
               {teachingModule.name}
             </Link>
           </CardTitle>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+          <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
             {teachingModule.orderLabel || `第 ${teachingModule.order + 1} 讲`}
           </span>
         </div>
@@ -90,7 +90,7 @@ export function ModuleCard({
 
       <CardContent className="flex flex-1 flex-col gap-3">
         {teachingModule.summary ? (
-          <p className="text-sm leading-relaxed text-muted-foreground">
+          <p className="line-clamp-2 text-[15px] leading-relaxed text-muted-foreground">
             {teachingModule.summary}
           </p>
         ) : null}
@@ -100,7 +100,7 @@ export function ModuleCard({
             之前它排在最前，前置或标签多一行，进度条就被顶高一整行，
             同一行卡片之间对不齐。 */}
         <div className="mt-auto flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
             <span>前置：</span>
             {teachingModule.prerequisites.length === 0 ? (
               <span>无（从这里开始）</span>
@@ -117,7 +117,7 @@ export function ModuleCard({
             {visibleTagLabels(teachingModule.tags).map((label) => (
               <span
                 key={label}
-                className="rounded bg-muted px-1.5 py-0.5 text-xs"
+                className="rounded bg-muted px-1.5 py-0.5 text-[13px]"
               >
                 {label}
               </span>

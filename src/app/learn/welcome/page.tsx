@@ -4,17 +4,20 @@ import {
   AlertTriangle,
   ArrowRight,
   Brain,
+  Building2,
   Code2,
   MessageSquare,
+  PartyPopper,
   ScrollText,
+  Users,
   Wrench,
   Workflow,
   CheckCircle2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { WelcomeNebula } from "@/components/learn/welcome-nebula";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import { loadModules } from "@/lib/modules";
 
 export const metadata: Metadata = {
@@ -90,22 +93,16 @@ export default async function WelcomePage() {
   const modules = await loadModules();
 
   return (
-    // 外层铺满承载星云，内层限宽放正文 —— 与首页、学习中心、报告页同一套结构。
-    // 这一页内层最窄（max-w-3xl = 768px），两侧留白最多，星云可以放在文字旁边
-    // 而不挤到它；排布与浓度详见 `welcome-nebula.tsx` 文件头。
-    <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden">
-      <WelcomeNebula />
-      <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
+    <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <PageContainer className="mx-auto w-full max-w-[960px] py-10 sm:py-14">
         {/* ---------- 冷水 ---------- */}
         <section>
-          <Badge variant="outline" className="mb-4">
-            写在最前面
-          </Badge>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            先给你看一样东西
-          </h1>
+          <PageHeader
+            eyebrow="Start here"
+            title="先给你看一样东西"
+            description="停。别往下翻。抬头看一眼你正在读的这段文字。"
+          />
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            <p>停。别往下翻。抬头看一眼你正在读的这段文字。</p>
             <p>
               它出现在一个网页里。这个网页知道你是谁、学到第几讲、哪一讲卡住了、
               哪道题曾经做错、下次该哪天回来复习——它甚至知道此刻该给你讲什么、不该讲什么。
@@ -145,7 +142,7 @@ export default async function WelcomePage() {
             {SUBSYSTEMS.map((item) => (
               <div
                 key={item.title}
-                className="flex items-start gap-3 rounded-lg border bg-background px-4 py-3 transition-shadow duration-300 hover:shadow-sm"
+                className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25"
               >
                 <item.icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
                 <div>
@@ -158,7 +155,7 @@ export default async function WelcomePage() {
             ))}
           </div>
 
-          <div className="mt-6 rounded-lg border border-rule bg-muted/30 px-5 py-4">
+          <div className="mt-6 rounded-xl border border-rule bg-surface px-5 py-4">
             <p className="text-sm font-medium">你站在一面镜子里。</p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               镜子外面是现在的你——在读这一页。镜子里面是做完这一切的你——你交付的网页上，
@@ -185,8 +182,8 @@ export default async function WelcomePage() {
           </p>
 
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            <div className="flex items-start gap-3 rounded-lg border bg-background px-4 py-3 transition-shadow duration-300 hover:shadow-sm">
-              <span className="mt-0.5 shrink-0 text-lg">🏗️</span>
+            <div className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25">
+              <Building2 className="mt-0.5 size-5 shrink-0 text-primary" />
               <div>
                 <span className="font-semibold text-foreground">
                   它是一个独立运行的系统，不是你的笔记本。
@@ -199,8 +196,8 @@ export default async function WelcomePage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-lg border bg-background px-4 py-3 transition-shadow duration-300 hover:shadow-sm">
-              <span className="mt-0.5 shrink-0 text-lg">🧠</span>
+            <div className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25">
+              <Brain className="mt-0.5 size-5 shrink-0 text-primary" />
               <div>
                 <span className="font-semibold text-foreground">
                   它有自己的大脑。
@@ -213,8 +210,8 @@ export default async function WelcomePage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-lg border bg-background px-4 py-3 transition-shadow duration-300 hover:shadow-sm">
-              <span className="mt-0.5 shrink-0 text-lg">👤</span>
+            <div className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25">
+              <Users className="mt-0.5 size-5 shrink-0 text-primary" />
               <div>
                 <span className="font-semibold text-foreground">
                   它的用户不是你。
@@ -239,7 +236,7 @@ export default async function WelcomePage() {
           </p>
 
           <div className="mt-5 space-y-0">
-            <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
+            <div className="flex items-center gap-3 rounded-xl border border-rule bg-surface px-4 py-3">
               <CheckCircle2 className="size-5 shrink-0 text-ok" />
               <span className="text-sm font-medium">
                 你正在看（写在最前面）
@@ -248,7 +245,7 @@ export default async function WelcomePage() {
             <div className="-mt-px ml-[18px] h-5 border-l-2 border-dashed border-border" />
             {ROADMAP.map((step, index) => (
               <div key={step.label}>
-                <div className="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 rounded-lg border bg-background px-4 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+                <div className="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
                   <span className="font-mono text-xs font-semibold text-primary tabular-nums">
                     {String(index + 1).padStart(2, "0")}
                   </span>
@@ -264,10 +261,8 @@ export default async function WelcomePage() {
                 <div className="-mt-px ml-[18px] h-5 border-l-2 border-dashed border-border" />
               </div>
             ))}
-            <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
-              <span className="flex size-5 shrink-0 items-center justify-center text-xs">
-                🎉
-              </span>
+            <div className="flex items-center gap-3 rounded-xl border border-rule bg-surface px-4 py-3">
+              <PartyPopper className="size-5 shrink-0 text-primary" />
               <span className="text-sm font-medium">
                 一个能教别人学 AI 的 AI 教学平台，上线运行
               </span>
@@ -287,7 +282,7 @@ export default async function WelcomePage() {
           </p>
 
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            <div className="flex items-start gap-3 rounded-lg border bg-background px-4 py-3 transition-shadow duration-300 hover:shadow-sm">
+            <div className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25">
               <Wrench className="mt-0.5 size-5 shrink-0 text-ok" />
               <div>
                 <span className="font-semibold text-foreground">
@@ -361,13 +356,13 @@ export default async function WelcomePage() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Button asChild size="lg">
               <Link href="/learn">
-                💙 开始学习
+                开始学习
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
           </div>
         </section>
-      </div>
+      </PageContainer>
     </main>
   );
 }
