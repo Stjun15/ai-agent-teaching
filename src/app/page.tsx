@@ -116,7 +116,7 @@ function AbilityOrbit() {
     <div
       role="img"
       aria-label="六项可迁移能力围绕本周目标：完成一次项目验收"
-      className="relative mx-auto aspect-square w-full max-w-[18rem] self-center sm:max-w-[27rem] lg:absolute lg:top-0 lg:right-0 lg:-translate-y-[15%]"
+      className="relative mx-auto aspect-square w-full max-w-[18rem] self-center [--orbit-r:36%] sm:max-w-[27rem] sm:[--orbit-r:33%] lg:absolute lg:top-0 lg:right-6 lg:-translate-y-[6%]"
     >
       <svg
         aria-hidden
@@ -149,8 +149,8 @@ function AbilityOrbit() {
         />
         {ORBIT_NODES.map((node) => {
           const radians = (node.angle * Math.PI) / 180;
-          const x = 200 + Math.cos(radians) * 126;
-          const y = 200 + Math.sin(radians) * 126;
+          const x = 200 + Math.cos(radians) * 132;
+          const y = 200 + Math.sin(radians) * 132;
           return (
             <line
               key={node.name}
@@ -168,31 +168,31 @@ function AbilityOrbit() {
 
       {ORBIT_NODES.map((node) => {
         const radians = (node.angle * Math.PI) / 180;
-        const x = 50 + Math.cos(radians) * 29;
-        const y = 50 + Math.sin(radians) * 29;
+        const x = `calc(50% + ${Math.cos(radians).toFixed(4)} * var(--orbit-r))`;
+        const y = `calc(50% + ${Math.sin(radians).toFixed(4)} * var(--orbit-r))`;
         return (
           <div
             key={node.name}
             data-orbit-node
             className="absolute flex w-24 -translate-x-1/2 -translate-y-7 flex-col items-center text-center sm:-translate-y-9"
-            style={{ left: `${x}%`, top: `${y}%` }}
+            style={{ left: x, top: y }}
           >
             <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card text-ok shadow-[0_5px_16px_-12px_rgba(32,60,40,0.35)] sm:size-14">
               <node.icon className="strokeWidth={1.7} size-[22px] sm:size-7" />
             </span>
-            <span className="mt-2 text-[15px] font-medium text-muted-foreground sm:text-base">
+            <span className="mt-2 text-[15px] font-medium whitespace-nowrap text-muted-foreground sm:text-base">
               {node.name}
             </span>
           </div>
         );
       })}
 
-      <div className="absolute top-1/2 left-1/2 flex size-32 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-border bg-card px-4 text-center shadow-[0_10px_28px_-22px_rgba(32,60,40,0.4)] sm:size-40">
+      <div className="absolute top-1/2 left-1/2 flex size-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-border bg-card px-2 text-center shadow-[0_10px_28px_-22px_rgba(32,60,40,0.4)] sm:size-40 sm:px-4">
         <ClipboardCheck
           className="size-6 text-ok sm:size-7"
           strokeWidth={1.7}
         />
-        <p className="mt-2 text-[17px] font-semibold text-foreground sm:text-lg">
+        <p className="mt-2 text-[16px] font-semibold text-foreground sm:text-lg">
           本周目标
         </p>
         <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
