@@ -4,19 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import { currentAuthToken } from "@/lib/client-identity";
 import { AUTH_TOKEN_HEADER } from "@/lib/student-id";
 import { cn } from "@/lib/utils";
 
 const inputClass = cn(
-  "w-full rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring",
+  "h-11 w-full rounded-xl border border-border bg-muted/40 px-3.5 text-base outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary focus:bg-card",
 );
 
 export default function ChangePasswordPage() {
@@ -79,85 +75,88 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-4 py-12 sm:py-16">
-      <div className="flex flex-col gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>修改密码</CardTitle>
-            <CardDescription>请输入旧密码并设置一个新的密码。</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              {success ? (
-                <p className="flex items-center gap-1.5 text-sm text-ok">
-                  密码已更新。
-                </p>
-              ) : null}
+    <main className="flex flex-1 flex-col bg-background">
+      <PageContainer className="max-w-[720px] flex-1 py-12 sm:py-16">
+        <div className="flex flex-col gap-6">
+          <PageHeader
+            eyebrow="Account"
+            title="修改密码"
+            description="请输入旧密码并设置一个新的密码。修改成功后，下一次登录请使用新密码。"
+          />
+          <Card>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                {success ? (
+                  <p className="flex items-center gap-1.5 text-sm text-ok">
+                    密码已更新。
+                  </p>
+                ) : null}
 
-              <div className="flex flex-col gap-1">
-                <label htmlFor="cp-old" className="text-xs font-medium">
-                  旧密码
-                </label>
-                <input
-                  id="cp-old"
-                  type="password"
-                  autoComplete="current-password"
-                  value={oldPassword}
-                  onChange={(e) => setOldPassword(e.target.value)}
-                  placeholder="旧密码"
-                  className={inputClass}
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="cp-new" className="text-xs font-medium">
-                  新密码
-                </label>
-                <input
-                  id="cp-new"
-                  type="password"
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="新密码（至少 6 个字符）"
-                  className={inputClass}
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="cp-confirm" className="text-xs font-medium">
-                  确认新密码
-                </label>
-                <input
-                  id="cp-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  placeholder="再次输入新密码"
-                  className={inputClass}
-                />
-              </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="cp-old" className="text-sm font-medium">
+                    旧密码
+                  </label>
+                  <input
+                    id="cp-old"
+                    type="password"
+                    autoComplete="current-password"
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
+                    placeholder="旧密码"
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="cp-new" className="text-sm font-medium">
+                    新密码
+                  </label>
+                  <input
+                    id="cp-new"
+                    type="password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="新密码（至少 6 个字符）"
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="cp-confirm" className="text-sm font-medium">
+                    确认新密码
+                  </label>
+                  <input
+                    id="cp-confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    placeholder="再次输入新密码"
+                    className={inputClass}
+                  />
+                </div>
 
-              {error ? (
-                <p
-                  role="alert"
-                  className="text-xs leading-relaxed text-destructive"
-                >
-                  {error}
-                </p>
-              ) : null}
+                {error ? (
+                  <p
+                    role="alert"
+                    className="text-xs leading-relaxed text-destructive"
+                  >
+                    {error}
+                  </p>
+                ) : null}
 
-              <div className="mt-1 flex justify-end gap-2">
-                <Button asChild variant="outline">
-                  <Link href="/">返回首页</Link>
-                </Button>
-                <Button type="submit" disabled={busy || success}>
-                  确认修改
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+                <div className="mt-1 flex justify-end gap-2">
+                  <Button asChild variant="outline">
+                    <Link href="/">返回首页</Link>
+                  </Button>
+                  <Button type="submit" disabled={busy || success}>
+                    确认修改
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      </PageContainer>
     </main>
   );
 }

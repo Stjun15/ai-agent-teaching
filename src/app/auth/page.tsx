@@ -1,30 +1,33 @@
 "use client";
 
-/**
- * 登录 / 注册 —— 真实鉴权（JWT 令牌）
- *
- * 登录：POST /api/auth/login → { token, studentId, username }
- * 注册：POST /api/auth/register → { token, studentId, username }
- *
- * 令牌存浏览器 localStorage（key `ai-teaching:authToken`），
- * 后续所有需要认证的请求由 `authHeaders()` 自动带 token 头。
- * 未登录时回退到种子学生身份的 `x-student-id` 头。
- */
-
 import * as React from "react";
-import { Blocks, GraduationCap } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  LockKeyhole,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 
+import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
 import { Button } from "@/components/ui/button";
-import { PageContainer } from "@/components/ui/page-container";
-import { AuthBackdrop } from "@/components/auth/auth-backdrop";
 import { siteConfig } from "@/lib/site";
-import { LEARNING_STEPS } from "@/lib/learning-steps";
 import { cn } from "@/lib/utils";
 import { rememberAuthToken, rememberStudentId } from "@/lib/client-identity";
 import { useSessionStore } from "@/stores/session";
 import { useFloatingChatStore } from "@/stores/floating-chat";
 
 type Tab = "login" | "register";
+type PasswordField = "login" | "register" | "confirm" | null;
+
+const DEMO_ACCOUNTS = [
+  { username: "test", password: "test1234", label: "全部学完" },
+  { username: "demo1", password: "demo1234", label: "演示账号 1" },
+  { username: "demo2", password: "demo1234", label: "演示账号 2" },
+] as const;
 
 function browserStorage() {
   if (typeof window === "undefined") return null;
@@ -34,21 +37,6 @@ function browserStorage() {
     return null;
   }
 }
-
-/**
- * 输入框：只有一条底线，不是四面描边的盒子。
- *
- * 登录页是全站唯一需要人填表的地方。描边盒子 + 圆角 + 灰底是
- * 「后台表单」的长相；一条底线更接近在纸上书写 —— 与全站的
- * 纸/墨基调一致，也让整页少掉四个方块。
- */
-const inputClass = (hasError: boolean) =>
-  cn(
-    "w-full border-0 border-b bg-transparent px-0 py-2 text-[0.95rem] outline-none transition-colors",
-    "placeholder:text-muted-foreground/45",
-    "focus-visible:border-b-foreground",
-    hasError ? "border-b-destructive" : "border-b-border",
-  );
 
 function readRedirectDestination(): string | null {
   if (typeof window === "undefined") return null;
@@ -60,33 +48,56 @@ function readRedirectDestination(): string | null {
   return raw;
 }
 
+const inputClass = (hasError: boolean, hasTrailingAction = false) =>
+  cn(
+    "h-13 w-full rounded-xl border bg-card pr-4 pl-11 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary",
+    hasTrailingAction && "pr-12",
+    hasError ? "border-danger" : "border-input",
+  );
+
 export default function AuthPage() {
   const [tab, setTab] = React.useState<Tab>("login");
-
-  // 登录表单
   const [loginUsername, setLoginUsername] = React.useState("");
   const [loginPassword, setLoginPassword] = React.useState("");
   const [loginError, setLoginError] = React.useState<string | null>(null);
-
-  // 注册表单
   const [regUsername, setRegUsername] = React.useState("");
   const [regPassword, setRegPassword] = React.useState("");
   const [regConfirm, setRegConfirm] = React.useState("");
   const [regError, setRegError] = React.useState<string | null>(null);
-
   const [submitting, setSubmitting] = React.useState(false);
+  const [visiblePassword, setVisiblePassword] =
+    React.useState<PasswordField>(null);
 
   function adoptIdentity(id: string, token: string, username: string) {
     rememberStudentId(id, browserStorage());
     rememberAuthToken(token, browserStorage());
     browserStorage()?.setItem("ai-teaching:currentUsername", username);
-    // 清空前一个身份的对话缓存，避免账号切换后看到旧对话
+    // 清空前一个身份的对话缓存，避免账号切换后看到旧对话。
     useSessionStore.getState().reset();
     useFloatingChatStore.getState().reset();
-    // 直接读 URL 参数（不依赖 React 钩子，useEffect 在 Turbopack 下不触发）
     const redirect = readRedirectDestination();
-    const dest = redirect ?? "/";
-    window.location.href = dest;
+    window.location.href = redirect ?? "/";
+  }
+
+  async function readAuthResponse(res: Response, fallback: string) {
+    if (!res.ok) {
+      let message = fallback;
+      try {
+        const body = (await res.json()) as {
+          error?: { message?: string };
+          message?: string;
+        };
+        message = body.error?.message ?? body.message ?? message;
+      } catch {
+        /* ignore parse error */
+      }
+      throw new Error(message);
+    }
+    return (await res.json()) as {
+      token: string;
+      studentId: string;
+      username: string;
+    };
   }
 
   async function handleLogin(event: React.FormEvent) {
@@ -102,27 +113,12 @@ export default function AuthPage() {
           password: loginPassword,
         }),
       });
-      if (!res.ok) {
-        let message = "登录失败，请稍后再试。";
-        try {
-          const body = (await res.json()) as {
-            error?: { message?: string };
-          };
-          message = body.error?.message ?? message;
-        } catch {
-          /* ignore parse error */
-        }
-        setLoginError(message);
-        return;
-      }
-      const data = (await res.json()) as {
-        token: string;
-        studentId: string;
-        username: string;
-      };
+      const data = await readAuthResponse(res, "登录失败，请稍后再试。");
       adoptIdentity(data.studentId, data.token, data.username);
-    } catch {
-      setLoginError("网络错误，请检查连接后重试。");
+    } catch (error) {
+      setLoginError(
+        error instanceof Error ? error.message : "网络错误，请检查连接后重试。",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -147,292 +143,447 @@ export default function AuthPage() {
           password: regPassword,
         }),
       });
-      if (!res.ok) {
-        let message = "注册失败，请稍后再试。";
-        try {
-          const body = (await res.json()) as {
-            error?: { message?: string };
-          };
-          message = body.error?.message ?? message;
-        } catch {
-          /* ignore */
-        }
-        setRegError(message);
-        return;
-      }
-      const data = (await res.json()) as {
-        token: string;
-        studentId: string;
-        username: string;
-      };
+      const data = await readAuthResponse(res, "注册失败，请稍后再试。");
       adoptIdentity(data.studentId, data.token, data.username);
-    } catch {
-      setRegError("网络错误，请检查连接后重试。");
+    } catch (error) {
+      setRegError(
+        error instanceof Error ? error.message : "网络错误，请检查连接后重试。",
+      );
     } finally {
       setSubmitting(false);
     }
   }
 
   function handleDemoFill(username: string, password: string) {
+    setTab("login");
     setLoginUsername(username);
     setLoginPassword(password);
     setLoginError(null);
+    setVisiblePassword(null);
+  }
+
+  function switchTab(next: Tab) {
+    setTab(next);
+    setLoginError(null);
+    setRegError(null);
+    setVisiblePassword(null);
   }
 
   return (
-    // 外层只负责「铺满视口 + 承载背景」：背景必须比版心宽，
-    // 否则笔触会被 1120px 的容器剪掉，两侧留白又变回白纸。
-    <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden">
-      <AuthBackdrop />
-      {/* 不再套 .auth-paper：可读性由背景自己的 mask 保证（背景在内容区
-          自动淡到 0），不需要一层不透明纸把背景整片盖掉。 */}
-      <PageContainer className="flex flex-1 flex-col py-12 sm:py-20">
-        {/* 扉页式两栏：左页交代「这是一门什么课」，右页是入口。
-          原来是一枚居中的 logo + 标题 + 副标题 + 两张卡片 —— 那是登录页模板
-          的标准长相，与首页的长卷、学习中心的条目完全不是一回事。
-          左栏不是装饰：七步流程直接摆出来，人在登录前就知道自己签的是什么。 */}
-        <div className="grid flex-1 items-start gap-14 lg:grid-cols-[1fr_21rem] lg:gap-20">
-          {/* ---------- 左页：课程扉页 ---------- */}
-          <section className="hidden lg:block">
-            <p className="text-[0.8125rem] font-medium tracking-[0.24em] text-primary uppercase">
-              AI Native · 掌握式学习
-            </p>
+    <main className="relative isolate flex min-h-dvh w-full flex-1 overflow-hidden bg-background">
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 lg:grid-cols-[minmax(0,1fr)_420px]">
+        {/* 左侧扉页：桌面讲清这是什么，移动端只保留最短主张。 */}
+        <section className="relative hidden overflow-hidden border-r border-border bg-surface px-16 py-16 lg:flex lg:items-center xl:px-24">
+          <div
+            aria-hidden
+            className="absolute -top-24 -left-24 size-80 rounded-full bg-accent opacity-70"
+          />
+          <div
+            aria-hidden
+            className="absolute -right-32 bottom-0 size-96 rounded-full border border-border"
+          />
+          <AuthBrandPanel />
+        </section>
 
-            <h1 className="mt-5 text-[2.8rem] leading-[1.1] font-semibold tracking-[-0.025em] text-balance">
-              用 AI 教学生
-              <br />
-              <span className="text-primary">理解 AI</span>
-            </h1>
-
-            <p className="mt-6 max-w-[26em] leading-relaxed text-pretty text-muted-foreground">
-              十二讲，每一讲都走完下面这七步。掌握度达标才解锁下一讲 ——
-              没学会就不往前走，这是这门课唯一的规定。
-            </p>
-
-            <ol className="mt-10 flex flex-col border-t border-rule">
-              {LEARNING_STEPS.map((step, index) => (
-                <li
-                  key={step.id}
-                  className="flex items-baseline gap-4 border-b border-rule py-3"
-                >
-                  <span className="w-6 shrink-0 font-serif text-[0.95rem] text-primary tabular-nums">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="w-[5.5em] shrink-0 text-sm font-medium">
-                    {step.label}
-                  </span>
-                  <span className="text-[0.9rem] leading-relaxed text-foreground/70">
-                    {step.detail}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <div className="auth-form-sheet lg:rounded-lg lg:px-6 lg:py-7">
-            <div className="flex items-center gap-2.5 lg:hidden">
-              <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <Blocks className="size-5" aria-hidden />
-              </span>
-              <span className="font-serif text-lg font-semibold">
-                {siteConfig.name}
-              </span>
+        <section className="relative flex flex-col bg-card px-5 py-8 sm:px-10 lg:px-4 lg:py-12">
+          <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center">
+            <div className="mb-8 lg:hidden">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-primary font-serif text-2xl font-bold text-primary-foreground">
+                  A
+                </span>
+                <span className="text-[17px] font-semibold text-foreground">
+                  {siteConfig.name}
+                </span>
+              </div>
+              <p className="mt-6 text-sm font-semibold tracking-[0.08em] text-primary">
+                你的 AI 学习操作系统
+              </p>
+              <h1 className="mt-3 text-[2rem] leading-[1.12] font-bold tracking-[-0.04em] text-foreground">
+                让 Agent 完成工作，
+                <span className="mt-1 block">
+                  把<span className="text-primary">成长</span>留给你。
+                </span>
+              </h1>
+              <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+                登录后继续学习路径，让每一次练习都成为可追踪的能力证据。
+              </p>
             </div>
 
-            <div
-              role="tablist"
-              aria-label="登录或注册"
-              className="mt-8 flex gap-7 border-b border-rule lg:mt-0"
-            >
-              {(
-                [
-                  { id: "login", label: "登录" },
-                  { id: "register", label: "注册" },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  onClick={() => {
-                    setTab(item.id);
-                    setLoginError(null);
-                    setRegError(null);
-                  }}
-                  aria-selected={tab === item.id}
-                  className={cn(
-                    "-mb-px border-b-2 pb-2.5 font-serif text-[1.05rem] transition-colors",
-                    tab === item.id
-                      ? "border-b-foreground font-semibold text-foreground"
-                      : "border-b-transparent text-muted-foreground hover:text-foreground",
-                  )}
+            <div>
+              <div className="px-6 sm:px-8">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-accent text-primary">
+                  <GraduationCap className="size-6" aria-hidden />
+                </div>
+                <h2 className="mt-5 text-[2rem] leading-tight font-bold tracking-[-0.03em] text-foreground">
+                  {tab === "login" ? "欢迎回来" : "创建你的账号"}
+                </h2>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+                  {tab === "login"
+                    ? "继续你的 AI 原生学习旅程。"
+                    : "从第一讲开始，建立可追踪的学习记录。"}
+                </p>
+              </div>
+
+              <div className="mt-7 px-6 sm:px-8">
+                <div
+                  role="tablist"
+                  aria-label="登录或注册"
+                  className="flex gap-7 border-b border-rule"
                 >
-                  {item.label}
-                </button>
-              ))}
+                  {(
+                    [
+                      { id: "login", label: "登录" },
+                      { id: "register", label: "注册" },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === item.id}
+                      aria-controls={`${item.id}-panel`}
+                      onClick={() => switchTab(item.id)}
+                      className={cn(
+                        "-mb-px border-b-2 pb-2.5 text-[17px] font-medium transition-colors",
+                        tab === item.id
+                          ? "border-primary text-primary"
+                          : "border-transparent text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                {tab === "login" ? (
+                  <form
+                    id="login-panel"
+                    role="tabpanel"
+                    onSubmit={handleLogin}
+                    className="mt-6 flex flex-col gap-5"
+                  >
+                    <label
+                      htmlFor="login-username"
+                      className="flex flex-col gap-2"
+                    >
+                      <span className="text-sm font-semibold text-foreground">
+                        用户名
+                      </span>
+                      <span className="relative block">
+                        <UserRound
+                          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden
+                        />
+                        <input
+                          id="login-username"
+                          type="text"
+                          autoComplete="username"
+                          required
+                          value={loginUsername}
+                          onChange={(event) =>
+                            setLoginUsername(event.target.value)
+                          }
+                          placeholder="请输入用户名"
+                          className={inputClass(false)}
+                        />
+                      </span>
+                    </label>
+
+                    <label
+                      htmlFor="login-password"
+                      className="flex flex-col gap-2"
+                    >
+                      <span className="text-sm font-semibold text-foreground">
+                        密码
+                      </span>
+                      <span className="relative block">
+                        <LockKeyhole
+                          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden
+                        />
+                        <input
+                          id="login-password"
+                          type={
+                            visiblePassword === "login" ? "text" : "password"
+                          }
+                          autoComplete="current-password"
+                          required
+                          value={loginPassword}
+                          onChange={(event) =>
+                            setLoginPassword(event.target.value)
+                          }
+                          placeholder="请输入密码"
+                          className={inputClass(false, true)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVisiblePassword((current) =>
+                              current === "login" ? null : "login",
+                            )
+                          }
+                          aria-label={
+                            visiblePassword === "login"
+                              ? "隐藏密码"
+                              : "显示密码"
+                          }
+                          className="absolute top-1/2 right-3 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          {visiblePassword === "login" ? (
+                            <EyeOff className="size-5" aria-hidden />
+                          ) : (
+                            <Eye className="size-5" aria-hidden />
+                          )}
+                        </button>
+                      </span>
+                    </label>
+
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <ShieldCheck
+                        className="size-4 text-primary"
+                        aria-hidden
+                      />
+                      登录状态将安全保存在此浏览器
+                    </p>
+
+                    {loginError ? (
+                      <p
+                        role="alert"
+                        className="rounded-xl border border-danger/20 bg-danger-soft px-3 py-2.5 text-sm leading-relaxed text-danger"
+                      >
+                        {loginError}
+                      </p>
+                    ) : null}
+
+                    <Button
+                      type="submit"
+                      disabled={submitting}
+                      className="h-12 w-full"
+                    >
+                      {submitting ? "正在登录…" : "登录"}
+                      {!submitting ? (
+                        <ArrowRight className="size-4" aria-hidden />
+                      ) : null}
+                    </Button>
+
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="h-px flex-1 bg-rule" />
+                      或
+                      <span className="h-px flex-1 bg-rule" />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                        <GraduationCap
+                          className="size-4 text-primary"
+                          aria-hidden
+                        />
+                        评审演示账号
+                      </div>
+                      <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                        一键填充，快速体验完整学习路径。
+                      </p>
+                      <div className="mt-3 grid gap-2">
+                        {DEMO_ACCOUNTS.map((account) => (
+                          <button
+                            key={account.username}
+                            type="button"
+                            onClick={() =>
+                              handleDemoFill(account.username, account.password)
+                            }
+                            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate">
+                                {account.username} / {account.password}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                                {account.label}
+                              </span>
+                            </span>
+                            <span className="shrink-0 rounded-md bg-accent px-2 py-1 text-[11px] font-semibold text-primary">
+                              填充
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </form>
+                ) : (
+                  <form
+                    id="register-panel"
+                    role="tabpanel"
+                    onSubmit={handleRegister}
+                    className="mt-6 flex flex-col gap-5"
+                  >
+                    <label
+                      htmlFor="reg-username"
+                      className="flex flex-col gap-2"
+                    >
+                      <span className="text-sm font-semibold text-foreground">
+                        用户名
+                      </span>
+                      <span className="relative block">
+                        <UserRound
+                          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden
+                        />
+                        <input
+                          id="reg-username"
+                          type="text"
+                          autoComplete="username"
+                          required
+                          minLength={2}
+                          maxLength={32}
+                          value={regUsername}
+                          onChange={(event) =>
+                            setRegUsername(event.target.value)
+                          }
+                          placeholder="用户名（2–32 个字符）"
+                          className={inputClass(false)}
+                        />
+                      </span>
+                    </label>
+
+                    <label
+                      htmlFor="reg-password"
+                      className="flex flex-col gap-2"
+                    >
+                      <span className="text-sm font-semibold text-foreground">
+                        密码
+                      </span>
+                      <span className="relative block">
+                        <LockKeyhole
+                          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden
+                        />
+                        <input
+                          id="reg-password"
+                          type={
+                            visiblePassword === "register" ? "text" : "password"
+                          }
+                          autoComplete="new-password"
+                          required
+                          minLength={6}
+                          value={regPassword}
+                          onChange={(event) =>
+                            setRegPassword(event.target.value)
+                          }
+                          placeholder="密码（至少 6 个字符）"
+                          className={inputClass(false, true)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVisiblePassword((current) =>
+                              current === "register" ? null : "register",
+                            )
+                          }
+                          aria-label={
+                            visiblePassword === "register"
+                              ? "隐藏密码"
+                              : "显示密码"
+                          }
+                          className="absolute top-1/2 right-3 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          {visiblePassword === "register" ? (
+                            <EyeOff className="size-5" aria-hidden />
+                          ) : (
+                            <Eye className="size-5" aria-hidden />
+                          )}
+                        </button>
+                      </span>
+                    </label>
+
+                    <label
+                      htmlFor="reg-confirm"
+                      className="flex flex-col gap-2"
+                    >
+                      <span className="text-sm font-semibold text-foreground">
+                        确认密码
+                      </span>
+                      <span className="relative block">
+                        <LockKeyhole
+                          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+                          aria-hidden
+                        />
+                        <input
+                          id="reg-confirm"
+                          type={
+                            visiblePassword === "confirm" ? "text" : "password"
+                          }
+                          autoComplete="new-password"
+                          required
+                          minLength={6}
+                          value={regConfirm}
+                          onChange={(event) =>
+                            setRegConfirm(event.target.value)
+                          }
+                          placeholder="再次输入密码"
+                          className={inputClass(false, true)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVisiblePassword((current) =>
+                              current === "confirm" ? null : "confirm",
+                            )
+                          }
+                          aria-label={
+                            visiblePassword === "confirm"
+                              ? "隐藏密码"
+                              : "显示密码"
+                          }
+                          className="absolute top-1/2 right-3 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          {visiblePassword === "confirm" ? (
+                            <EyeOff className="size-5" aria-hidden />
+                          ) : (
+                            <Eye className="size-5" aria-hidden />
+                          )}
+                        </button>
+                      </span>
+                    </label>
+
+                    {regError ? (
+                      <p
+                        role="alert"
+                        className="rounded-xl border border-danger/20 bg-danger-soft px-3 py-2.5 text-sm leading-relaxed text-danger"
+                      >
+                        {regError}
+                      </p>
+                    ) : null}
+
+                    <Button
+                      type="submit"
+                      disabled={submitting}
+                      className="h-12 w-full"
+                    >
+                      {submitting ? "正在创建…" : "注册并登录"}
+                      {!submitting ? (
+                        <ArrowRight className="size-4" aria-hidden />
+                      ) : null}
+                    </Button>
+
+                    <p className="flex items-start gap-2 text-[13px] leading-relaxed text-muted-foreground">
+                      <Check
+                        className="mt-0.5 size-4 shrink-0 text-primary"
+                        aria-hidden
+                      />
+                      注册后会直接登录，学习记录与报告都将保存在这个账号下。
+                    </p>
+                  </form>
+                )}
+              </div>
             </div>
 
-            <p className="mt-5 text-[0.9rem] leading-relaxed text-foreground/70">
-              登录后将以该身份继续学习，报告与掌握度按它记录。
+            <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
+              登录即表示你同意学习记录用于个性化反馈
             </p>
-
-            {tab === "login" ? (
-              <form onSubmit={handleLogin} className="mt-8 flex flex-col gap-6">
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor="login-username"
-                    className="text-[0.8125rem] font-semibold tracking-wide text-foreground/75 uppercase"
-                  >
-                    用户名
-                  </label>
-                  <input
-                    id="login-username"
-                    type="text"
-                    autoComplete="username"
-                    value={loginUsername}
-                    onChange={(e) => setLoginUsername(e.target.value)}
-                    placeholder="用户名"
-                    className={inputClass(false)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor="login-password"
-                    className="text-[0.8125rem] font-semibold tracking-wide text-foreground/75 uppercase"
-                  >
-                    密码
-                  </label>
-                  <input
-                    id="login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="密码"
-                    className={inputClass(false)}
-                  />
-                </div>
-
-                {loginError ? (
-                  <p
-                    role="alert"
-                    className="text-[0.9rem] leading-relaxed text-danger"
-                  >
-                    {loginError}
-                  </p>
-                ) : null}
-
-                <Button type="submit" disabled={submitting} className="h-10">
-                  登 录
-                </Button>
-
-                <div className="rounded-md bg-surface px-4 py-3.5">
-                  <div className="mb-2.5 flex items-center gap-1.5 text-[0.8125rem] font-semibold text-foreground/75">
-                    <GraduationCap className="size-3.5" aria-hidden />
-                    演示账号
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleDemoFill("test", "test1234")}
-                      className="col-span-2 rounded border border-border bg-card px-2.5 py-1.5 text-[0.8125rem] font-semibold text-foreground/75 transition-colors hover:border-foreground/30 hover:text-foreground"
-                    >
-                      test / test1234（全部学完）
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDemoFill("demo1", "demo1234")}
-                      className="rounded border border-border bg-card px-2.5 py-1.5 text-[0.8125rem] font-semibold text-foreground/75 transition-colors hover:border-foreground/30 hover:text-foreground"
-                    >
-                      demo1 / demo1234
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDemoFill("demo2", "demo1234")}
-                      className="rounded border border-border bg-card px-2.5 py-1.5 text-[0.8125rem] font-semibold text-foreground/75 transition-colors hover:border-foreground/30 hover:text-foreground"
-                    >
-                      demo2 / demo1234
-                    </button>
-                  </div>
-                  <p className="mt-2 text-[0.8125rem] leading-relaxed text-foreground/70">
-                    点击按钮自动填充账号密码，然后点「登录」即可。
-                  </p>
-                </div>
-              </form>
-            ) : (
-              <form
-                onSubmit={handleRegister}
-                className="mt-8 flex flex-col gap-6"
-              >
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor="reg-username"
-                    className="text-[0.8125rem] font-semibold tracking-wide text-foreground/75 uppercase"
-                  >
-                    用户名
-                  </label>
-                  <input
-                    id="reg-username"
-                    type="text"
-                    autoComplete="username"
-                    value={regUsername}
-                    onChange={(e) => setRegUsername(e.target.value)}
-                    placeholder="用户名（2–32 个字符）"
-                    className={inputClass(false)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor="reg-password"
-                    className="text-[0.8125rem] font-semibold tracking-wide text-foreground/75 uppercase"
-                  >
-                    密码
-                  </label>
-                  <input
-                    id="reg-password"
-                    type="password"
-                    autoComplete="new-password"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="密码（至少 6 个字符）"
-                    className={inputClass(false)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor="reg-confirm"
-                    className="text-[0.8125rem] font-semibold tracking-wide text-foreground/75 uppercase"
-                  >
-                    确认密码
-                  </label>
-                  <input
-                    id="reg-confirm"
-                    type="password"
-                    autoComplete="new-password"
-                    value={regConfirm}
-                    onChange={(e) => setRegConfirm(e.target.value)}
-                    placeholder="再次输入密码"
-                    className={inputClass(false)}
-                  />
-                </div>
-
-                {regError ? (
-                  <p
-                    role="alert"
-                    className="text-[0.9rem] leading-relaxed text-danger"
-                  >
-                    {regError}
-                  </p>
-                ) : null}
-
-                <Button type="submit" disabled={submitting} className="h-10">
-                  注册并登录
-                </Button>
-              </form>
-            )}
           </div>
-        </div>
-      </PageContainer>
+        </section>
+      </div>
     </main>
   );
 }

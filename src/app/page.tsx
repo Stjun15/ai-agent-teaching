@@ -1,387 +1,346 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  ClipboardCheck,
+  FileText,
+  FolderCode,
+  ListTree,
+  MessageCircle,
+  ShieldCheck,
+  SlidersHorizontal,
+  TrendingUp,
+  X,
+} from "lucide-react";
 
-import { AgentLoop } from "@/components/home/agent-loop";
-import { HomeNebulaField, Nebula } from "@/components/home/home-nebula";
 import { difficultyLevelLabel } from "@/components/learn/difficulty-badge";
 import { PageContainer } from "@/components/ui/page-container";
 import {
+  HeroActions,
   StudyProgress,
   StudyProgressSkeleton,
 } from "@/components/home/study-progress";
 import { loadModules } from "@/lib/modules";
 
-const ABILITIES = [
-  {
-    name: "意图表达",
-    detail: "把想法变成清晰、无歧义的自然语言",
-  },
-  {
-    name: "任务分解",
-    detail: "把复杂目标拆成 AI 能逐步执行的子任务",
-  },
-  {
-    name: "上下文管理",
-    detail: "给 AI 提供恰当的背景信息，不多不少",
-  },
-  {
-    name: "质量判断",
-    detail: "判断 AI 输出是否可用、哪里有问题",
-  },
-  {
-    name: "迭代调优",
-    detail: "根据结果反馈调整指令，逐步逼近目标",
-  },
-  {
-    name: "理解 AI 行为模式",
-    detail: "知道 AI 的强项、弱项、幻觉、讨好倾向",
-  },
-] as const;
+const HOME_CONTAINER = "mx-auto max-w-[1248px] px-5 sm:px-6 lg:px-0";
 
-// 七步口径与学习中心 / 模块页侧栏一致（lib/learning-steps.ts 的中文文案）。
+// 设计图把「校验点评 / 可视化」合并为一个可见节点；无障碍文本仍完整读出七步。
 const TEACHING_FLOW = [
-  { step: "1", title: "概念讲解", detail: "导师讲清核心概念，先建立心智模型" },
-  {
-    step: "2",
-    title: "观察示范",
-    detail: "看导师展示的示范代码，看清「对的」长什么样",
-  },
-  {
-    step: "3",
-    title: "动手模仿",
-    detail: "自己写 Prompt、工具定义或核心逻辑，AI 不代写",
-  },
-  {
-    step: "4",
-    title: "校验点评",
-    detail: "点评 Agent 按评分标准给分项得分与扣分理由",
-  },
-  {
-    step: "5",
-    title: "可视化",
-    detail: "把刚写的代码放进场景，看它逐步运转",
-  },
-  {
-    step: "6",
-    title: "变式练习",
-    detail: "出题 Agent 换一个条件再问一次，真实判分",
-  },
-  {
-    step: "7",
-    title: "掌握判定",
-    detail: "掌握度达标才解锁下一讲——掌握式学习的关卡",
-  },
+  { step: "1", title: "概念讲解" },
+  { step: "2", title: "观察示范" },
+  { step: "3", title: "动手模仿" },
+  { step: "4", title: "校验点评", groupedStep: "可视化" },
+  { step: "6", title: "变式练习" },
+  { step: "7", title: "掌握判定" },
 ] as const;
 
-/**
- * 首页。
- *
- * 版式是「一张星图长卷」而不是落地页模板：没有 kicker 胶囊、
- * 没有横排三张数字卡、没有功能卡网格 —— 装饰是画出来的图形纹理
- * （波段 + 柏树 + 刻度盘），内容压在纹理上用分隔线而不是容器分块。
- *
- * 色板只在根节点挂局部变量：globals.css 是全站的，不往那里塞首页专用色。
- */
+/** 首页：按已确认的浅色设计图复刻，不使用星云或纸张纹理。 */
 export default function HomePage() {
   return (
-    <main className="relative w-full overflow-x-clip">
-      <PageTexture />
+    <main className="home-surface min-h-screen w-full overflow-x-clip bg-background">
       <Hero />
-      <Abilities />
+      <Suspense
+        fallback={
+          <section aria-label="继续学习">
+            <PageContainer className={HOME_CONTAINER}>
+              <StudyProgressSkeleton />
+            </PageContainer>
+          </section>
+        }
+      >
+        <HomeStudyPlan />
+      </Suspense>
+      <NextActions />
       <Flow />
       <Suspense fallback={<CurriculumSkeleton />}>
         <HomeCurriculum />
       </Suspense>
-      <Closing />
-      <HomeStyles />
     </main>
   );
 }
 
-/**
- * 整页纹理底。
- *
- * 这一层已从「四片《星月夜》笔触」换成星云 —— 与登录页同构
- * （见 `components/home/home-nebula.tsx` 与 `components/auth/auth-backdrop.tsx`）。
- * 换的理由不是笔触不好看，是两页语言不一致：从首页点「登录」像换了产品。
- *
- * 可读性仍由 `.paper-panel` 兜底，所以星云可以浓。
- */
-function PageTexture() {
-  return <HomeNebulaField />;
-}
-
-/**
- * 首屏：标题直接压在星空上，右侧挂一张「贴上去的纸条」（真实教学循环）。
- * 三个数字不是三张卡，是一行图例 —— 星图边上标计量单位的那种写法。
- */
+/** 首屏：左侧标题、事实与双 CTA，右侧六能力环绕本周目标。 */
 function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      {/* 首屏不单独再铺一片星云：整页星云由 `HomeNebulaField` 统一铺排，
-          第一处就落在首屏右侧。这里若再加一片，两片会叠在同一位置，
-          浓度和渲染开销都翻倍。 */}
-      <PageContainer className="relative grid gap-12 pt-20 pb-20 sm:pt-28 sm:pb-28 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+    <section>
+      <PageContainer
+        className={`${HOME_CONTAINER} relative grid items-center gap-8 pt-16 pb-14 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-12`}
+      >
         <div>
-          <h1 className="max-w-[16em] text-[2.4rem] leading-[1.06] font-semibold tracking-[-0.025em] text-balance sm:text-[3.7rem]">
-            用 AI 教学生
-            <span className="relative ml-1 inline-block">
-              <span className="text-primary">理解 AI</span>
-              {/* 手画的一道下划线：滚动到此处自己画出来 */}
-              <svg
-                aria-hidden
-                viewBox="0 0 240 14"
-                fill="none"
-                className="absolute -bottom-3 left-0 h-3 w-full"
-                preserveAspectRatio="none"
-              >
-                <path
-                  className="sky-arc"
-                  d="M3 10C46 3.5 92 4 138 7.5s74 5 99 1"
-                  stroke="var(--primary)"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  pathLength="1"
-                />
-              </svg>
-            </span>
+          <p className="text-base font-medium tracking-[0.08em] text-primary">
+            你的 AI 学习操作系统
+          </p>
+          <h1 className="mt-3 max-w-[15em] font-sans text-[2.375rem] leading-[1.12] font-bold tracking-[-0.045em] text-balance text-foreground sm:text-[3.25rem]">
+            不是学会几个工具，
+            <span className="mt-1 block">而是让 Agent 真正完成工作。</span>
           </h1>
 
-          <p className="mt-9 max-w-[30em] text-[0.95rem] leading-8 text-pretty text-muted-foreground">
-            七步掌握式学习：从第一行 Prompt 走到完整 Agent
-            系统。每一步都有真实点评与掌握度判定，没学会就不解锁下一讲。
+          <p className="mt-4 max-w-[36em] text-[17px] leading-7 text-muted-foreground">
+            12 个模块，7
+            步掌握式学习。每一次练习都有真实点评，每一个项目都能运行。
           </p>
 
           <Suspense fallback={<FactsPlaceholder />}>
             <HomeFacts />
           </Suspense>
 
-          {/* 下一步：不是「从第一讲开始」，而是「你学到哪了、接下来做什么」。
-              课程顺序在服务端算好传下去，当前进度由客户端的 StudentStore 提供。 */}
-          <Suspense fallback={<StudyProgressSkeleton />}>
-            <HomeStudyPlan />
+          <Suspense
+            fallback={
+              <div className="mt-6 h-12 w-64 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+            }
+          >
+            <HomeHeroActions />
           </Suspense>
         </div>
 
-        {/* 纸条：略歪、带一点投影，像贴在星图上的一角 */}
-        <div className="relative lg:-mt-2">
-          <div className="-rotate-[0.7deg] shadow-[0_18px_50px_-30px_oklch(0.3_0.08_266/0.6)]">
-            <AgentLoop />
-          </div>
-        </div>
+        <AbilityOrbit />
       </PageContainer>
     </section>
   );
 }
 
-function SectionMark({ index, label }: { index: string; label: string }) {
+const ORBIT_NODES = [
+  { name: "意图表达", icon: MessageCircle, angle: -90 },
+  { name: "任务分解", icon: ListTree, angle: -150 },
+  { name: "上下文管理", icon: FileText, angle: -30 },
+  { name: "质量判断", icon: ShieldCheck, angle: 150 },
+  { name: "迭代调优", icon: SlidersHorizontal, angle: 90 },
+  { name: "行为模式", icon: TrendingUp, angle: 30 },
+] as const;
+
+/** 首屏右侧：六能力轨道 + 本周目标。 */
+function AbilityOrbit() {
   return (
-    <p className="flex items-center gap-3 text-[14px] font-medium tracking-wide text-muted-foreground uppercase">
-      <span className="font-mono text-primary tabular-nums">{index}</span>
-      {label}
-      <span aria-hidden className="h-px flex-1 bg-border" />
-    </p>
-  );
-}
-
-/** 六个子能力：不分卡片，六条顶着分隔线的条目，靠留白分块。 */
-function Abilities() {
-  return (
-    <section className="content-auto relative">
-      <Nebula
-        className="top-6 -right-[24rem] hidden h-[58rem] w-[58rem] lg:block"
-        opacity={0.42}
-      />
-
-      <PageContainer className="paper-panel relative">
-        <SectionMark index="I" label="能力模型" />
-        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-12">
-          <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight sm:text-[2.2rem]">
-            六个可迁移的子能力
-          </h2>
-          <p className="max-w-[26em] text-[15px] leading-[1.75] text-balance text-muted-foreground sm:text-right">
-            所有功能都服务于这六个子能力 —— 不训练它们的功能，不做。
-          </p>
-        </div>
-
-        <ul className="mt-12 border-t border-border">
-          {ABILITIES.map((ability, index) => (
-            <li
-              key={ability.name}
-              className="sky-reveal group grid grid-cols-[2.75rem_minmax(0,1fr)] items-baseline gap-x-5 gap-y-1.5 border-b border-border py-5 transition-colors hover:bg-primary/[0.03] sm:grid-cols-[3.25rem_11rem_minmax(0,1fr)] sm:py-4"
-            >
-              <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 font-mono text-[13px] font-semibold text-primary tabular-nums transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <span className="text-[15px] font-semibold">{ability.name}</span>
-              <span className="col-start-2 text-[15px] leading-[1.75] text-muted-foreground sm:col-start-3">
-                {ability.detail}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </PageContainer>
-    </section>
-  );
-}
-
-/**
- * 七步：右边一只刻度盘（七格 + 一圈极慢自转的细分度），左边是七行文字。
- * 刻度盘是「同一台仪器的表盘」，七行文字是它的读数 —— 不是七张并列的卡。
- */
-function Flow() {
-  return (
-    <section className="content-auto mt-24 sm:mt-32">
-      <PageContainer className="paper-panel relative">
-        <SectionMark index="II" label="学习流程" />
-        <h2 className="mt-5 text-[1.75rem] leading-[1.15] font-semibold tracking-tight sm:text-[2.2rem]">
-          一次学习的完整过程
-        </h2>
-        <p className="mt-3 max-w-[30em] text-[15px] leading-[1.75] text-muted-foreground">
-          七步一条流水线，前一步的产出就是后一步的输入。
-        </p>
-
-        <div className="mt-10 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
-          <ol className="grid gap-x-10 gap-y-0 sm:grid-cols-2 lg:grid-cols-1">
-            {TEACHING_FLOW.map((item) => (
-              <li
-                key={item.step}
-                className="sky-reveal group flex gap-4 border-t border-border py-4 last:border-b lg:border-t-0 lg:border-b lg:py-3.5 lg:last:border-b"
-              >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-border font-mono text-[13px] font-semibold text-primary tabular-nums transition-colors group-hover:border-primary/40 group-hover:bg-primary/10">
-                  {item.step.padStart(2, "0")}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[15px] font-semibold">{item.title}</p>
-                  <p className="mt-1 text-[15px] leading-[1.75] text-muted-foreground">
-                    {item.detail}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          <StepDial className="mx-auto hidden w-full max-w-[22rem] lg:block" />
-        </div>
-      </PageContainer>
-    </section>
-  );
-}
-
-const DIAL = buildDial();
-
-/** 刻度盘几何全部在这里算一次：纯函数，SSR 与客户端结果一致。 */
-function buildDial() {
-  const center = 160;
-  const sweep = 280;
-  const start = 140;
-
-  const nodes = Array.from({ length: 7 }, (_, index) => {
-    const deg = start + (index / 6) * sweep;
-    const rad = (deg * Math.PI) / 180;
-    const at = (r: number) => ({
-      x: Number((center + Math.cos(rad) * r).toFixed(1)),
-      y: Number((center + Math.sin(rad) * r).toFixed(1)),
-    });
-    return { ...at(118), label: at(145) };
-  });
-
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const first = nodes[0];
-  const last = nodes[nodes.length - 1];
-
-  // 280° 的弧只能靠 large-arc 拼出来：起止点固定，半径固定
-  const arc = `M${first.x} ${first.y}A118 118 0 1 1 ${last.x} ${last.y}`;
-
-  // 外圈 28 段细分度，极慢自转 —— 只是让「仪器在走」，不参与读数
-  const ticks = Array.from({ length: 28 }, (_, index) => {
-    const rad = toRad((index / 28) * 360);
-    return {
-      x1: Number((center + Math.cos(rad) * 138).toFixed(1)),
-      y1: Number((center + Math.sin(rad) * 138).toFixed(1)),
-      x2: Number((center + Math.cos(rad) * 146).toFixed(1)),
-      y2: Number((center + Math.sin(rad) * 146).toFixed(1)),
-    };
-  });
-
-  return { arc, nodes, ticks };
-}
-
-function StepDial({ className = "" }: { className?: string }) {
-  return (
-    <div aria-hidden className={`pointer-events-none ${className}`}>
-      <svg viewBox="0 0 320 320" fill="none" className="w-full">
-        <g className="sky-spin origin-center">
-          {DIAL.ticks.map((tick) => (
-            <line
-              key={`${tick.x1}-${tick.y1}`}
-              x1={tick.x1}
-              y1={tick.y1}
-              x2={tick.x2}
-              y2={tick.y2}
-              stroke="var(--border)"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          ))}
-        </g>
-
+    <div
+      role="img"
+      aria-label="六项可迁移能力围绕本周目标：完成一次项目验收"
+      className="relative mx-auto aspect-square w-full max-w-[18rem] self-center sm:max-w-[27rem] lg:absolute lg:top-0 lg:right-0 lg:-translate-y-[15%]"
+    >
+      <svg
+        aria-hidden
+        viewBox="0 0 400 400"
+        className="pointer-events-none absolute inset-0 size-full"
+        fill="none"
+      >
         <circle
-          cx="160"
-          cy="160"
-          r="86"
-          stroke="var(--border)"
-          strokeWidth="1"
+          cx="200"
+          cy="200"
+          r="176"
+          className="text-border"
+          stroke="currentColor"
           strokeDasharray="2 7"
         />
-
-        <path
-          className="sky-arc"
-          d={DIAL.arc}
-          stroke="var(--primary)"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          pathLength="1"
-          opacity="0.7"
+        <circle
+          cx="200"
+          cy="200"
+          r="126"
+          className="text-border"
+          stroke="currentColor"
         />
-
-        {DIAL.nodes.map((node, index) => (
-          <g key={`${node.x}-${node.y}`}>
-            <circle
-              cx={node.x}
-              cy={node.y}
-              r={index === 6 ? 4.6 : 3}
-              fill={index === 6 ? "var(--primary)" : "var(--border)"}
+        <circle
+          cx="200"
+          cy="200"
+          r="76"
+          className="text-border"
+          stroke="currentColor"
+          strokeDasharray="3 7"
+        />
+        {ORBIT_NODES.map((node) => {
+          const radians = (node.angle * Math.PI) / 180;
+          const x = 200 + Math.cos(radians) * 126;
+          const y = 200 + Math.sin(radians) * 126;
+          return (
+            <line
+              key={node.name}
+              x1="200"
+              y1="200"
+              x2={x}
+              y2={y}
+              className="text-border"
+              stroke="currentColor"
+              strokeDasharray="3 6"
             />
-            <text
-              x={node.label.x}
-              y={node.label.y}
-              textAnchor="middle"
-              className="fill-muted-foreground font-mono text-[12px] tabular-nums"
-            >
-              {String(index + 1).padStart(2, "0")}
-            </text>
-          </g>
-        ))}
+          );
+        })}
       </svg>
+
+      {ORBIT_NODES.map((node) => {
+        const radians = (node.angle * Math.PI) / 180;
+        const x = 50 + Math.cos(radians) * 29;
+        const y = 50 + Math.sin(radians) * 29;
+        return (
+          <div
+            key={node.name}
+            data-orbit-node
+            className="absolute flex w-24 -translate-x-1/2 -translate-y-7 flex-col items-center text-center sm:-translate-y-9"
+            style={{ left: `${x}%`, top: `${y}%` }}
+          >
+            <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card text-ok shadow-[0_5px_16px_-12px_rgba(32,60,40,0.35)] sm:size-14">
+              <node.icon className="strokeWidth={1.7} size-[22px] sm:size-7" />
+            </span>
+            <span className="mt-2 text-[15px] font-medium text-muted-foreground sm:text-base">
+              {node.name}
+            </span>
+          </div>
+        );
+      })}
+
+      <div className="absolute top-1/2 left-1/2 flex size-32 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-border bg-card px-4 text-center shadow-[0_10px_28px_-22px_rgba(32,60,40,0.4)] sm:size-40">
+        <ClipboardCheck
+          className="size-6 text-ok sm:size-7"
+          strokeWidth={1.7}
+        />
+        <p className="mt-2 text-[17px] font-semibold text-foreground sm:text-lg">
+          本周目标
+        </p>
+        <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
+          完成 1 次
+          <br />
+          项目验收
+        </p>
+      </div>
     </div>
   );
 }
 
-/**
- * 下一步入口。
- *
- * 数据来自 `loadModules()`（按前置依赖排好序），所以按钮上的讲次与名称
- * 不会和课程本身脱节 —— 新增一讲、调整顺序，这里自动跟着变。
- *
- * 没有任何模块时**不编一个假目标**：退回到学习中心，并说明为什么。
- */
-async function HomeStudyPlan() {
+/** 三张下一步卡片：先处理卡点，再推进项目与能力复盘。 */
+function NextActions() {
+  const actions = [
+    {
+      href: "/learn",
+      icon: AlertTriangle,
+      title: "先修复当前卡点",
+      detail: "根据掌握度和错题记录，找到需要先补强的地方。",
+      tone: "bg-warn-soft text-warn",
+    },
+    {
+      href: "/learn/platform-replica",
+      icon: FolderCode,
+      title: "完成项目实战",
+      detail: "完成本阶段最终项目，应用所学解决真实问题。",
+      tone: "bg-[#edf4fb] text-[#5685ad] dark:bg-[#17242e] dark:text-[#8fb6d6]",
+    },
+    {
+      href: "/report",
+      icon: TrendingUp,
+      title: "看看能力变化",
+      detail: "对比历史数据，了解你在各维度的能力成长。",
+      tone: "bg-ok-soft text-ok",
+    },
+  ] as const;
+
+  return (
+    <section aria-label="推荐下一步" className="mt-5">
+      <PageContainer className={HOME_CONTAINER}>
+        <div className="grid gap-5 md:grid-cols-3">
+          {actions.map((action) => (
+            <Link
+              key={action.href}
+              href={action.href}
+              className="group relative flex min-h-[104px] items-start gap-3 rounded-xl border border-border bg-card px-5 py-4 transition-[border-color,box-shadow] hover:border-primary/30 hover:shadow-[0_10px_28px_-24px_rgba(32,60,40,0.45)]"
+            >
+              <span
+                className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${action.tone}`}
+              >
+                <action.icon className="size-6" strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0 flex-1 pr-5">
+                <span className="block text-lg font-semibold text-foreground">
+                  {action.title}
+                </span>
+                <span className="mt-1.5 block text-[15px] leading-[1.6] text-muted-foreground">
+                  {action.detail}
+                </span>
+              </span>
+              <ArrowRight className="absolute top-6 right-5 size-4 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+            </Link>
+          ))}
+        </div>
+      </PageContainer>
+    </section>
+  );
+}
+
+/** 横向流程：可见节点按设计图合并，七步口径保留在无障碍文本中。 */
+function Flow() {
+  return (
+    <section aria-label="七步学习流程示意" className="mt-1">
+      <PageContainer className={HOME_CONTAINER}>
+        <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
+          七步，走完一次真实交付
+        </h2>
+
+        <div className="mt-3 sm:overflow-x-auto sm:pb-2">
+          <ol className="grid grid-cols-3 gap-x-2 gap-y-6 sm:min-w-[760px] sm:grid-cols-6 sm:gap-0 lg:w-full">
+            {TEACHING_FLOW.map((item, index) => {
+              const done = index < 4;
+              const active = index === 4;
+              const groupedLabel =
+                "groupedStep" in item
+                  ? `${item.title}、${item.groupedStep}`
+                  : item.title;
+              return (
+                <li
+                  key={item.step}
+                  data-flow-node
+                  data-label={item.title}
+                  aria-label={groupedLabel}
+                  className="relative flex flex-col items-center text-center"
+                >
+                  {index < TEACHING_FLOW.length - 1 ? (
+                    <span
+                      aria-hidden
+                      className="absolute top-14 left-1/2 hidden h-px w-full bg-border sm:block"
+                    />
+                  ) : null}
+
+                  {active ? (
+                    <span className="relative z-10 flex size-20 items-center justify-center rounded-full border-2 border-ok bg-card text-sm font-semibold text-ok shadow-[0_0_0_5px_var(--ok-soft)] sm:size-28 sm:text-base">
+                      {item.title}
+                    </span>
+                  ) : (
+                    <span
+                      className={`relative z-10 mt-3 flex size-10 items-center justify-center rounded-full border sm:mt-8 sm:size-12 ${
+                        done
+                          ? "border-ok bg-card text-ok"
+                          : "border-border bg-card text-muted-foreground/60"
+                      }`}
+                    >
+                      {done ? (
+                        <Check className="size-5" strokeWidth={2} />
+                      ) : (
+                        <X className="size-4" strokeWidth={1.7} />
+                      )}
+                    </span>
+                  )}
+                  <span
+                    className={`mt-2 text-sm sm:mt-3 sm:text-base ${
+                      active ? "sr-only" : "text-muted-foreground"
+                    }`}
+                  >
+                    {item.title}
+                    {"groupedStep" in item ? (
+                      <span className="sr-only">、{item.groupedStep}</span>
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </PageContainer>
+    </section>
+  );
+}
+
+/** 课程顺序来自服务端模块注册表。 */
+async function HomeHeroActions() {
   const modules = await loadModules();
 
   return (
-    <StudyProgress
+    <HeroActions
       lessons={modules.map((teachingModule) => ({
         id: teachingModule.id,
         href: teachingModule.href,
@@ -392,7 +351,27 @@ async function HomeStudyPlan() {
   );
 }
 
-/** 三个数字：一行图例，不是三张卡。 */
+/** 继续学习：课程顺序与进度均来自真实模块 / 学生状态。 */
+async function HomeStudyPlan() {
+  const modules = await loadModules();
+
+  return (
+    <section aria-label="继续学习">
+      <PageContainer className={HOME_CONTAINER}>
+        <StudyProgress
+          lessons={modules.map((teachingModule) => ({
+            id: teachingModule.id,
+            href: teachingModule.href,
+            orderLabel: teachingModule.orderLabel,
+            name: teachingModule.name,
+          }))}
+        />
+      </PageContainer>
+    </section>
+  );
+}
+
+/** 三个数字：一行图例，数字与分隔点都按设计图排布。 */
 async function HomeFacts() {
   const modules = await loadModules();
   const sceneCount = modules.filter(
@@ -406,14 +385,18 @@ async function HomeFacts() {
   ];
 
   return (
-    <dl className="mt-9 flex flex-wrap items-baseline gap-x-8 gap-y-3 border-t border-border pt-5">
-      {facts.map((fact) => (
-        <div key={fact.label} className="flex items-baseline gap-2">
-          {/* dt 必须在 dd 之前（dl 的结构要求），靠 order 把数值放到视觉左侧 */}
-          <dt className="order-2 text-[13px] text-muted-foreground">
+    <dl className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      {facts.map((fact, index) => (
+        <div key={fact.label} className="flex items-center gap-2">
+          {index > 0 ? (
+            <span aria-hidden className="mr-1 text-muted-foreground/50">
+              ·
+            </span>
+          ) : null}
+          <dt className="order-2 text-[15px] text-muted-foreground">
             {fact.label}
           </dt>
-          <dd className="order-1 font-mono text-[1.6rem] leading-none text-foreground tabular-nums">
+          <dd className="order-1 text-xl leading-none font-semibold text-foreground tabular-nums">
             {fact.value}
           </dd>
         </div>
@@ -424,9 +407,12 @@ async function HomeFacts() {
 
 function FactsPlaceholder() {
   return (
-    <div className="mt-9 flex gap-8 border-t border-border pt-5">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="h-7 w-24 animate-pulse rounded bg-muted" />
+    <div className="mt-5 flex gap-6">
+      {[0, 1, 2].map((item) => (
+        <div
+          key={item}
+          className="h-6 w-28 animate-pulse rounded bg-muted motion-reduce:animate-none"
+        />
       ))}
     </div>
   );
@@ -434,21 +420,16 @@ function FactsPlaceholder() {
 
 function CurriculumSkeleton() {
   return (
-    <section className="mt-24 sm:mt-32">
-      <PageContainer className="relative bg-background">
-        <div className="h-4 w-40 animate-pulse rounded bg-muted/70" />
-        <div className="mt-6 h-10 w-72 animate-pulse rounded bg-muted/60" />
-        <div className="mt-10 flex flex-col gap-1">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse rounded bg-muted/40" />
-          ))}
-        </div>
+    <section className="mt-24">
+      <PageContainer className={HOME_CONTAINER}>
+        <div className="h-8 w-80 animate-pulse rounded bg-muted" />
+        <div className="mt-8 h-12 animate-pulse rounded bg-muted" />
       </PageContainer>
     </section>
   );
 }
 
-/** 十三讲：通栏长表，行与行之间只有一条细线，没有外层容器。 */
+/** 设计图下方的课程内容继续保留，但不再叠加任何纹理。 */
 async function HomeCurriculum() {
   const modules = await loadModules();
   const rows = [
@@ -461,246 +442,53 @@ async function HomeCurriculum() {
     },
     ...modules,
   ];
-  // 「从这里开始」只标一行：序言页之后的第一个教学模块（不是序言本身）
   const firstId = modules[0]?.id ?? null;
 
   return (
-    <section id="modules" className="content-auto mt-24 scroll-mt-24 sm:mt-32">
-      <PageContainer className="paper-panel relative">
-        <Nebula
-          className="-top-16 -right-[26rem] hidden h-[60rem] w-[60rem] lg:block"
-          opacity={0.38}
-        />
+    <section id="modules" className="mt-20 scroll-mt-24">
+      <PageContainer className={HOME_CONTAINER}>
+        <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
+          {modules.length} 讲加一篇序言，按依赖顺序排好
+        </h2>
+        <p className="mt-2 text-base leading-6 text-muted-foreground">
+          每个模块的前置知识都已经排在它前面，从第一行 Prompt 一路走到完整 Agent
+          系统。
+        </p>
 
-        <div className="relative">
-          <SectionMark index="III" label="课程大纲" />
-          <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-12">
-            <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight sm:text-[2.2rem]">
-              {modules.length} 讲加一篇序言，按依赖顺序排好
-            </h2>
-            <p className="max-w-[26em] text-[15px] leading-[1.75] text-muted-foreground sm:text-right">
-              每个模块的前置知识都已经排在它前面，从第一行 Prompt 一路走到完整
-              Agent 系统。
-            </p>
-          </div>
-
-          <ul className="mt-10 border-t border-border">
-            {rows.map((row) => (
-              <li key={row.id} className="sky-reveal border-b border-border">
-                <Link
-                  href={row.href}
-                  className="group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 py-3.5 text-sm transition-colors hover:bg-accent/60"
-                >
-                  <span className="font-mono text-[13px] text-primary tabular-nums transition-colors group-hover:text-primary">
-                    {row.orderLabel}
+        <ul className="mt-6 border-t border-border">
+          {rows.map((row) => (
+            <li key={row.id} className="border-b border-border">
+              <Link
+                href={row.href}
+                className="group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 py-3.5 text-sm transition-colors hover:bg-card/70"
+              >
+                <span className="font-mono text-[15px] text-primary tabular-nums">
+                  {row.orderLabel}
+                </span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-base font-medium text-foreground">
+                    {row.name}
                   </span>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-[15px] font-medium">
-                      {row.name}
+                  {row.id === firstId ? (
+                    <span className="shrink-0 rounded-md bg-accent px-2 py-0.5 text-[15px] font-medium text-primary">
+                      从这里开始
                     </span>
-                    {row.id === firstId ? (
-                      <span className="shrink-0 rounded-sm bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary">
-                        从这里开始
-                      </span>
-                    ) : null}
+                  ) : null}
+                </span>
+                <span className="flex shrink-0 items-center gap-4">
+                  <span
+                    aria-label={`难度：${difficultyLevelLabel(row.difficulty)}`}
+                    className="hidden text-[15px] text-muted-foreground sm:inline"
+                  >
+                    {difficultyLevelLabel(row.difficulty)}
                   </span>
-                  <span className="flex shrink-0 items-center gap-4">
-                    <span
-                      aria-label={`难度：${difficultyLevelLabel(row.difficulty)}`}
-                      className="hidden text-xs text-muted-foreground sm:inline"
-                    >
-                      {difficultyLevelLabel(row.difficulty)}
-                    </span>
-                    <ArrowRight className="size-3.5 text-primary/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  <ArrowRight className="size-3.5 text-primary/60 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </PageContainer>
     </section>
-  );
-}
-
-/**
- * 收尾。
- *
- * 位置在页脚正上方，所以它不能是「另一块深色横幅」——
- * 那会在页脚之前先来一次结束，让整页读起来像两段拼在一起。
- * 底色对齐页脚那一族（`bg-muted/30` + 上边线），
- * 笔触场只在里面轻轻飘一层，形成从正文到页脚的过渡，
- * 而不是从纸面「啪」地跳到另一个色域。
- */
-function Closing() {
-  return (
-    <section className="content-auto mt-24 sm:mt-32">
-      <PageContainer className="paper-panel relative">
-        <Nebula
-          className="-top-16 -right-[28rem] hidden h-[56rem] w-[56rem] lg:block"
-          opacity={0.32}
-        />
-
-        <div className="relative">
-          <SectionMark index="IV" label="掌握式学习" />
-          <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-12">
-            <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight text-balance sm:text-[2.2rem]">
-              每一讲都走完这七步，掌握度够格才继续往下走。
-            </h2>
-            <p className="max-w-[26em] text-[15px] leading-[1.75] text-muted-foreground sm:text-right">
-              七步走完才有掌握度，够格才解锁下一讲 —— 没有跳过这一说的关卡。
-            </p>
-          </div>
-
-          {/* 收尾不再开新容器：只是七步流水线的封口，一条线加一个动作 */}
-          <div className="mt-12 flex flex-col gap-6 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-[34em] text-[15px] leading-[1.75] text-muted-foreground">
-              七步走完，每一步都有真实点评。学完一讲是一讲，
-              报告里能看到每一讲的掌握度从哪来。
-            </p>
-            <Link
-              href="/learn"
-              className="group inline-flex shrink-0 items-center gap-2 text-sm font-medium text-primary"
-            >
-              进入学习中心
-              <span
-                aria-hidden
-                className="h-px w-9 bg-primary transition-all group-hover:w-14"
-              />
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </div>
-        </div>
-      </PageContainer>
-    </section>
-  );
-}
-
-/**
- * 动效全部在这里：极慢漂移、滚动浮现、弧线自绘、刻度盘自转。
- * 每一条都包在 `prefers-reduced-motion: no-preference` 里 ——
- * 系统开了「减少动态效果」时整页是静止的，只剩形状。
- */
-function HomeStyles() {
-  return (
-    <style>{`
-/* 版心的「纸」：中间最实，四边淡出。
-   纸不能做成完全不透明：星云是细长的环线，被实底一刀切断后会在版心边缘
-   留下一条笔直的竖缝（课程大纲与收尾区块最明显）。这里让纸保留一成透光，
-   环线从纸面下透出来变成极淡的底纹，版面边界就不再是一条切线。
-   横向渐隐仍保留，纵向靠 mask —— 上下没有内边距可借，用固定宽度的雾带，
-   纸就从相邻 section 的纹理里长出来，而不是贴上去。
-   画在 ::before 而不是元素本身：mask 会作用到整棵子树，
-   直接加在 .paper-panel 上会把文字一起擦掉。 */
-.paper-panel {
-  /* 隔离出层叠上下文，让下面那块 z-index:-1 的纸只落在本元素内 */
-  isolation: isolate;
-}
-.paper-panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  /* 渐隐带必须窄于内边距，否则首尾的字会压在半透明区上 ——
-     版心 px-8 = 32px，容器 1120 宽时 1% ≈ 11.2px，
-     取 1.6%（≈19px）留一点余量，文字的左右边界就全在纸面里。
-     纸本身 84% 不透明：正文对比度实测仍在 AA 以上，
-     而星云环线透出约一成半，边界从「切断」变成「淡出」。 */
-  background-image: linear-gradient(
-    to right,
-    transparent 0%,
-    color-mix(in oklch, var(--background) 84%, transparent) 1.6%,
-    color-mix(in oklch, var(--background) 84%, transparent) 98.4%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 3.5rem,
-    #000 calc(100% - 3.5rem),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 3.5rem,
-    #000 calc(100% - 3.5rem),
-    transparent 100%
-  );
-}
-
-@keyframes sky-spin { to { transform: rotate(360deg); } }
-/* 星云自转：与登录页同速（240s），保证两页的「呼吸节奏」一致。
-   转的是几何本身，不是位移 —— 位移会让它撞进版心。 */
-/* 星云自转定义在 components/home/home-nebula.tsx，跟随组件走 */
-
-@media (prefers-reduced-motion: no-preference) {
-  .sky-spin {
-    animation-name: sky-spin;
-    animation-duration: 240s;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-  }
-
-  @supports (animation-timeline: view()) {
-    .sky-reveal {
-      animation: sky-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 10% entry 92%;
-    }
-    .sky-arc {
-      animation: sky-arc linear both;
-      animation-timeline: view();
-      animation-range: entry 20% entry 96%;
-    }
-  }
-}
-@keyframes sky-reveal {
-  from { opacity: 0; transform: translate3d(0, 16px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes sky-arc {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-.sky-arc { stroke-dasharray: 1; stroke-dashoffset: 0; }
-
-/* 静态回退。
-   view() 时间线在「页面没有滚动」时，会把首屏以下的元素停在 opacity 0；
-   整页截图（以及打印）正好不滚动，于是长表后半段在截图里是空白
-   （.screenshots/new-1440.png 就是这个现象）。打印直接关动画；
-   自动化截图可以 emulateMedia({ media: "print" })，或在 <html> 上
-   加 .sky-static 类，两种方式都落到同一条规则上。 */
-@media print {
-  .sky-reveal,
-  .sky-arc {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    stroke-dashoffset: 0 !important;
-  }
-  .sky-spin { animation: none !important; }
-  /* content-visibility: auto 在「没有视口」的整页打印里会把版心以下
-     的 section 直接按 contain-intrinsic-size 留白（截图里是大块空白）。
-     打印时全部展开渲染。 */
-  .content-auto {
-    content-visibility: visible !important;
-    contain-intrinsic-size: auto !important;
-  }
-}
-.sky-static .sky-reveal,
-.sky-static .sky-arc {
-  animation: none !important;
-  opacity: 1 !important;
-  transform: none !important;
-  stroke-dashoffset: 0 !important;
-}
-.sky-static .sky-spin { animation: none !important; }
-.sky-static .content-auto {
-  content-visibility: visible !important;
-  contain-intrinsic-size: auto !important;
-}
-`}</style>
   );
 }
