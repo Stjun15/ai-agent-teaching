@@ -73,7 +73,7 @@ export default async function LearnPage() {
                 </CardTitle>
                 <Badge variant="outline">序言</Badge>
               </div>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
                 这门课最后要做成什么？你正在用的网页就是期末作业——用 AI 教
                 AI，用 Agent 教 Agent。它不走七步流程，也不计掌握度。
               </p>
@@ -88,7 +88,7 @@ export default async function LearnPage() {
         </Card>
 
         {modules.length === 0 ? (
-          <p className="mt-10 text-sm text-muted-foreground">
+          <p className="mt-10 text-[15px] text-muted-foreground">
             没有读到任何概念页。请确认 `llm-wiki/concepts/` 下存在概念页面。
           </p>
         ) : (

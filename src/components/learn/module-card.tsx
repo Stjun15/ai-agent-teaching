@@ -73,7 +73,7 @@ export function ModuleCard({
               {teachingModule.name}
             </Link>
           </CardTitle>
-          <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+          <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
             {teachingModule.orderLabel || `第 ${teachingModule.order + 1} 讲`}
           </span>
         </div>
@@ -90,7 +90,7 @@ export function ModuleCard({
 
       <CardContent className="flex flex-1 flex-col gap-3">
         {teachingModule.summary ? (
-          <p className="line-clamp-2 text-[15px] leading-relaxed text-muted-foreground">
+          <p className="line-clamp-2 text-base leading-relaxed text-muted-foreground">
             {teachingModule.summary}
           </p>
         ) : null}
@@ -100,7 +100,7 @@ export function ModuleCard({
             之前它排在最前，前置或标签多一行，进度条就被顶高一整行，
             同一行卡片之间对不齐。 */}
         <div className="mt-auto flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             <span>前置：</span>
             {teachingModule.prerequisites.length === 0 ? (
               <span>无（从这里开始）</span>
@@ -117,7 +117,7 @@ export function ModuleCard({
             {visibleTagLabels(teachingModule.tags).map((label) => (
               <span
                 key={label}
-                className="rounded bg-muted px-1.5 py-0.5 text-[13px]"
+                className="rounded bg-muted px-1.5 py-0.5 text-sm"
               >
                 {label}
               </span>
@@ -134,7 +134,7 @@ export function ModuleCard({
       <div className="mt-auto border-t border-rule px-5 pt-3">
         <Link
           href={teachingModule.href}
-          className="flex items-center justify-between text-sm font-medium transition-colors group-hover:text-primary"
+          className="flex items-center justify-between text-[15px] font-medium transition-colors group-hover:text-primary"
         >
           进入本讲
           <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />

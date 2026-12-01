@@ -196,7 +196,7 @@ export default function AuthPage() {
                   {siteConfig.name}
                 </span>
               </div>
-              <p className="mt-6 text-sm font-semibold tracking-[0.08em] text-primary">
+              <p className="mt-6 text-[15px] font-semibold tracking-[0.08em] text-primary">
                 你的 AI 学习操作系统
               </p>
               <h1 className="mt-3 text-[2rem] leading-[1.12] font-bold tracking-[-0.04em] text-foreground">
@@ -205,7 +205,7 @@ export default function AuthPage() {
                   把<span className="text-primary">成长</span>留给你。
                 </span>
               </h1>
-              <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
+              <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                 登录后继续学习路径，让每一次练习都成为可追踪的能力证据。
               </p>
             </div>
@@ -218,7 +218,7 @@ export default function AuthPage() {
                 <h2 className="mt-5 text-[2rem] leading-tight font-bold tracking-[-0.03em] text-foreground">
                   {tab === "login" ? "欢迎回来" : "创建你的账号"}
                 </h2>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+                <p className="mt-2 text-base leading-relaxed text-muted-foreground">
                   {tab === "login"
                     ? "继续你的 AI 原生学习旅程。"
                     : "从第一讲开始，建立可追踪的学习记录。"}
@@ -267,7 +267,7 @@ export default function AuthPage() {
                       htmlFor="login-username"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="text-[15px] font-semibold text-foreground">
                         用户名
                       </span>
                       <span className="relative block">
@@ -294,7 +294,7 @@ export default function AuthPage() {
                       htmlFor="login-password"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="text-[15px] font-semibold text-foreground">
                         密码
                       </span>
                       <span className="relative block">
@@ -339,7 +339,7 @@ export default function AuthPage() {
                       </span>
                     </label>
 
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <p className="flex items-center gap-2 text-[15px] text-muted-foreground">
                       <ShieldCheck
                         className="size-4 text-primary"
                         aria-hidden
@@ -367,21 +367,21 @@ export default function AuthPage() {
                       ) : null}
                     </Button>
 
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-3 text-[13px] text-muted-foreground">
                       <span className="h-px flex-1 bg-rule" />
                       或
                       <span className="h-px flex-1 bg-rule" />
                     </div>
 
                     <div>
-                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <div className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
                         <GraduationCap
                           className="size-4 text-primary"
                           aria-hidden
                         />
                         评审演示账号
                       </div>
-                      <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                         一键填充，快速体验完整学习路径。
                       </p>
                       <div className="mt-3 grid gap-2">
@@ -392,17 +392,17 @@ export default function AuthPage() {
                             onClick={() =>
                               handleDemoFill(account.username, account.password)
                             }
-                            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
                           >
                             <span className="min-w-0">
                               <span className="block truncate">
                                 {account.username} / {account.password}
                               </span>
-                              <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                              <span className="mt-0.5 block text-[12.5px] font-normal text-muted-foreground">
                                 {account.label}
                               </span>
                             </span>
-                            <span className="shrink-0 rounded-md bg-accent px-2 py-1 text-[11px] font-semibold text-primary">
+                            <span className="shrink-0 rounded-md bg-accent px-2 py-1 text-xs font-semibold text-primary">
                               填充
                             </span>
                           </button>
@@ -421,7 +421,7 @@ export default function AuthPage() {
                       htmlFor="reg-username"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="text-[15px] font-semibold text-foreground">
                         用户名
                       </span>
                       <span className="relative block">
@@ -450,7 +450,7 @@ export default function AuthPage() {
                       htmlFor="reg-password"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="text-[15px] font-semibold text-foreground">
                         密码
                       </span>
                       <span className="relative block">
@@ -500,7 +500,7 @@ export default function AuthPage() {
                       htmlFor="reg-confirm"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-sm font-semibold text-foreground">
+                      <span className="text-[15px] font-semibold text-foreground">
                         确认密码
                       </span>
                       <span className="relative block">
@@ -566,7 +566,7 @@ export default function AuthPage() {
                       ) : null}
                     </Button>
 
-                    <p className="flex items-start gap-2 text-[13px] leading-relaxed text-muted-foreground">
+                    <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
                       <Check
                         className="mt-0.5 size-4 shrink-0 text-primary"
                         aria-hidden
@@ -578,7 +578,7 @@ export default function AuthPage() {
               </div>
             </div>
 
-            <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-5 text-center text-[13px] leading-relaxed text-muted-foreground">
               登录即表示你同意学习记录用于个性化反馈
             </p>
           </div>
