@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 import { ReportView } from "@/components/report/report-view";
+import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-container";
-import {
-  ErrorCardPattern,
-  ReportNebula,
-} from "@/components/report/report-nebula";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "学习报告",
@@ -22,23 +22,23 @@ export const metadata: Metadata = {
  */
 export default function ReportPage() {
   return (
-    // 与首页、登录页、学习中心同构：外层铺满承载星云，内层限宽放内容。
-    <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden">
-      <ReportNebula />
-      <ErrorCardPattern />
-      <PageContainer className="py-12 sm:py-16">
-        <header className="max-w-2xl">
-          <h1 className="text-[2rem] tracking-tight sm:text-[2.4rem]">
-            学习报告
-          </h1>
-          <p className="mt-4 leading-relaxed text-pretty text-muted-foreground">
-            这份报告不预测、不评估潜力，只汇总已经发生的事：掌握度、答题数、
-            错题与 Prompt 得分。没有数据的地方会写「尚无记录」，而不是显示 0 ——
-            0 分与还没测过是两件事。
-          </p>
-        </header>
+    <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <PageContainer className="py-10 sm:py-14">
+        <PageHeader
+          eyebrow="Learning report"
+          title="学习报告"
+          description="只汇总已经发生的事：掌握度、答题数、错题与 Prompt 得分。没有数据的地方会写「尚无记录」，而不是显示 0——0 分与还没测过是两件事。"
+          actions={
+            <Button asChild size="sm">
+              <Link href="/learn">
+                继续学习
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          }
+        />
 
-        <div className="mt-10">
+        <div className="mt-8">
           <ReportView />
         </div>
       </PageContainer>

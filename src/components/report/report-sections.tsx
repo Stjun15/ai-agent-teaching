@@ -21,6 +21,7 @@ import {
   ArrowRight,
   Award,
   BookOpenCheck,
+  ChevronDown,
   Hash,
   Lightbulb,
   RotateCcw,
@@ -96,9 +97,9 @@ export function ReportSections({ report }: { report: ReportResponse }) {
 
       {/* ---------- 子能力 ---------- */}
       <section aria-label="子能力">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-sm font-semibold">六项子能力</h2>
-          <span className="text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <h2 className="shrink-0 text-lg font-semibold">六项子能力</h2>
+          <span className="text-sm text-muted-foreground">
             由对应教学模块的真实掌握度聚合，{measuredAbilities} / 6 项有证据 ·
             曲线按截至当日的最新掌握度重算
           </span>
@@ -112,10 +113,12 @@ export function ReportSections({ report }: { report: ReportResponse }) {
 
             return (
               <li key={ability.key} className="flex flex-col gap-1">
-                <div className="flex items-center gap-3">
-                  <span className="w-32 shrink-0 text-xs">{ability.label}</span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <span className="min-w-0 flex-1 text-sm text-foreground sm:w-32 sm:flex-none sm:text-xs">
+                    {ability.label}
+                  </span>
                   {ability.score === null ? (
-                    <span className="flex-1 text-xs leading-relaxed text-muted-foreground">
+                    <span className="w-full text-sm leading-relaxed text-muted-foreground sm:w-auto sm:flex-1 sm:text-xs">
                       未测评 —— 学完 {ability.modules.join(" / ")}{" "}
                       中任意一讲并留下掌握度记录后出现
                     </span>
@@ -124,22 +127,23 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                       <Progress
                         value={masteryToPercent(ability.score)}
                         label={`${ability.label} ${ability.score} / ${MASTERY_MAX_SCORE}`}
+                        className="order-last basis-full sm:order-none sm:flex-1 sm:basis-0"
                       />
-                      <span className="w-10 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                      <span className="w-10 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:text-xs">
                         {ability.score}
                       </span>
-                      <span className="w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                      <span className="w-14 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:text-xs">
                         {ability.samples} 条
                       </span>
                     </>
                   )}
                 </div>
                 {ability.score !== null && (
-                  <div className="flex items-center gap-2 pl-[8.5rem]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:pl-[8.5rem]">
                     {points.length >= 2 ? (
                       <>
                         <SubAbilitySparkline points={points} />
-                        <span className="text-xs text-muted-foreground tabular-nums">
+                        <span className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground tabular-nums sm:flex-none">
                           {first.date} {first.score} → {last.date} {last.score}
                           （{delta !== null && delta > 0 ? "+" : ""}
                           {delta}，{points.length} 个时间点）
@@ -164,50 +168,58 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       </section>
 
       {/* ---------- 评分维度（真实） ---------- */}
-      <section aria-label="评分维度">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-sm font-semibold">评分维度</h2>
-          <span className="text-xs text-muted-foreground">
-            点评 Agent 实际打过的维度，满分 {PROMPT_SCORE_MAX}
+      <details className="group rounded-lg border border-rule bg-card/60 px-4 py-3 open:bg-card">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+          <span>
+            <h2 className="text-lg font-semibold">评分维度</h2>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              点评 Agent 实际打过的维度，满分 {PROMPT_SCORE_MAX}
+            </span>
           </span>
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="mt-4 border-t border-rule pt-4">
+          {report.promptDimensions.length === 0 ? (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              还没有点评记录，维度要等点评 Agent 打过分才会出现。
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {report.promptDimensions.map((dimension, index) => (
+                // key 不能只用 dimension.name：同一维度名可能在多讲里各出现一次
+                // （例如「代码质量：边界处理」在 1 讲和 12 讲都有），
+                // name 相同就会触发 React 的 duplicate key 警告（本轮实测 7 条）。
+                // 加 index 兜底：顺序稳定，且不需要维度名唯一。
+                <li
+                  key={`${dimension.name}-${index}`}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-2"
+                >
+                  <span className="min-w-0 flex-1 text-sm text-foreground sm:w-32 sm:flex-none sm:text-xs">
+                    {dimension.name}
+                  </span>
+                  {/* 维度分本身就是 0~100（`ReviewerOutputSchema`），
+                      不再过 `masteryToPercent` —— 那是给 0~5 的掌握度用的。 */}
+                  <Progress
+                    value={dimension.averageScore}
+                    label={`${dimension.name} ${dimension.averageScore} / ${PROMPT_SCORE_MAX}`}
+                    className="order-last basis-full sm:order-none sm:flex-1 sm:basis-0"
+                  />
+                  <span className="w-16 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:text-xs">
+                    {dimension.averageScore} / {PROMPT_SCORE_MAX}
+                  </span>
+                  <span className="w-14 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:text-xs">
+                    {dimension.samples} 次
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {report.promptDimensions.length === 0 ? (
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            还没有点评记录，维度要等点评 Agent 打过分才会出现。
-          </p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {report.promptDimensions.map((dimension, index) => (
-              // key 不能只用 dimension.name：同一维度名可能在多讲里各出现一次
-              // （例如「代码质量：边界处理」在 1 讲和 12 讲都有），
-              // name 相同就会触发 React 的 duplicate key 警告（本轮实测 7 条）。
-              // 加 index 兜底：顺序稳定，且不需要维度名唯一。
-              <li
-                key={`${dimension.name}-${index}`}
-                className="flex items-center gap-3"
-              >
-                <span className="w-32 shrink-0 text-xs">{dimension.name}</span>
-                {/* 维度分本身就是 0~100（`ReviewerOutputSchema`），
-                    不再过 `masteryToPercent` —— 那是给 0~5 的掌握度用的。 */}
-                <Progress
-                  value={dimension.averageScore}
-                  label={`${dimension.name} ${dimension.averageScore} / ${PROMPT_SCORE_MAX}`}
-                />
-                <span className="w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                  {dimension.averageScore} / {PROMPT_SCORE_MAX}
-                </span>
-                <span className="w-14 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                  {dimension.samples} 次
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      </details>
 
       {/* ---------- 趋势 ---------- */}
       <section aria-label="掌握度趋势">
-        <h2 className="text-sm font-semibold">掌握度趋势</h2>
+        <h2 className="text-lg font-semibold">掌握度趋势</h2>
         <div className="mt-3">
           <TrendChart points={report.masteryTrend} />
         </div>
@@ -216,7 +228,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       {/* ---------- 薄弱点与建议 ---------- */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-label="薄弱点">
-          <h2 className="text-sm font-semibold">薄弱点</h2>
+          <h2 className="text-lg font-semibold">薄弱点</h2>
           {report.weaknesses.length === 0 ? (
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
               还没有错题记录。
@@ -239,7 +251,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
         </section>
 
         <section aria-label="学习建议">
-          <h2 className="text-sm font-semibold">建议</h2>
+          <h2 className="text-lg font-semibold">建议</h2>
           <ul className="mt-3 flex flex-col gap-2">
             {report.recommendations.map((recommendation) => (
               <li
@@ -255,14 +267,17 @@ export function ReportSections({ report }: { report: ReportResponse }) {
 
       {/* ---------- 路径调整记录 ---------- */}
       {report.adjustments.length > 0 && (
-        <section aria-label="路径调整记录">
-          <div className="flex items-baseline gap-2">
-            <h2 className="text-sm font-semibold">路径调整记录</h2>
-            <span className="text-xs text-muted-foreground">
-              系统自动检测并按紧迫性排序的建议，来自答题评分时的实时分析
+        <details className="group rounded-lg border border-rule bg-card/60 px-4 py-3 open:bg-card">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <h2 className="text-lg font-semibold">路径调整记录</h2>
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                系统自动检测并按紧迫性排序的建议，来自答题评分时的实时分析
+              </span>
             </span>
-          </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-4 grid gap-3 border-t border-rule pt-4 sm:grid-cols-2">
             {report.adjustments.map((adj, i) => (
               <div
                 key={`${adj.date}-${i}`}
@@ -283,7 +298,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
               </div>
             ))}
           </div>
-        </section>
+        </details>
       )}
     </div>
   );
@@ -294,7 +309,7 @@ function pickAdjustmentIcon(adj: PathAdjustment) {
     return <AlertTriangle className="size-4 shrink-0 text-warn" />;
   }
   if (adj.reason.includes("错题")) {
-    return <Lightbulb className="size-4 shrink-0 text-blue-500" />;
+    return <Lightbulb className="size-4 shrink-0 text-primary" />;
   }
   if (adj.reason.includes("下降")) {
     return <RotateCcw className="size-4 shrink-0 text-danger" />;
@@ -335,22 +350,22 @@ function StatCard({
               <Icon className="size-3.5" />
             </span>
           ) : null}
-          <CardTitle className="text-xs font-medium text-muted-foreground">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
             {label}
           </CardTitle>
         </div>
       </CardHeader>
       <CardContent>
-        <p className="text-2xl font-semibold tracking-tight tabular-nums">
+        <p className="text-3xl font-semibold tracking-tight tabular-nums">
           {value}
           {unit ? (
-            <span className="ml-1 text-xs font-normal text-muted-foreground">
+            <span className="ml-1 text-sm font-normal text-muted-foreground">
               {unit}
             </span>
           ) : null}
         </p>
         {hint ? (
-          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
             {hint}
           </p>
         ) : null}

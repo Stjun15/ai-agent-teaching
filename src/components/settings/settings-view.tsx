@@ -115,13 +115,13 @@ export function SettingsView() {
           badge={<Badge variant="muted">只读</Badge>}
         >
           {configError !== null ? (
-            <p className="text-xs leading-relaxed text-destructive">
+            <p className="text-sm leading-relaxed text-destructive">
               读取服务端配置失败：{configError}
             </p>
           ) : modelSettings === null ? (
-            <p className="text-xs text-muted-foreground">正在读取服务端配置…</p>
+            <p className="text-sm text-muted-foreground">正在读取服务端配置…</p>
           ) : (
-            <dl className="grid gap-2 text-xs sm:grid-cols-[8rem_1fr]">
+            <dl className="grid gap-3 text-sm sm:grid-cols-[8rem_1fr]">
               <SettingRow label="接入点">{modelSettings.baseUrl}</SettingRow>
               <SettingRow label="文本模型">
                 <code className="rounded bg-muted px-1.5 py-0.5">
@@ -144,7 +144,7 @@ export function SettingsView() {
               </SettingRow>
             </dl>
           )}
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             改模型要改服务端的 <code>DASHSCOPE_TEXT_MODEL</code> 环境变量并重启
             —— 本页不提供下拉框，因为没有路由接受按请求指定模型，
             那样的下拉框点了不会有任何变化。
@@ -162,15 +162,15 @@ export function SettingsView() {
           <code className="block overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs">
             {studentId ?? "读取中…"}
           </code>
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             退出或切换账号，请使用右上角的用户菜单。
           </p>
         </SettingsSection>
 
         {/* ---------- 口径说明 ---------- */}
-        <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold">为什么开关这么少</h2>
-          <p className="text-xs leading-relaxed text-muted-foreground">
+        <section className="flex flex-col gap-3 rounded-xl border border-rule bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-semibold">为什么开关这么少</h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
             这里只放
             <strong className="font-semibold text-foreground">
               有真实消费方
@@ -178,7 +178,7 @@ export function SettingsView() {
             的设置。模型由服务端环境变量决定；语言与语音还没有接入任何路由。
             给它们做一个点了没反应的下拉框，比没有这个设置更让人困惑。
           </p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             学习记录、掌握度与报告都跟账号走，所以账号只读：换账号请走右上角
             用户菜单，不要在这里改 id。
           </p>

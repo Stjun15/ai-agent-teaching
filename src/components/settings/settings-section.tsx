@@ -21,12 +21,14 @@ export function SettingsSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3 rounded-xl border border-rule bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         {badge}
       </div>
-      <p className="text-xs text-muted-foreground">{description}</p>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        {description}
+      </p>
       {children}
     </section>
   );

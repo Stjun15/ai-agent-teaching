@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, ChevronDown, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SkeletonGrid } from "@/components/ui/skeleton-card";
@@ -66,7 +66,7 @@ export function ReportView() {
     const { error } = state;
     return (
       <div className="flex max-w-xl flex-col gap-3">
-        <p className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs leading-relaxed">
+        <p className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-danger-soft px-4 py-3 text-sm leading-relaxed">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
           <span>
             {error.message}
@@ -85,7 +85,7 @@ export function ReportView() {
             重试
           </Button>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             这类错误重试不会有不同结果，请先检查学生身份是否有效。
           </p>
         )}
@@ -102,9 +102,9 @@ export function ReportView() {
 
   if (!hasAnything) {
     return (
-      <div className="max-w-xl rounded-lg border border-rule bg-card p-6">
-        <p className="text-sm font-medium">还没有可汇总的学习数据</p>
-        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+      <div className="max-w-xl rounded-xl border border-rule bg-card p-6">
+        <p className="text-lg font-semibold">还没有可汇总的学习数据</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           这份报告的全部数字都来自真实记录（掌握度、答题、错题、Prompt 历史），
           没有数据时不会显示 0 分 —— 0 分与「还没测」是两件事。
           去学习中心完成一个模块的「校验点评」，这里就会有内容。
@@ -120,9 +120,36 @@ export function ReportView() {
     <div className="flex flex-col gap-8">
       <ReportSections report={report} />
 
-      <div className="flex flex-col gap-8 border-t pt-6">
-        <ErrorBookSection />
-        <PromptHistorySection />
+      <div className="flex flex-col gap-3 border-t border-rule pt-5">
+        <details className="group rounded-lg border border-rule bg-card/60 px-4 py-3 open:bg-card">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-semibold">错题本与订正</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                查看真实错题、复习档期与订正记录
+              </span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-4 border-t border-rule pt-4">
+            <ErrorBookSection />
+          </div>
+        </details>
+
+        <details className="group rounded-lg border border-rule bg-card/60 px-4 py-3 open:bg-card">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-semibold">Prompt 历史</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                按模块查看每一次真实点评与得分
+              </span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-4 border-t border-rule pt-4">
+            <PromptHistorySection />
+          </div>
+        </details>
       </div>
     </div>
   );
