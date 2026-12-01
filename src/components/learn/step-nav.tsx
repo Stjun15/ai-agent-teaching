@@ -37,7 +37,7 @@ export function StepNavCompact({
             aria-current={isCurrent ? "step" : undefined}
             title={step.detail}
             className={cn(
-              "shrink-0 rounded-full px-2.5 py-1 text-xs whitespace-nowrap transition-colors",
+              "shrink-0 rounded-full px-2.5 py-1 text-[14.5px] whitespace-nowrap transition-colors",
               isCurrent
                 ? "bg-primary font-medium text-primary-foreground"
                 : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -88,16 +88,21 @@ export function StepNav({
           className="flex flex-col items-center gap-3 text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronRight className="size-4" aria-hidden />
-          <span className="text-xs [writing-mode:vertical-rl]">学习步骤</span>
+          <span className="text-[14.5px] [writing-mode:vertical-rl]">
+            学习步骤
+          </span>
         </button>
       </motion.div>
     );
   }
 
   return (
-    <nav aria-label="学习步骤" className="w-fit rounded-lg border border-rule bg-card p-3">
+    <nav
+      aria-label="学习步骤"
+      className="w-fit rounded-lg border border-rule bg-card p-3"
+    >
       <div className="mb-3 flex items-center justify-between gap-4">
-        <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <h2 className="text-[14.5px] font-medium tracking-wide text-muted-foreground uppercase">
           学习步骤
         </h2>
         <button
@@ -132,7 +137,7 @@ export function StepNav({
               >
                 <span
                   className={cn(
-                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border text-xs transition-colors duration-300",
+                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border text-[14.5px] transition-colors duration-300",
                     isDone
                       ? "border-transparent bg-ok text-white"
                       : isCurrent
@@ -145,7 +150,7 @@ export function StepNav({
                 <span className="min-w-0">
                   <span className="block">{step.label}</span>
                   {isCurrent ? (
-                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                    <span className="mt-0.5 block text-[14.5px] leading-relaxed text-muted-foreground">
                       {step.detail}
                     </span>
                   ) : null}

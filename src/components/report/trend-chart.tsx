@@ -95,7 +95,7 @@ export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
   return (
     <figure className="flex flex-col gap-2">
       {/* pl-7 留给 y 轴刻度，pb-6 留给首尾日期：绘图区本身只剩折线。 */}
-      <div className="relative h-40 w-full pl-7 pb-6 sm:h-48">
+      <div className="relative h-40 w-full pb-6 pl-7 sm:h-48">
         <span className="absolute top-0 left-0 w-6 text-right text-xs text-muted-foreground tabular-nums">
           {MASTERY_MAX_SCORE}
         </span>

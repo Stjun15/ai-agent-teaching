@@ -367,7 +367,7 @@ export default function AuthPage() {
                       ) : null}
                     </Button>
 
-                    <div className="flex items-center gap-3 text-[13px] text-muted-foreground">
+                    <div className="flex items-center gap-3 text-[14.5px] text-muted-foreground">
                       <span className="h-px flex-1 bg-rule" />
                       或
                       <span className="h-px flex-1 bg-rule" />
@@ -398,7 +398,7 @@ export default function AuthPage() {
                               <span className="block truncate">
                                 {account.username} / {account.password}
                               </span>
-                              <span className="mt-0.5 block text-[12.5px] font-normal text-muted-foreground">
+                              <span className="mt-0.5 block text-[14.5px] font-normal text-muted-foreground">
                                 {account.label}
                               </span>
                             </span>
@@ -578,7 +578,7 @@ export default function AuthPage() {
               </div>
             </div>
 
-            <p className="mt-5 text-center text-[13px] leading-relaxed text-muted-foreground">
+            <p className="mt-5 text-center text-[14.5px] leading-relaxed text-muted-foreground">
               登录即表示你同意学习记录用于个性化反馈
             </p>
           </div>

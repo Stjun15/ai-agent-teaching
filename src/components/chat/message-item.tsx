@@ -54,7 +54,7 @@ export const MessageItem = memo(
         data-role={message.role}
         data-status={message.status}
         className={cn(
-          "flex gap-3 animate-in fade-in duration-300 fill-mode-both",
+          "flex animate-in gap-3 duration-300 fill-mode-both fade-in",
           isStudent ? "flex-row-reverse text-right" : "flex-row",
         )}
       >
@@ -66,7 +66,7 @@ export const MessageItem = memo(
               : "bg-primary text-primary-foreground",
             !isStudent &&
               isStreaming &&
-              "ring-2 ring-primary/30 shadow-[0_0_6px_0] shadow-primary/20",
+              "shadow-[0_0_6px_0] ring-2 shadow-primary/20 ring-primary/30",
           )}
         >
           {isStudent ? <User className="size-4" /> : <Bot className="size-4" />}
@@ -79,7 +79,7 @@ export const MessageItem = memo(
           )}
         >
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-[14.5px] font-medium text-muted-foreground">
               {isStudent ? "我" : (message.agent ?? "导师")}
             </span>
             {isStreaming ? <Badge variant="muted">输出中</Badge> : null}
@@ -98,7 +98,7 @@ export const MessageItem = memo(
 
           <div
             className={cn(
-              "rounded-lg px-3 py-2 text-[clamp(11px,1.6vw,16px)] leading-relaxed break-words whitespace-pre-wrap",
+              "rounded-lg px-3 py-2 text-[clamp(14.5px,1.6vw,16px)] leading-relaxed break-words whitespace-pre-wrap",
               isStudent
                 ? "bg-secondary text-secondary-foreground"
                 : "border border-l-2 border-l-primary/50 bg-primary/5",
@@ -151,16 +151,16 @@ export const MessageItem = memo(
                 正在思考
                 <span
                   aria-hidden
-                  className="inline-block size-1 rounded-full bg-muted-foreground/50 animate-pulse"
+                  className="inline-block size-1 animate-pulse rounded-full bg-muted-foreground/50"
                 />
                 <span
                   aria-hidden
-                  className="inline-block size-1 rounded-full bg-muted-foreground/50 animate-pulse"
+                  className="inline-block size-1 animate-pulse rounded-full bg-muted-foreground/50"
                   style={{ animationDelay: "0.2s" }}
                 />
                 <span
                   aria-hidden
-                  className="inline-block size-1 rounded-full bg-muted-foreground/50 animate-pulse"
+                  className="inline-block size-1 animate-pulse rounded-full bg-muted-foreground/50"
                   style={{ animationDelay: "0.4s" }}
                 />
               </span>
@@ -169,7 +169,7 @@ export const MessageItem = memo(
 
           {message.citations.length > 0 ? (
             <details className="group w-full rounded-md border px-2 py-1.5">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[14.5px] text-muted-foreground">
                 <ChevronRight className="size-3 shrink-0 transition-transform group-open:rotate-90" />
                 <span className="font-medium">
                   引用了 {message.citations.length} 个知识来源
@@ -243,7 +243,7 @@ function ThinkingChain({ steps }: { steps: readonly ThinkingStep[] }) {
 
   return (
     <details className="group" open>
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-muted-foreground hover:bg-accent/60">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 py-1 text-[14.5px] text-muted-foreground hover:bg-accent/60">
         <ChevronRight className="size-3 shrink-0 transition-transform group-open:rotate-90" />
         <Brain className="size-3.5 shrink-0" />
         <span className="font-medium">思考过程</span>
@@ -258,7 +258,7 @@ function ThinkingChain({ steps }: { steps: readonly ThinkingStep[] }) {
           </span>
         )}
       </summary>
-      <pre className="mt-1 max-h-80 overflow-auto rounded-md bg-muted/60 px-2 py-1.5 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
+      <pre className="mt-1 max-h-80 overflow-auto rounded-md bg-muted/60 px-2 py-1.5 text-[14.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
         {steps.map((s) => s.content).join("")}
       </pre>
     </details>

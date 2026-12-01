@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const badgeVariants = cva(
   // 徽标从「圆角填充块」收成「小字 + 极淡底」：它们在页面里出现几十次，
   // 每一次都是一个色块的话，页面读起来就是一串标签而不是一段话。
-  "inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[0.75rem] leading-none font-medium transition-colors [&>svg]:size-3",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[0.90625rem] leading-none font-medium transition-colors [&>svg]:size-3",
   {
     variants: {
       variant: {

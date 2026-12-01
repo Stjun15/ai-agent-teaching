@@ -214,7 +214,7 @@ export function PlatformReplicaWorkspace({
           className="sticky top-[73px] z-10 -mx-4 border-b border-rule/60 bg-background/95 px-4 py-2 backdrop-blur md:hidden"
         >
           <div className="mx-auto max-w-md">
-            <div className="flex items-baseline justify-between gap-2 text-[13px] text-muted-foreground tabular-nums">
+            <div className="flex items-baseline justify-between gap-2 text-[14.5px] text-muted-foreground tabular-nums">
               <span>
                 {String(activePhaseIndex + 1).padStart(2, "0")} /{" "}
                 {String(REPLICA_PHASES.length).padStart(2, "0")} · 阶段进度
@@ -239,7 +239,7 @@ export function PlatformReplicaWorkspace({
                       aria-current={isActive ? "step" : undefined}
                       aria-label={`${p.title}${isVerified ? "，已验收" : isActive ? "，进行中" : "，未开始"}`}
                       className={
-                        "flex size-8 items-center justify-center rounded-full border text-[13.5px] font-medium tabular-nums transition-colors " +
+                        "flex size-8 items-center justify-center rounded-full border text-[14.5px] font-medium tabular-nums transition-colors " +
                         (isVerified
                           ? "border-ok bg-ok text-primary-foreground"
                           : isActive
@@ -266,7 +266,7 @@ export function PlatformReplicaWorkspace({
             >
               <div className="flex items-baseline justify-between gap-2 px-2">
                 <span className="text-[14.5px] font-medium">阶段进度</span>
-                <span className="text-[13.5px] text-muted-foreground tabular-nums">
+                <span className="text-[14.5px] text-muted-foreground tabular-nums">
                   {verifiedCount} / {REPLICA_PHASES.length}
                 </span>
               </div>
@@ -311,7 +311,7 @@ export function PlatformReplicaWorkspace({
                       >
                         <span
                           className={
-                            "relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-[12.5px] font-medium tabular-nums " +
+                            "relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-[14.5px] font-medium tabular-nums " +
                             (isVerified
                               ? "border-ok bg-ok text-primary-foreground"
                               : isActive
@@ -336,7 +336,7 @@ export function PlatformReplicaWorkspace({
                             </span>
                             <span
                               className={
-                                "shrink-0 text-[13px] " +
+                                "shrink-0 text-[14.5px] " +
                                 (isVerified
                                   ? "text-ok"
                                   : isActive
@@ -347,7 +347,7 @@ export function PlatformReplicaWorkspace({
                               {status}
                             </span>
                           </span>
-                          <span className="mt-0.5 line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">
+                          <span className="mt-0.5 line-clamp-2 text-[14.5px] leading-relaxed text-muted-foreground">
                             {p.goal}
                           </span>
                         </span>
@@ -356,7 +356,7 @@ export function PlatformReplicaWorkspace({
                   );
                 })}
               </ol>
-              <p className="mt-2.5 px-2 text-[13px] text-muted-foreground">
+              <p className="mt-2.5 px-2 text-[14.5px] text-muted-foreground">
                 验收逐阶段保存 · 刷新不丢
               </p>
             </nav>
@@ -524,7 +524,7 @@ function PhaseDetailCard({
       <header className="relative border-b border-rule/60 px-4 py-4 lg:px-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[12.5px] tracking-[0.12em] text-muted-foreground">
+            <p className="text-[14.5px] tracking-[0.12em] text-muted-foreground">
               PHASE 0{phase.index + 1} / 06
             </p>
             <h2 className="mt-0.5 text-lg font-semibold tracking-tight">
@@ -534,7 +534,7 @@ function PhaseDetailCard({
           <div className="flex shrink-0 items-center gap-2">
             <span
               className={
-                "rounded-full border px-2.5 py-0.5 text-[12.5px] " +
+                "rounded-full border px-2.5 py-0.5 text-[14.5px] " +
                 (verified
                   ? "border-ok/40 bg-ok-soft text-ok"
                   : "border-warn/40 bg-warn-soft text-warn")
@@ -545,7 +545,7 @@ function PhaseDetailCard({
             <button
               type="button"
               onClick={onOpenLesson}
-              className="inline-flex items-center gap-1 rounded-md border border-rule bg-card px-2.5 py-1.5 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground lg:hidden"
+              className="inline-flex items-center gap-1 rounded-md border border-rule bg-card px-2.5 py-1.5 text-[14.5px] text-muted-foreground transition-colors hover:text-foreground lg:hidden"
             >
               <BookOpen className="size-3.5" />
               讲义
@@ -555,7 +555,7 @@ function PhaseDetailCard({
         <p className="mt-1.5 max-w-[85%] text-[15px] leading-relaxed text-muted-foreground">
           {phase.goal}
         </p>
-        <p className="mt-1.5 text-[13.5px] text-muted-foreground tabular-nums">
+        <p className="mt-1.5 text-[14.5px] text-muted-foreground tabular-nums">
           {phase.tasks.length} 个任务 · {staticCount} 项静态检查 ·{" "}
           {runtimeCount} 项运行验证
         </p>
@@ -581,7 +581,7 @@ function PhaseDetailCard({
           }
         >
           任务清单
-          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[12.5px] text-muted-foreground tabular-nums">
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[14.5px] text-muted-foreground tabular-nums">
             {phase.tasks.length}
           </span>
         </button>
@@ -602,7 +602,7 @@ function PhaseDetailCard({
           本阶段验收
           <span
             className={
-              "rounded-full px-1.5 py-0.5 text-[12.5px] tabular-nums " +
+              "rounded-full px-1.5 py-0.5 text-[14.5px] tabular-nums " +
               (verified
                 ? "bg-ok-soft text-ok"
                 : "bg-muted text-muted-foreground")
@@ -639,7 +639,7 @@ function PhaseDetailCard({
                     <div key={i} className="relative pl-7">
                       <span
                         className={
-                          "absolute top-3 left-0 z-10 flex size-5 items-center justify-center rounded-full border text-[12px] font-medium " +
+                          "absolute top-3 left-0 z-10 flex size-5 items-center justify-center rounded-full border text-[14.5px] font-medium " +
                           (open
                             ? "border-primary bg-primary text-primary-foreground"
                             : "border-rule bg-background text-muted-foreground")

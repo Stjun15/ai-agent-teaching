@@ -66,8 +66,7 @@ const FIELD_DEFS = [
     icon: Zap,
     label: "一句话",
     hint: "这个模块是做什么的？用你自己的话写一句。",
-    example:
-      "例如：调用大模型的标准方式——构造消息发过去，接收回复读回来。",
+    example: "例如：调用大模型的标准方式——构造消息发过去，接收回复读回来。",
     rows: 2,
   },
   {
@@ -228,7 +227,7 @@ export function KnowledgeCard({
             技术要点卡 —— {moduleName}
           </span>
         </div>
-        <p className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
+        <p className="mb-4 text-[14.5px] leading-relaxed text-muted-foreground">
           学完这一讲，用你自己的话把关键技术要点写下来。
           后面做平台复刻时，这些卡片就是生成教材的原材料。
         </p>
@@ -240,21 +239,27 @@ export function KnowledgeCard({
 
             return (
               <div key={def.key}>
-                <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium">
+                <label className="mb-1.5 flex items-center gap-1.5 text-[14.5px] font-medium">
                   <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                   {def.label}
                 </label>
-                <p className="mb-1.5 text-[12px] leading-relaxed text-muted-foreground">
+                <p className="mb-1.5 text-[14.5px] leading-relaxed text-muted-foreground">
                   {def.hint}
                 </p>
 
                 <textarea
                   className={
                     "w-full resize-y rounded-md border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none" +
-                    (isFocused || answers[def.key] ? "" : " text-muted-foreground/50")
+                    (isFocused || answers[def.key]
+                      ? ""
+                      : " text-muted-foreground/50")
                   }
                   rows={def.rows}
-                  value={isFocused ? answers[def.key] : answers[def.key] || def.example}
+                  value={
+                    isFocused
+                      ? answers[def.key]
+                      : answers[def.key] || def.example
+                  }
                   onChange={(e) => handleChange(def.key, e.target.value)}
                   onFocus={() => handleFocus(def.key)}
                 />
@@ -264,7 +269,7 @@ export function KnowledgeCard({
         </div>
 
         <div className="mt-4 flex items-center justify-between">
-          <span className="text-[12px] text-muted-foreground">
+          <span className="text-[14.5px] text-muted-foreground">
             {isComplete ? "已填写完整" : "还有空白项未填"}
           </span>
           <Button size="sm" onClick={handleSubmit} disabled={!isComplete}>
@@ -282,13 +287,8 @@ export function KnowledgeCard({
   return (
     <CardShell>
       <div className="mb-3 flex items-center gap-2">
-        <CheckCircle2
-          className="size-4 shrink-0 text-ok"
-          aria-hidden
-        />
-        <span className="text-sm font-medium">
-          参考答案 —— {moduleName}
-        </span>
+        <CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden />
+        <span className="text-sm font-medium">参考答案 —— {moduleName}</span>
         <Button
           variant="outline"
           size="sm"
@@ -324,7 +324,7 @@ export function KnowledgeCard({
 
         {/* Parts */}
         <div>
-          <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[14.5px] font-medium">
             <BookOpen className="size-3.5 shrink-0 text-muted-foreground" />
             关键零件
           </div>
@@ -334,13 +334,13 @@ export function KnowledgeCard({
                 你的回答
               </p>
               {studentParts.length > 0 ? (
-                <ul className="list-inside list-disc space-y-1 text-[12px] leading-relaxed">
+                <ul className="list-inside list-disc space-y-1 text-[14.5px] leading-relaxed">
                   {studentParts.map((p, i) => (
                     <li key={i}>{p}</li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-[12px] italic text-muted-foreground">
+                <p className="text-[14.5px] text-muted-foreground italic">
                   未填写
                 </p>
               )}
@@ -349,7 +349,7 @@ export function KnowledgeCard({
               <p className="mb-1 text-xs font-medium text-ok dark:text-ok">
                 参考答案
               </p>
-              <ul className="list-inside list-disc space-y-1 text-[12px] leading-relaxed">
+              <ul className="list-inside list-disc space-y-1 text-[14.5px] leading-relaxed">
                 {refParts.map((p, i) => (
                   <li key={i}>{p}</li>
                 ))}
@@ -362,7 +362,7 @@ export function KnowledgeCard({
           />
           {expandedExplanations.parts && (
             <div className="mt-2 rounded-md border bg-muted/30 px-3 py-2">
-              <p className="text-[12px] leading-relaxed text-muted-foreground">
+              <p className="text-[14.5px] leading-relaxed text-muted-foreground">
                 {ref.explanations.parts.map((e, i) => (
                   <span key={i}>
                     {i > 0 && <br />}
@@ -400,7 +400,7 @@ export function KnowledgeCard({
         />
       </div>
 
-      <p className="mt-4 text-[12px] text-muted-foreground">
+      <p className="mt-4 text-[14.5px] text-muted-foreground">
         你的答案已保存。完成所有模块后，这些卡片可以在平台复刻阶段用来生成教学文档。
       </p>
     </CardShell>
@@ -432,7 +432,7 @@ function CompareBlock({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium">
+      <div className="mb-1.5 flex items-center gap-1.5 text-[14.5px] font-medium">
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         {label}
       </div>
@@ -441,9 +441,9 @@ function CompareBlock({
           <p className="mb-1 text-xs font-medium text-muted-foreground">
             你的回答
           </p>
-          <p className="text-[12px] leading-relaxed whitespace-pre-wrap">
+          <p className="text-[14.5px] leading-relaxed whitespace-pre-wrap">
             {student || (
-              <span className="italic text-muted-foreground">未填写</span>
+              <span className="text-muted-foreground italic">未填写</span>
             )}
           </p>
         </div>
@@ -451,13 +451,13 @@ function CompareBlock({
           <p className="mb-1 text-xs font-medium text-ok dark:text-ok">
             参考答案
           </p>
-          <p className="text-[12px] leading-relaxed">{reference}</p>
+          <p className="text-[14.5px] leading-relaxed">{reference}</p>
         </div>
       </div>
       <ExplanationToggle expanded={expanded} onToggle={onToggle} />
       {expanded && (
         <div className="mt-2 rounded-md border bg-muted/30 px-3 py-2">
-          <p className="text-[12px] leading-relaxed text-muted-foreground">
+          <p className="text-[14.5px] leading-relaxed text-muted-foreground">
             {explanation}
           </p>
         </div>
@@ -476,7 +476,7 @@ function ExplanationToggle({
   return (
     <button
       type="button"
-      className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+      className="mt-1 flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
       onClick={onToggle}
     >
       {expanded ? (

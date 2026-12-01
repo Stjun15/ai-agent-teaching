@@ -281,7 +281,10 @@ export function ModuleWorkspace({
     <div className="relative isolate flex w-full flex-1 flex-col bg-background">
       <PageContainer as="main" size="workspace" className="flex-1 py-6">
         {/* ---------- 面包屑 + 标题 ---------- */}
-        <nav aria-label="面包屑" className="mb-3 text-xs text-muted-foreground">
+        <nav
+          aria-label="面包屑"
+          className="mb-3 text-[14.5px] text-muted-foreground"
+        >
           <ol className="flex items-center gap-1">
             <li>
               <Link
@@ -394,7 +397,7 @@ export function ModuleWorkspace({
                   第 {stepIndex(currentStep.id) + 1} / {LEARNING_STEPS.length}{" "}
                   步 · {currentStep.label}
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-[14.5px] text-muted-foreground">
                   {currentStep.detail}
                 </span>
               </div>
@@ -571,7 +574,7 @@ export function ModuleWorkspace({
                         showTaskTypeFooter={teachingModule.taskType === "code"}
                       />
                       {teachingModule.taskType === "code" ? (
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-[14.5px] text-muted-foreground">
                           看不懂示范？{" "}
                           <Link
                             href={`/learn/${teachingModule.id}/observe`}
@@ -638,7 +641,7 @@ export function ModuleWorkspace({
                   className="flex flex-col items-center gap-3 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ChevronLeft className="size-4" aria-hidden />
-                  <span className="text-xs [writing-mode:vertical-rl]">
+                  <span className="text-[14.5px] [writing-mode:vertical-rl]">
                     本节目标
                   </span>
                 </button>

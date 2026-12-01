@@ -62,10 +62,10 @@ export function AgentTimeline() {
                   </span>
                 )}
               </summary>
-              <pre className="mt-1 max-h-40 overflow-auto rounded-md bg-muted/60 p-2 text-[11px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+              <pre className="mt-1 max-h-40 overflow-auto rounded-md bg-muted/60 p-2 text-[14.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
                 {entry.step.content}
               </pre>
-              <p className="mt-1 px-1.5 text-[11px] text-muted-foreground">
+              <p className="mt-1 px-1.5 text-[14.5px] text-muted-foreground">
                 {entry.step.deltas} 个增量 · {entry.step.content.length} 字
                 {entry.step.endedAt === undefined ? " · 还在累积" : ""}
               </p>
@@ -88,7 +88,7 @@ export function AgentTimeline() {
                 )}
               </div>
 
-              <dl className="mt-1.5 flex flex-col gap-1 text-[11px]">
+              <dl className="mt-1.5 flex flex-col gap-1 text-[14.5px]">
                 <div className="flex gap-1.5">
                   <dt className="shrink-0 text-muted-foreground">参数</dt>
                   <dd className="min-w-0">

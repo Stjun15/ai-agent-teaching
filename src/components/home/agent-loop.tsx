@@ -80,10 +80,10 @@ export function AgentLoop() {
   return (
     <div className="border border-ink-foreground/15 bg-ink text-ink-foreground">
       <div className="flex items-center justify-between border-b border-ink-foreground/15 px-4 py-2.5">
-        <span className="font-mono text-[13px] text-ink-foreground/70">
+        <span className="font-mono text-[14.5px] text-ink-foreground/70">
           教学循环
         </span>
-        <span className="flex items-center gap-1.5 font-mono text-[13px] text-ink-foreground/70">
+        <span className="flex items-center gap-1.5 font-mono text-[14.5px] text-ink-foreground/70">
           <span className="size-1.5 animate-pulse rounded-full bg-ink-foreground/70" />
           运行中
         </span>
@@ -96,7 +96,7 @@ export function AgentLoop() {
           className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-ink-foreground/8 opacity-0 transition-opacity duration-150 will-change-transform"
         />
 
-        <ol className="space-y-3 px-4 py-4 font-mono text-[14px] leading-7">
+        <ol className="space-y-3 px-4 py-4 font-mono text-[14.5px] leading-7">
           {LOOP.slice(0, shown).map((item) => (
             <li
               key={item.label}
@@ -121,7 +121,7 @@ export function AgentLoop() {
         </ol>
       </div>
 
-      <p className="border-t border-ink-foreground/15 px-4 py-2 font-mono text-[13px] text-ink-foreground/55">
+      <p className="border-t border-ink-foreground/15 px-4 py-2 font-mono text-[14.5px] text-ink-foreground/55">
         示意：一次真实教学循环的形状
       </p>
     </div>

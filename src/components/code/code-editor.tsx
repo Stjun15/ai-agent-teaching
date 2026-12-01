@@ -88,7 +88,7 @@ export function CodeEditor({ onSubmit, submitting = false }: CodeEditorProps) {
           spellCheck={false}
           aria-label="代码编辑区"
           className={
-            "h-full w-full resize-none bg-transparent p-3 font-mono text-[13px] leading-relaxed outline-none" +
+            "h-full w-full resize-none bg-transparent p-3 font-mono text-[14.5px] leading-relaxed outline-none" +
             (focused || code !== "" ? "" : " text-muted-foreground/50")
           }
         />

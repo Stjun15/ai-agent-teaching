@@ -55,7 +55,7 @@ export function LearnDashboard({
               {teachingModule.keySteps.map((step) => (
                 <li
                   key={step}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground before:block before:size-1 before:shrink-0 before:rounded-full before:bg-blue-400"
+                  className="flex items-center gap-1.5 text-[14.5px] text-muted-foreground before:block before:size-1 before:shrink-0 before:rounded-full before:bg-blue-400"
                 >
                   {step}
                 </li>
@@ -82,7 +82,7 @@ export function LearnDashboard({
               / {totalSteps}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1 text-[14.5px] text-muted-foreground">
             当前：{currentStepLabel}
           </p>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -104,7 +104,7 @@ export function LearnDashboard({
             模块信息
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2 text-xs text-muted-foreground">
+        <CardContent className="space-y-2 text-[14.5px] text-muted-foreground">
           <div className="flex items-center gap-2">
             <span>难度</span>
             <DifficultyBadge difficulty={teachingModule.difficulty} />
@@ -114,7 +114,7 @@ export function LearnDashboard({
               {tagLabels.map((label) => (
                 <span
                   key={label}
-                  className="rounded-full bg-muted px-2 py-0.5 text-xs"
+                  className="rounded-full bg-muted px-2 py-0.5 text-[14.5px]"
                 >
                   {label}
                 </span>

@@ -792,7 +792,7 @@ function HistoryView({
                       ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
-                      <span className="text-[11px] text-muted-foreground/60">
+                      <span className="text-[14.5px] text-muted-foreground/60">
                         {date}
                       </span>
                       <button
@@ -986,7 +986,7 @@ function ChatView({
             )}
           </Button>
         </div>
-        <p className="mt-1.5 text-right text-[11px] text-muted-foreground/50">
+        <p className="mt-1.5 text-right text-[14.5px] text-muted-foreground/50">
           Enter 发送 · Shift + Enter 换行
         </p>
       </div>
@@ -1606,7 +1606,7 @@ function AgentView({
         {/* ---- 当前模块上下文条 + 唯一选项：一键验收这一模块 ---- */}
         <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-[11px] text-muted-foreground">
+            <span className="min-w-0 truncate text-[14.5px] text-muted-foreground">
               当前模块：
               <span className="font-medium text-foreground">
                 {PHASES[currentPhase]?.title ?? PHASES[0].title}
@@ -1631,12 +1631,12 @@ function AgentView({
         {/* ---- 核验管线可视化：Agent 执行轨迹实时点亮（非黑盒）---- */}
         {verifySteps.length > 0 ? (
           <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
-            <span className="text-[11px] font-medium text-primary">
+            <span className="text-[14.5px] font-medium text-primary">
               Agent 执行轨迹
             </span>
             <ol className="mt-1 space-y-0.5">
               {verifySteps.map((s, i) => (
-                <li key={i} className="flex items-center gap-1.5 text-[11px]">
+                <li key={i} className="flex items-center gap-1.5 text-[14.5px]">
                   {s.state === "running" ? (
                     <Loader2 className="size-3 shrink-0 animate-spin text-primary" aria-hidden />
                   ) : (
@@ -1654,7 +1654,7 @@ function AgentView({
         {/* ---- 工具链面板：验收管线的可视轨道（执行时逐步点亮）---- */}
         <div className="rounded-md border border-rule/60 bg-muted/20 px-2.5 py-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-muted-foreground">
+            <span className="text-[14.5px] font-medium text-muted-foreground">
               验收工具链
             </span>
             {pipelineBusy ? (
@@ -1686,7 +1686,7 @@ function AgentView({
                   <span className="min-w-0">
                     <span
                       className={
-                        "block text-[11px] leading-tight " +
+                        "block text-[14.5px] leading-tight " +
                         (done
                           ? "font-medium text-foreground"
                           : "text-muted-foreground/70")
@@ -1696,7 +1696,7 @@ function AgentView({
                     </span>
                     <span
                       className={
-                        "block text-[10px] leading-tight " +
+                        "block text-[14.5px] leading-tight " +
                         (active
                           ? "text-primary"
                           : "text-muted-foreground/40")
@@ -1710,7 +1710,7 @@ function AgentView({
             })}
           </ol>
           {pipelineError ? (
-            <p className="mt-1.5 text-[10px] text-warn">{pipelineError}</p>
+            <p className="mt-1.5 text-[14.5px] text-warn">{pipelineError}</p>
           ) : null}
         </div>
 
@@ -1812,7 +1812,7 @@ function AgentView({
             )}
           </Button>
         </div>
-        <p className="mt-1.5 text-right text-[11px] text-muted-foreground/50">
+        <p className="mt-1.5 text-right text-[14.5px] text-muted-foreground/50">
           Enter 发送 · Shift + Enter 换行
         </p>
       </div>
@@ -1868,7 +1868,7 @@ function AgentResultCard({ response }: { response: ValidateResponse }) {
                 label={`${dimension.name} ${dimension.score} / 100`}
                 className="h-1.5 flex-1"
               />
-              <span className="w-10 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
+              <span className="w-10 shrink-0 text-right text-[14.5px] text-muted-foreground tabular-nums">
                 {dimension.score}
               </span>
             </li>
@@ -2031,7 +2031,7 @@ function FloatingMessageItem({ message }: { message: FloatingMessage }) {
             type="button"
             onClick={handleCopy}
             className={cn(
-              "mt-1 flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground/40",
+              "mt-1 flex items-center gap-1 rounded px-1.5 py-0.5 text-[14.5px] text-muted-foreground/40",
               "opacity-0 transition-opacity group-hover:opacity-100",
               "hover:bg-muted hover:text-muted-foreground",
             )}

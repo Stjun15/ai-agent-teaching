@@ -185,7 +185,7 @@ export function ExplainColdStart({
                     {expanded && (
                       <div className="border-t px-4 pt-3 pb-4">
                         {/* 表格渲染（做什么 / 用到的模块 / 关键文件） */}
-                        <div className="prose prose-sm dark:prose-invert max-w-none [&_li]:text-[clamp(11px,1.6vw,16px)] [&_p]:text-[clamp(11px,1.6vw,16px)]">
+                        <div className="prose prose-sm dark:prose-invert max-w-none [&_li]:text-[clamp(14.5px,1.6vw,16px)] [&_p]:text-[clamp(14.5px,1.6vw,16px)]">
                           <MarkdownView source={axe.body} />
                         </div>
                       </div>
@@ -198,7 +198,7 @@ export function ExplainColdStart({
             {/* 开始按钮 */}
             <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border-2 border-primary/20 bg-primary/5 px-6 py-5">
               <p className="text-sm font-medium">准备开始了吗？</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[14.5px] text-muted-foreground">
                 阅读完结构后，点击下方按钮启动 AI 导师进行互动教学
               </p>
               <Button
@@ -229,7 +229,7 @@ export function ExplainColdStart({
     return (
       <Card className="mb-4">
         <CardContent>
-          <div className="prose prose-sm dark:prose-invert max-w-none [&_li]:text-[clamp(12px,1.8vw,18px)] [&_p]:text-[clamp(12px,1.8vw,18px)]">
+          <div className="prose prose-sm dark:prose-invert max-w-none [&_li]:text-[clamp(14.5px,1.8vw,18px)] [&_p]:text-[clamp(14.5px,1.8vw,18px)]">
             <MarkdownView source={pathData.intro} />
           </div>
           <div className="mt-5 flex items-center justify-end">
@@ -256,7 +256,7 @@ export function ExplainColdStart({
   return (
     <Card className="mb-4">
       <CardContent>
-        <div className="prose prose-sm dark:prose-invert max-w-none [&_li]:text-[clamp(12px,1.8vw,18px)] [&_p]:text-[clamp(12px,1.8vw,18px)]">
+        <div className="prose prose-sm dark:prose-invert max-w-none [&_li]:text-[clamp(14.5px,1.8vw,18px)] [&_p]:text-[clamp(14.5px,1.8vw,18px)]">
           <MarkdownView source={content} />
         </div>
         <div className="mt-5 flex items-center justify-end">

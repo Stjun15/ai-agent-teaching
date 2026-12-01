@@ -43,7 +43,7 @@ export function MasteryIndicator({
       aria-label="掌握度"
       className={cn("flex flex-col gap-2", className)}
     >
-      <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+      <h2 className="text-[14.5px] font-medium tracking-wide text-muted-foreground uppercase">
         掌握度
       </h2>
 
@@ -52,7 +52,7 @@ export function MasteryIndicator({
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-lg font-semibold tabular-nums">
               {Math.round(mastery)}
-              <span className="text-xs font-normal text-muted-foreground">
+              <span className="text-[14.5px] font-normal text-muted-foreground">
                 {" "}
                 / 100
               </span>
@@ -79,13 +79,13 @@ export function MasteryIndicator({
           {caption ? (
             // 窄屏先不给这段口径说明：它在首屏占三行，把正文又推下去一屏。
             // 分数与进度条本身仍然在，口径留给并排布局后的右栏/宽屏。
-            <p className="hidden text-xs leading-relaxed text-muted-foreground sm:block">
+            <p className="hidden text-[14.5px] leading-relaxed text-muted-foreground sm:block">
               {caption}
             </p>
           ) : null}
         </>
       ) : (
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-[14.5px] leading-relaxed text-muted-foreground">
           尚未测评。
           <br />
           完成一次「校验点评」后这里会显示分项得分。

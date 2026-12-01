@@ -18,6 +18,12 @@
     ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono",
     monospace;
 
+  /* 全站最小字号 14.5px：text-xs 与 text-sm 一起抬到同一档。 */
+  --text-xs: 0.90625rem;
+  --text-xs--line-height: 1.3125rem;
+  --text-sm: 0.90625rem;
+  --text-sm--line-height: 1.3125rem;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

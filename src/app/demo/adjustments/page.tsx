@@ -162,13 +162,13 @@ export default function DemoAdjustmentsPage() {
                 {MOCK_ADJUSTMENTS.map((adj, i) => (
                   <div
                     key={i}
-                    className="flex gap-2 rounded-xl border border-rule bg-surface px-3 py-2.5 text-[13px] leading-relaxed"
+                    className="flex gap-2 rounded-xl border border-rule bg-surface px-3 py-2.5 text-[14.5px] leading-relaxed"
                   >
                     <span className="mt-0.5">{cardIcon(adj.type)}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <span
-                          className={`inline-block rounded border px-1 text-[10px] font-medium ${typeBadgeColor(adj.type)}`}
+                          className={`inline-block rounded border px-1 text-[14.5px] font-medium ${typeBadgeColor(adj.type)}`}
                         >
                           {typeLabel(adj.type)}
                         </span>
@@ -179,7 +179,7 @@ export default function DemoAdjustmentsPage() {
                       <p className="mt-0.5 text-muted-foreground">
                         {adj.action}
                       </p>
-                      <p className="mt-1 text-[10px] text-muted-foreground/60">
+                      <p className="mt-1 text-[14.5px] text-muted-foreground/60">
                         {adj.date}
                       </p>
                     </div>
@@ -191,7 +191,7 @@ export default function DemoAdjustmentsPage() {
 
           {/* ---- 无调整状态（与 visible=false 对照） ---- */}
           {!visible && (
-            <div className="rounded-md border border-dashed bg-muted/20 px-3 py-4 text-center text-[11px] text-muted-foreground">
+            <div className="rounded-md border border-dashed bg-muted/20 px-3 py-4 text-center text-[14.5px] text-muted-foreground">
               暂无路径调整建议
               <br />
               答题后系统会自动检测

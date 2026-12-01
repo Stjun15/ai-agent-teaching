@@ -39,7 +39,7 @@ function PageHeader({
     >
       <div className="max-w-3xl min-w-0">
         {eyebrow ? (
-          <p className="text-[0.8125rem] font-medium tracking-[0.2em] text-primary uppercase">
+          <p className="text-[0.90625rem] font-medium tracking-[0.2em] text-primary uppercase">
             {eyebrow}
           </p>
         ) : null}

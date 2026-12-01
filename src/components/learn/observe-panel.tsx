@@ -121,13 +121,16 @@ export function ObservePanel({
                 // 用 div 而不是 li —— 这里的父容器是 div，li 在 div 里
                 // 是非法嵌套，HTML 解析器会把它整条丢掉（表现为代码卡片
                 // 在浏览器里消失，而 SSR 的 HTML 里也搜不到「示范 1」）。
-                <div key={index} className="rounded-lg border border-rule bg-card">
+                <div
+                  key={index}
+                  className="rounded-lg border border-rule bg-card"
+                >
                   <div className="flex items-center gap-2 border-b border-rule bg-muted/40 px-3 py-1.5">
                     <span className="text-xs font-medium">
                       示范 {segment.ordinal}
                     </span>
                     {segment.language ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[14.5px] text-muted-foreground">
                         {segment.language}
                       </span>
                     ) : null}
