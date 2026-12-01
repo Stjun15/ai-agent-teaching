@@ -129,6 +129,20 @@ export function verifyPhase(
   };
 }
 
+/**
+ * 阶段通过判据（页面验收与导航共用一份口径）：
+ * 静态检查全部命中、采集范围非稀疏、运行条目逐条由学生确认。
+ * 运行条目永不由代码代为确认 —— 静态检查覆盖不到的事实只能人看到。
+ */
+export function isPhaseComplete(
+  report: VerifyReport | null,
+  confirmedRuntime: readonly string[],
+): boolean {
+  if (!report || report.sparse || report.total === 0) return false;
+  if (report.passed !== report.total) return false;
+  return report.runtime.every((item) => confirmedRuntime.includes(item.label));
+}
+
 /** 把报告拼成给 Agent 回复用的 Markdown（对话里直接可读）。 */
 export function formatReport(report: VerifyReport): string {
   const lines: string[] = [];

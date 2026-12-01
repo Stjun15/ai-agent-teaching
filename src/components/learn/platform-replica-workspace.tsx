@@ -1,27 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
   ChevronRight,
-  Circle,
   FileText,
   FolderOpen,
   MessageSquare,
-  Star,
+  ShieldCheck,
 } from "lucide-react";
 
+import { InlineMarkdown } from "@/components/chat/markdown-view";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspaceActionBar } from "@/components/ui/workspace-action-bar";
 
 import { DifficultyBadge } from "@/components/learn/difficulty-badge";
-import { ReplicaCardPattern, ReplicaNebula } from "@/components/learn/replica-nebula";
-import { ReplicaStarTrail } from "@/components/learn/replica-star-trail";
 import { ReplicaLessonDrawer } from "@/components/learn/replica-lesson-drawer";
 import { ReplicaAcceptance } from "@/components/learn/replica-acceptance";
 import { useReplicaPhase } from "@/hooks/use-replica-phase";
+import {
+  usePhaseCheck,
+  useReplicaProgress,
+} from "@/hooks/use-replica-verification";
 import { useCodeStore, useQaStore } from "@/stores";
 
 import {
@@ -29,6 +36,8 @@ import {
   type PreKnowledgeEntry,
   type ReplicaPhase,
 } from "@/lib/platform-replica-phases";
+import { getPhaseProgress, verifiedPhaseCount } from "@/lib/replica-progress";
+import { getPhaseRules } from "@/lib/verify-rules";
 import type { TeachingModule } from "@/lib/modules";
 
 interface PhaseLesson {
@@ -43,20 +52,46 @@ export function PlatformReplicaWorkspace({
   teachingModule: TeachingModule;
   allModules: readonly TeachingModule[];
 }) {
-  const {
-    phaseIndex: activePhaseIndex,
-    visitedMask,
-    setPhaseIndex: setActivePhaseIndex,
-  } = useReplicaPhase(REPLICA_PHASES.length);
+  const { phaseIndex: activePhaseIndex, setPhaseIndex: setActivePhaseIndex } =
+    useReplicaPhase(REPLICA_PHASES.length);
   /** 每个阶段的讲义独立缓存：切回看过的阶段不会串内容。 */
   const [lessons, setLessons] = useState<Record<number, PhaseLesson>>({});
-  /** 主视图只有两个：动手与验收。讲义退到书脊抽屉，不占主屏。 */
+  /** 讲义退到抽屉：桌面右缘书脊，窄屏用阶段卡标题行的「讲义」按钮打开。 */
   const [lessonOpen, setLessonOpen] = useState(false);
+  /** 主视图只有两个：任务清单与本阶段验收。 */
+  const [view, setView] = useState<"tasks" | "accept">("tasks");
+
+  const progress = useReplicaProgress();
+  const check = usePhaseCheck(activePhaseIndex);
+  const phaseProgress = getPhaseProgress(progress, activePhaseIndex);
+  const phaseVerified = phaseProgress.verifiedAt !== null;
+  const verifiedCount = verifiedPhaseCount(progress);
+  const acceptBadge = phaseVerified
+    ? "已通过"
+    : !check.report
+      ? "未采集"
+      : check.report.sparse
+        ? "未匹配"
+        : `${check.report.passed}/${check.report.total}`;
 
   const lesson = lessons[activePhaseIndex];
   const wikiContent = lesson?.content ?? null;
   const wikiError = lesson?.error ?? null;
   const wikiLoading = lesson === undefined;
+
+  /** 切阶段统一入口：回到任务清单，并把视线带回阶段卡顶部。 */
+  const goToPhase = useCallback(
+    (index: number) => {
+      setActivePhaseIndex(index);
+      setView("tasks");
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById("replica-phase")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    },
+    [setActivePhaseIndex],
+  );
 
   // 与 ModuleWorkspace 同一条规则：进复刻就清掉其它讲留下的草稿与点评结果。
   useEffect(() => {
@@ -125,12 +160,17 @@ export function PlatformReplicaWorkspace({
   const phase = REPLICA_PHASES[activePhaseIndex];
 
   return (
-    // 外层只承载星空：它必须全宽，而任务卡与教学工作台共用 1600px 版心。
-    <div className="relative isolate flex w-full flex-1 flex-col">
-      <ReplicaNebula />
-      <ReplicaCardPattern />
-      <PageContainer as="main" size="workspace" className="flex-1 py-6">
-        <nav aria-label="面包屑" className="mb-3 text-xs text-muted-foreground">
+    // 项目复刻工作台与普通模块共用全局暖纸背景，阶段导航保留清晰的时间线。
+    <div className="relative flex w-full flex-1 flex-col bg-background">
+      <PageContainer
+        as="main"
+        size="workspace"
+        className="max-w-[1320px] flex-1 py-5"
+      >
+        <nav
+          aria-label="面包屑"
+          className="mb-2.5 text-[14.5px] text-muted-foreground"
+        >
           <ol className="flex items-center gap-1">
             <li>
               <Link
@@ -145,227 +185,289 @@ export function PlatformReplicaWorkspace({
           </ol>
         </nav>
 
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="text-xl font-semibold tracking-tight">
-            {teachingModule.name}
-          </h1>
-          <DifficultyBadge difficulty={teachingModule.difficulty} />
-          {prerequisiteNames.length > 0 ? (
-            <span className="text-xs text-muted-foreground">
-              前置：{prerequisiteNames.join("、")}
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              无前置，从这里开始
-            </span>
-          )}
-        </header>
-
-        {teachingModule.summary ? (
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            {teachingModule.summary}
-          </p>
-        ) : null}
-
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          这一讲在浏览器外完成：命令敲在<b>你自己电脑的终端</b>里，代码写在
-          <b>你自己的项目</b>
-          里。这个页面是你的任务卡、验收速查和导师——卡住了随时问。
-        </p>
+        <PageHeader
+          compact
+          eyebrow="Project replica"
+          title={teachingModule.name}
+          description="这一讲在浏览器外完成：命令敲在你自己的终端里，代码写在你自己的项目里。这个页面是你的任务卡、验收速查和导师——卡住了随时问。"
+          meta={
+            <>
+              <DifficultyBadge difficulty={teachingModule.difficulty} />
+              <span>
+                前置：
+                {prerequisiteNames.length > 0
+                  ? prerequisiteNames.join("、")
+                  : "无"}
+              </span>
+              <span>
+                第 {activePhaseIndex + 1} / {REPLICA_PHASES.length} 阶段
+              </span>
+            </>
+          }
+        />
 
         {/* ---- 移动端横向站点条：< md 时从双栏的左栏提出来，sticky 才有
             整页文档作滑动余地（左栏高度只等于自身内容，sticky 在里面滚不走）。
             md+ 这条不渲染，竖排星轨在双栏左栏里原样保留。 ---- */}
         <nav
           aria-label="搭建阶段"
-          className="sticky top-[57px] z-10 -mx-4 overflow-x-auto border-b border-rule/60 bg-background/95 px-4 py-2 backdrop-blur md:hidden"
-          style={{ scrollbarWidth: "none" } as React.CSSProperties}
+          className="sticky top-[73px] z-10 -mx-4 border-b border-rule/60 bg-background/95 px-4 py-2 backdrop-blur md:hidden"
         >
-          <ol className="flex items-center gap-4">
-            {REPLICA_PHASES.map((p, i) => {
-              const isActive = i === activePhaseIndex;
-              const isDone = !isActive && (visitedMask & (1 << i)) !== 0;
-              return (
-                <li key={p.index} className="shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setActivePhaseIndex(i)}
-                    aria-current={isActive ? "step" : undefined}
-                    className={
-                      "flex items-center gap-1.5 text-[11px] transition-colors " +
-                      (isActive
-                        ? "font-semibold text-foreground"
-                        : isDone
-                          ? "text-muted-foreground hover:text-foreground"
-                          : "text-muted-foreground/80 hover:text-foreground")
-                    }
-                  >
-                    {isDone ? (
-                      <Star className="size-3 fill-current text-ok" />
-                    ) : isActive ? (
-                      <span className="flex size-4.5 items-center justify-center rounded-full border-2 border-primary bg-primary/10 text-[9px] font-bold text-primary">
-                        {i + 1}
-                      </span>
-                    ) : (
-                      <Circle className="size-2.5 text-muted-foreground/40" />
-                    )}
-                    <span
+          <div className="mx-auto max-w-md">
+            <div className="flex items-baseline justify-between gap-2 text-[13px] text-muted-foreground tabular-nums">
+              <span>
+                {String(activePhaseIndex + 1).padStart(2, "0")} /{" "}
+                {String(REPLICA_PHASES.length).padStart(2, "0")} · 阶段进度
+              </span>
+              <span>
+                已验收 {verifiedCount} / {REPLICA_PHASES.length} 阶段
+              </span>
+            </div>
+            <p className="mt-0.5 line-clamp-2 text-[15px] font-semibold text-foreground">
+              {phase?.title ?? "阶段"}
+            </p>
+            <ol className="mt-1.5 flex items-center justify-between gap-1.5">
+              {REPLICA_PHASES.map((p, i) => {
+                const isActive = i === activePhaseIndex;
+                const isVerified =
+                  getPhaseProgress(progress, i).verifiedAt !== null;
+                return (
+                  <li key={p.index}>
+                    <button
+                      type="button"
+                      onClick={() => goToPhase(i)}
+                      aria-current={isActive ? "step" : undefined}
+                      aria-label={`${p.title}${isVerified ? "，已验收" : isActive ? "，进行中" : "，未开始"}`}
                       className={
-                        isActive
-                          ? ""
-                          : "max-w-16 truncate " + (isDone ? "" : "opacity-70")
+                        "flex size-8 items-center justify-center rounded-full border text-[13.5px] font-medium tabular-nums transition-colors " +
+                        (isVerified
+                          ? "border-ok bg-ok text-primary-foreground"
+                          : isActive
+                            ? "border-primary bg-primary/10 text-primary ring-2 ring-ring/40"
+                            : "border-rule bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground")
                       }
                     >
-                      {p.title}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+                      {isVerified ? <Check className="size-3.5" /> : i + 1}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </nav>
 
         {/* ---- 双栏：阶段导航 + 阶段详情 ---- */}
-        <div className="mt-4 grid min-w-0 gap-6 md:mt-6 md:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)]">
-          {/* 左栏：导航只有六条（实测 214–701px），而这一列要跟着右侧
-              3501px 的阶段卡一路撑到 4568px —— 中间 3867px 是空的。
-              星轨就长在这块空白里（不是背景，是留白本身的图形）。 */}
+        <div className="mt-4 grid min-w-0 gap-5 md:grid-cols-[208px_minmax(0,1fr)]">
+          {/* 左栏只保留阶段导航；不再用星空填充长页面的空白。 */}
           <div className="flex min-w-0 flex-col max-md:hidden">
             <nav
               aria-label="搭建阶段"
               className="relative flex flex-col md:sticky md:top-20 md:z-10 md:rounded-lg md:bg-background/80 md:py-2 md:backdrop-blur-sm"
             >
-              {/* 竖排星轨的连线：< md 横向站点条不需要它，md+ 才出现。 */}
+              <div className="flex items-baseline justify-between gap-2 px-2">
+                <span className="text-[14.5px] font-medium">阶段进度</span>
+                <span className="text-[13.5px] text-muted-foreground tabular-nums">
+                  {verifiedCount} / {REPLICA_PHASES.length}
+                </span>
+              </div>
+              <div className="mx-2 mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
+                <span
+                  className="block h-full rounded-full bg-primary transition-[width] duration-300"
+                  style={{
+                    width: `${(verifiedCount / REPLICA_PHASES.length) * 100}%`,
+                  }}
+                />
+              </div>
+
+              {/* 阶段连线：只作视觉引导，状态由圆点与文字表达。 */}
               <div
                 aria-hidden
-                className="absolute top-3 bottom-3 left-[9px] hidden w-px bg-rule/70 md:block"
+                className="absolute top-16 bottom-10 left-[19px] hidden w-px bg-rule/70 md:block"
               />
-              {REPLICA_PHASES.map((p, i) => {
-                const isActive = i === activePhaseIndex;
-                // 只认「真的打开过」的阶段，不再用序号小于当前阶段冒充完成。
-                const isDone = !isActive && (visitedMask & (1 << i)) !== 0;
 
-                return (
-                  <div
-                    key={p.index}
-                    className="relative flex min-w-0 shrink-0 gap-3 pb-2 max-md:flex-col max-md:items-center max-md:gap-1 max-md:pb-0 md:pb-6 md:last:pb-0"
-                  >
-                    <div className="relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center">
-                      {isDone ? (
-                        <Star className="size-4 fill-current text-ok" />
-                      ) : isActive ? (
-                        <span className="flex size-5 items-center justify-center rounded-full border-2 border-primary bg-primary/10 text-[10px] font-bold text-primary">
-                          {i + 1}
+              <ol className="relative mt-2.5 flex flex-col gap-0.5">
+                {REPLICA_PHASES.map((p, i) => {
+                  const isActive = i === activePhaseIndex;
+                  const isVerified =
+                    getPhaseProgress(progress, i).verifiedAt !== null;
+                  const status = isVerified
+                    ? isActive
+                      ? "已通过"
+                      : "已验收"
+                    : isActive
+                      ? "进行中"
+                      : "未开始";
+
+                  return (
+                    <li key={p.index}>
+                      <button
+                        type="button"
+                        onClick={() => goToPhase(i)}
+                        aria-current={isActive ? "step" : undefined}
+                        className={
+                          "relative flex w-full items-start gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors " +
+                          (isActive ? "bg-card shadow-sm" : "hover:bg-muted/50")
+                        }
+                      >
+                        <span
+                          className={
+                            "relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-[12.5px] font-medium tabular-nums " +
+                            (isVerified
+                              ? "border-ok bg-ok text-primary-foreground"
+                              : isActive
+                                ? "border-primary bg-primary/10 font-bold text-primary"
+                                : "border-rule bg-background text-muted-foreground")
+                          }
+                        >
+                          {isVerified ? <Check className="size-3" /> : i + 1}
                         </span>
-                      ) : (
-                        <Circle className="size-3.5 text-muted-foreground/40" />
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setActivePhaseIndex(i)}
-                      className={
-                        "min-w-0 flex-1 text-left text-sm transition-colors max-md:flex-none max-md:text-center " +
-                        (isActive
-                          ? "font-semibold text-foreground"
-                          : isDone
-                            ? "text-muted-foreground hover:text-foreground"
-                            : "text-muted-foreground/80 hover:text-foreground")
-                      }
-                    >
-                      <div className="max-md:max-w-16 max-md:truncate max-md:text-[11px]">{p.title}</div>
-                      <div className="mt-0.5 text-xs leading-relaxed max-md:hidden">
-                        {isDone
-                          ? "已看过"
-                          : p.goal.length > 28
-                            ? p.goal.slice(0, 28) + "..."
-                            : p.goal}
-                      </div>
-                    </button>
-                  </div>
-                );
-              })}
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-start justify-between gap-2">
+                            <span
+                              className={
+                                "text-[14.5px] leading-snug text-pretty " +
+                                (isActive ? "font-semibold " : "font-medium ") +
+                                (isVerified || isActive
+                                  ? "text-foreground"
+                                  : "text-muted-foreground")
+                              }
+                            >
+                              {p.title}
+                            </span>
+                            <span
+                              className={
+                                "shrink-0 text-[13px] " +
+                                (isVerified
+                                  ? "text-ok"
+                                  : isActive
+                                    ? "text-warn"
+                                    : "text-muted-foreground/80")
+                              }
+                            >
+                              {status}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">
+                            {p.goal}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="mt-2.5 px-2 text-[13px] text-muted-foreground">
+                验收逐阶段保存 · 刷新不丢
+              </p>
             </nav>
-
-            {/* 星空点缀：填住导航下方那段随阶段卡拉长的空白。
-                flex-1 让它吃掉剩余高度，而高度是右侧内容撑出来的 ——
-                所以无论切到哪个阶段它都正好铺满。 */}
-            <ReplicaStarTrail className="min-h-[18rem] flex-1" />
           </div>
 
           {/* min-w-0：grid 子项默认 min-width:auto，里面一段长句/pre
             会把这一列撑到 570px，窄屏就横向溢出（实测 196px）。 */}
-          <div className="flex min-w-0 flex-col gap-4 xl:max-w-[980px]">
+          <div className="flex min-w-0 flex-col gap-4">
             {!phase ? (
-              <p className="text-sm text-muted-foreground">阶段数据缺失</p>
+              <p className="text-[14.5px] text-muted-foreground">
+                阶段数据缺失
+              </p>
             ) : (
               <>
-                <PhaseDetailCard key={`card-${phase.index}`} phase={phase} />
-                {/* ---- 验收证据：采集表单。提交在悬浮球（验收 Agent + 工具链面板）---- */}
-                <ReplicaAcceptance
-                  key={`accept-${phase.index}`}
-                  moduleId={teachingModule.id}
-                />
+                <div id="replica-phase" className="scroll-mt-24">
+                  <PhaseDetailCard
+                    key={`card-${phase.index}`}
+                    phase={phase}
+                    view={view}
+                    onViewChange={setView}
+                    acceptBadge={acceptBadge}
+                    verified={phaseVerified}
+                    onOpenLesson={() => setLessonOpen(true)}
+                  >
+                    <ReplicaAcceptance
+                      moduleId={teachingModule.id}
+                      phaseIndex={phase.index}
+                      phaseTitle={phase.title}
+                      acceptanceScript={phase.acceptanceScript}
+                    />
+                  </PhaseDetailCard>
+                </div>
+
+                <WorkspaceActionBar className="justify-end pr-20 sm:justify-between">
+                  <div className="hidden items-center gap-2 text-[14.5px] text-muted-foreground sm:flex">
+                    {phaseVerified ? (
+                      <CheckCircle2 className="hidden size-4 text-ok sm:block" />
+                    ) : (
+                      <ShieldCheck className="hidden size-4 text-primary sm:block" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {phaseVerified
+                        ? "本阶段已通过"
+                        : view === "accept"
+                          ? "全过之后才能进入下一阶段"
+                          : "进度自动保存"}
+                    </span>
+                    <span className="tabular-nums">
+                      <span className="sm:hidden">
+                        {activePhaseIndex + 1}/{REPLICA_PHASES.length}
+                      </span>
+                      <span className="hidden sm:inline">
+                        第 {activePhaseIndex + 1} / {REPLICA_PHASES.length} 阶段
+                      </span>
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={activePhaseIndex === 0}
+                      onClick={() => goToPhase(activePhaseIndex - 1)}
+                    >
+                      上一阶段
+                    </Button>
+                    {view === "tasks" ? (
+                      phaseVerified ? (
+                        <Button
+                          size="sm"
+                          disabled={
+                            activePhaseIndex === REPLICA_PHASES.length - 1
+                          }
+                          onClick={() => goToPhase(activePhaseIndex + 1)}
+                        >
+                          下一阶段
+                          <ArrowRight className="size-3.5" />
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setView("accept")}
+                        >
+                          去验收{" "}
+                          <span className="hidden sm:inline">
+                            {acceptBadge}
+                          </span>
+                          <ArrowRight className="size-3.5" />
+                        </Button>
+                      )
+                    ) : (
+                      <Button
+                        size="sm"
+                        disabled={
+                          !phaseVerified ||
+                          activePhaseIndex === REPLICA_PHASES.length - 1
+                        }
+                        onClick={() => goToPhase(activePhaseIndex + 1)}
+                      >
+                        下一阶段
+                        <ArrowRight className="size-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </WorkspaceActionBar>
               </>
             )}
-
-            <div className="hidden items-center justify-between md:flex">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={activePhaseIndex === 0}
-                  onClick={() =>
-                    setActivePhaseIndex(Math.max(0, activePhaseIndex - 1))
-                  }
-                >
-                  上一阶段
-                </Button>
-                <span className="text-xs text-muted-foreground">
-                  {activePhaseIndex + 1} / {REPLICA_PHASES.length}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={activePhaseIndex === REPLICA_PHASES.length - 1}
-                  onClick={() =>
-                    setActivePhaseIndex(
-                      Math.min(REPLICA_PHASES.length - 1, activePhaseIndex + 1),
-                    )
-                  }
-                >
-                  下一阶段
-                  <ArrowRight className="ml-1.5 size-3.5" />
-                </Button>
-              </div>
           </div>
         </div>
 
-        {/* ---- 讲义：书脊抽屉。桌面用右缘书脊把手，< lg 用这行入口 ---- */}
-        <div className="mt-3 flex items-center gap-2 rounded-lg border border-dashed border-rule/70 px-4 py-2.5 lg:hidden">
-            <button
-              type="button"
-              onClick={() => setLessonOpen(true)}
-              className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <FileText className="size-4 shrink-0" />
-              <span className="truncate">本阶段详细讲义</span>
-              {wikiLoading ? (
-                <span className="shrink-0 text-xs">加载中…</span>
-              ) : wikiError ? (
-                <span className="shrink-0 text-xs text-danger">加载失败</span>
-              ) : wikiContent ? (
-                <span className="shrink-0 text-xs">
-                  约 {(wikiContent.length / 10000).toFixed(1)} 万字
-                </span>
-              ) : null}
-            </button>
-            <span className="shrink-0 text-xs text-muted-foreground">
-              查看
-              <ChevronRight className="ml-0.5 inline size-3.5" />
-            </span>
-        </div>
-
+        {/* 桌面右缘书脊把手在抽屉组件里；< lg 的入口在阶段卡标题行。 */}
         <ReplicaLessonDrawer
           open={lessonOpen}
           onOpenChange={setLessonOpen}
@@ -375,273 +477,331 @@ export function PlatformReplicaWorkspace({
           loading={wikiLoading}
           onRetry={retryLesson}
         />
-        {/* 底部固定翻页条是 fixed：< md 时给主内容让出它的高度。 */}
-        <div aria-hidden className="h-[53px] md:hidden" />
       </PageContainer>
-
-      {/* ---- 移动端底部固定翻页：随滚动始终可达。悬浮球（56px，右下）
-          悬在其上层（z-50 > z-20）且可拖走 —— 底栏主热区在左侧，右侧
-          留出悬浮球的常驻区，两不相争。 ---- */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-2 border-t border-rule/60 bg-background/95 pr-20 pl-4 py-2.5 backdrop-blur md:hidden">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={activePhaseIndex === 0}
-            onClick={() =>
-              setActivePhaseIndex(Math.max(0, activePhaseIndex - 1))
-            }
-          >
-            上一阶段
-          </Button>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {activePhaseIndex + 1} / {REPLICA_PHASES.length}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={activePhaseIndex === REPLICA_PHASES.length - 1}
-            onClick={() =>
-              setActivePhaseIndex(
-                Math.min(REPLICA_PHASES.length - 1, activePhaseIndex + 1),
-              )
-            }
-          >
-            下一阶段
-            <ArrowRight className="ml-1.5 size-3.5" />
-          </Button>
-        </div>
     </div>
   );
 }
 
-/** 当前阶段的任务卡片（含详细指导和常见坑）+ 验收脚本。 */
-function PhaseDetailCard({ phase }: { phase: ReplicaPhase }) {
+/** 当前阶段的卡片：任务清单与本阶段验收共用同一张纸，靠标签切换。 */
+function PhaseDetailCard({
+  phase,
+  view,
+  onViewChange,
+  acceptBadge,
+  verified,
+  onOpenLesson,
+  children,
+}: {
+  phase: ReplicaPhase;
+  view: "tasks" | "accept";
+  onViewChange: (view: "tasks" | "accept") => void;
+  acceptBadge: string;
+  verified: boolean;
+  onOpenLesson: () => void;
+  children: ReactNode;
+}) {
   const [openStep, setOpenStep] = useState(0);
   const hasDetailTasks = phase.tasks.some(
     (t) => t.detail || (t.pitfalls && t.pitfalls.length > 0),
   );
+  const rules = getPhaseRules(phase.index);
+  const staticCount =
+    rules?.files.reduce(
+      (count, file) => count + 1 + (file.patterns?.length ?? 0),
+      0,
+    ) ?? 0;
+  const runtimeCount = rules?.runtime.length ?? 0;
 
   return (
     <section className="replica-card replica-phase-in relative overflow-hidden rounded-2xl border border-rule/70 bg-card">
       <span
         aria-hidden
-        className="pointer-events-none absolute -top-7 right-2 hidden text-[7rem] leading-none font-semibold tracking-tighter text-foreground/[0.035] select-none sm:block"
+        className="pointer-events-none absolute -top-5 right-2 hidden text-[6rem] leading-none font-semibold tracking-tighter text-foreground/[0.035] select-none sm:block"
       >
         0{phase.index + 1}
       </span>
 
-      <header className="relative border-b border-rule/60 px-5 py-5 lg:px-6">
-        <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-            第 {phase.index + 1} / {REPLICA_PHASES.length} 阶段
-          </span>
+      <header className="relative border-b border-rule/60 px-4 py-4 lg:px-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[12.5px] tracking-[0.12em] text-muted-foreground">
+              PHASE 0{phase.index + 1} / 06
+            </p>
+            <h2 className="mt-0.5 text-lg font-semibold tracking-tight">
+              {phase.title}
+            </h2>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span
+              className={
+                "rounded-full border px-2.5 py-0.5 text-[12.5px] " +
+                (verified
+                  ? "border-ok/40 bg-ok-soft text-ok"
+                  : "border-warn/40 bg-warn-soft text-warn")
+              }
+            >
+              {verified ? "已通过" : "进行中"}
+            </span>
+            <button
+              type="button"
+              onClick={onOpenLesson}
+              className="inline-flex items-center gap-1 rounded-md border border-rule bg-card px-2.5 py-1.5 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground lg:hidden"
+            >
+              <BookOpen className="size-3.5" />
+              讲义
+            </button>
+          </div>
         </div>
-        <h2 className="mt-2 max-w-[80%] text-xl font-semibold tracking-tight">
-          {phase.title}
-        </h2>
-        <p className="mt-1 max-w-[85%] text-sm text-muted-foreground">
+        <p className="mt-1.5 max-w-[85%] text-[15px] leading-relaxed text-muted-foreground">
           {phase.goal}
+        </p>
+        <p className="mt-1.5 text-[13.5px] text-muted-foreground tabular-nums">
+          {phase.tasks.length} 个任务 · {staticCount} 项静态检查 ·{" "}
+          {runtimeCount} 项运行验证
         </p>
       </header>
 
-      <div className="relative flex flex-col gap-4 px-5 py-4 lg:px-6">
-        {phase.preKnowledge && phase.preKnowledge.length > 0 ? (
-          <PreKnowledgeSection entries={phase.preKnowledge} />
-        ) : null}
+      <div
+        role="tablist"
+        aria-label="阶段内容"
+        className="flex gap-1 border-b border-rule/60 px-3 sm:px-4 lg:px-5"
+      >
+        <button
+          type="button"
+          role="tab"
+          id="replica-tab-tasks"
+          aria-selected={view === "tasks"}
+          aria-controls="replica-tabpanel"
+          onClick={() => onViewChange("tasks")}
+          className={
+            "-mb-px inline-flex min-h-10 items-center gap-1.5 border-b-2 px-2.5 text-[14.5px] transition-colors " +
+            (view === "tasks"
+              ? "border-primary font-medium text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground")
+          }
+        >
+          任务清单
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[12.5px] text-muted-foreground tabular-nums">
+            {phase.tasks.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="replica-tab-accept"
+          aria-selected={view === "accept"}
+          aria-controls="replica-tabpanel"
+          onClick={() => onViewChange("accept")}
+          className={
+            "-mb-px inline-flex min-h-10 items-center gap-1.5 border-b-2 px-2.5 text-[14.5px] transition-colors " +
+            (view === "accept"
+              ? "border-primary font-medium text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground")
+          }
+        >
+          本阶段验收
+          <span
+            className={
+              "rounded-full px-1.5 py-0.5 text-[12.5px] tabular-nums " +
+              (verified
+                ? "bg-ok-soft text-ok"
+                : "bg-muted text-muted-foreground")
+            }
+          >
+            {acceptBadge}
+          </span>
+        </button>
+      </div>
 
-        {hasDetailTasks ? (
-          <div className="relative">
-            <div
-              aria-hidden
-              className="absolute top-3 bottom-3 left-[9px] w-px bg-rule/60"
-            />
-            {phase.tasks.map((task, i) => {
-              const open = openStep === i;
-              return (
-                <div key={i} className="relative pl-7">
-                  <span
-                    className={
-                      "absolute top-3 left-0 z-10 flex size-[18px] items-center justify-center rounded-full border text-[10px] font-medium " +
-                      (open
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-rule bg-background text-muted-foreground")
-                    }
-                  >
-                    {i + 1}
-                  </span>
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setOpenStep(open ? -1 : i)}
-                    className="flex w-full items-start gap-2 border-b border-rule/50 py-3 text-left"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">
-                        {task.label}
+      <div
+        role="tabpanel"
+        id="replica-tabpanel"
+        aria-labelledby={
+          view === "tasks" ? "replica-tab-tasks" : "replica-tab-accept"
+        }
+        className="relative px-4 py-3.5 lg:px-5"
+      >
+        {view === "tasks" ? (
+          <div className="flex flex-col gap-3">
+            {phase.preKnowledge && phase.preKnowledge.length > 0 ? (
+              <PreKnowledgeSection entries={phase.preKnowledge} />
+            ) : null}
+
+            {hasDetailTasks ? (
+              <div className="relative">
+                <div
+                  aria-hidden
+                  className="absolute top-3 bottom-3 left-[9px] w-px bg-rule/60"
+                />
+                {phase.tasks.map((task, i) => {
+                  const open = openStep === i;
+                  return (
+                    <div key={i} className="relative pl-7">
+                      <span
+                        className={
+                          "absolute top-3 left-0 z-10 flex size-5 items-center justify-center rounded-full border text-[12px] font-medium " +
+                          (open
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-rule bg-background text-muted-foreground")
+                        }
+                      >
+                        {i + 1}
                       </span>
-                      {task.file ? (
-                        <span className="mt-0.5 flex items-center gap-1 truncate font-mono text-xs text-muted-foreground">
-                          <FileText className="size-3 shrink-0" />
-                          {task.file}
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() => setOpenStep(open ? -1 : i)}
+                        className="flex w-full items-start gap-2 border-b border-rule/50 py-2.5 text-left"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] font-medium">
+                            {task.label}
+                          </span>
+                          {task.file ? (
+                            <span className="mt-0.5 flex items-center gap-1 truncate font-mono text-[14.5px] text-muted-foreground">
+                              <FileText className="size-3 shrink-0" />
+                              {task.file}
+                            </span>
+                          ) : null}
                         </span>
-                      ) : null}
-                    </span>
-                    <ChevronRight
-                      className={
-                        "mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform " +
-                        (open ? "rotate-90" : "")
-                      }
-                    />
-                  </button>
+                        <ChevronRight
+                          className={
+                            "mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform " +
+                            (open ? "rotate-90" : "")
+                          }
+                        />
+                      </button>
 
-                  {open ? (
-                    <div className="replica-step-open mt-2 mb-3 space-y-2 rounded-lg border border-l-2 border-rule border-l-primary bg-background/70 p-3">
-                      {task.moduleRef ? (
-                        <Link
-                          href={"/learn/" + task.moduleRef}
-                          className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                        >
-                          <FolderOpen className="size-3" />
-                          用到的模块：{task.moduleRef}
-                        </Link>
-                      ) : null}
+                      {open ? (
+                        <div className="replica-step-open mt-1.5 mb-2.5 space-y-2 rounded-lg border border-l-2 border-rule border-l-primary bg-background/70 p-2.5">
+                          {task.moduleRef ? (
+                            <Link
+                              href={"/learn/" + task.moduleRef}
+                              className="inline-flex items-center gap-1 text-[14.5px] text-primary underline-offset-4 hover:underline"
+                            >
+                              <FolderOpen className="size-3" />
+                              用到的模块：{task.moduleRef}
+                            </Link>
+                          ) : null}
 
-                      {task.detail ? (
-                        <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                          {task.detail}
-                        </p>
-                      ) : null}
-
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {task.why ? (
-                          <details className="rounded-md bg-primary/5 px-2.5 py-1.5">
-                            <summary className="cursor-pointer text-sm font-medium text-primary">
-                              为什么有这步
-                            </summary>
-                            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                              {task.why}
+                          {task.detail ? (
+                            <p className="text-[15px] leading-relaxed whitespace-pre-line text-muted-foreground">
+                              <InlineMarkdown source={task.detail} />
                             </p>
-                          </details>
-                        ) : null}
+                          ) : null}
 
-                        {task.askAI ? (
-                          <details className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1.5 dark:border-blue-800 dark:bg-blue-950/30">
-                            <summary className="flex cursor-pointer items-center gap-1 text-sm font-medium text-blue-700 dark:text-blue-400">
-                              <MessageSquare className="size-3" />
-                              先问 AI
-                            </summary>
-                            <p className="mt-1.5 text-sm leading-relaxed text-blue-800 dark:text-blue-300">
-                              {task.askAI}
-                            </p>
-                          </details>
-                        ) : null}
+                          <div className="grid gap-1.5 sm:grid-cols-2">
+                            {task.why ? (
+                              <details className="rounded-md bg-primary/5 px-2.5 py-1.5">
+                                <summary className="cursor-pointer text-[15px] font-medium text-primary">
+                                  为什么有这步
+                                </summary>
+                                <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">
+                                  <InlineMarkdown source={task.why} />
+                                </p>
+                              </details>
+                            ) : null}
 
-                        {task.stuckPrompt ? (
-                          <details className="rounded-md border border-warn bg-warn-soft px-2.5 py-1.5">
-                            <summary className="flex cursor-pointer items-center gap-1 text-sm font-medium text-warn">
-                              <AlertTriangle className="size-3" />
-                              卡住了？
-                            </summary>
-                            <p className="mt-1.5 text-sm leading-relaxed text-warn">
-                              {task.stuckPrompt}
-                            </p>
-                          </details>
-                        ) : null}
+                            {task.askAI ? (
+                              <details className="rounded-md border border-primary/25 bg-primary/5 px-2.5 py-1.5">
+                                <summary className="flex cursor-pointer items-center gap-1 text-[15px] font-medium text-primary">
+                                  <MessageSquare className="size-3.5" />
+                                  先问 AI
+                                </summary>
+                                <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">
+                                  <InlineMarkdown source={task.askAI} />
+                                </p>
+                              </details>
+                            ) : null}
 
-                        {task.pitfalls && task.pitfalls.length > 0 ? (
-                          <details className="rounded-md border border-warn bg-warn-soft px-2.5 py-1.5">
-                            <summary className="flex cursor-pointer items-center gap-1 text-sm font-medium text-warn">
-                              <AlertTriangle className="size-3" />
-                              常见坑（{task.pitfalls.length}）
-                            </summary>
-                            <ul className="mt-1.5 space-y-1">
-                              {task.pitfalls.map((p, j) => (
-                                <li
-                                  key={j}
-                                  className="text-sm leading-relaxed text-warn"
-                                >
-                                  {p}
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        ) : null}
-                      </div>
+                            {task.stuckPrompt ? (
+                              <details className="rounded-md border border-warn bg-warn-soft px-2.5 py-1.5">
+                                <summary className="flex cursor-pointer items-center gap-1 text-[14.5px] font-medium text-warn">
+                                  <AlertTriangle className="size-3" />
+                                  卡住了？
+                                </summary>
+                                <p className="mt-1.5 text-[14.5px] leading-relaxed text-warn">
+                                  {task.stuckPrompt}
+                                </p>
+                              </details>
+                            ) : null}
+
+                            {task.pitfalls && task.pitfalls.length > 0 ? (
+                              <details className="rounded-md border border-warn bg-warn-soft px-2.5 py-1.5">
+                                <summary className="flex cursor-pointer items-center gap-1 text-[14.5px] font-medium text-warn">
+                                  <AlertTriangle className="size-3" />
+                                  常见坑（{task.pitfalls.length}）
+                                </summary>
+                                <ul className="mt-1.5 space-y-1">
+                                  {task.pitfalls.map((p, j) => (
+                                    <li
+                                      key={j}
+                                      className="text-[14.5px] leading-relaxed text-warn"
+                                    >
+                                      {p}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </details>
+                            ) : null}
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
-                  ) : null}
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-lg border">
+                <table className="w-full text-[14.5px]">
+                  <thead>
+                    <tr className="border-b bg-muted/50">
+                      <th className="px-3 py-2 text-left font-medium text-muted-foreground">
+                        做什么
+                      </th>
+                      <th className="px-3 py-2 text-left font-medium text-muted-foreground">
+                        用到的模块
+                      </th>
+                      <th className="hidden px-3 py-2 text-left font-medium text-muted-foreground sm:table-cell">
+                        关键文件
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {phase.tasks.map((task, i) => (
+                      <tr
+                        key={i}
+                        className={
+                          "border-b last:border-0 " +
+                          (i % 2 === 0 ? "bg-background" : "bg-muted/20")
+                        }
+                      >
+                        <td className="px-3 py-2">{task.label}</td>
+                        <td className="px-3 py-2">
+                          {task.moduleRef ? (
+                            <Link
+                              href={"/learn/" + task.moduleRef}
+                              className="text-primary underline-offset-4 hover:underline"
+                            >
+                              {task.moduleRef}
+                            </Link>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </td>
+                        <td className="hidden px-3 py-2 font-mono text-[14.5px] text-muted-foreground sm:table-cell">
+                          {task.file ?? "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">
-                    做什么
-                  </th>
-                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">
-                    用到的模块
-                  </th>
-                  <th className="hidden px-3 py-2 text-left font-medium text-muted-foreground sm:table-cell">
-                    关键文件
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {phase.tasks.map((task, i) => (
-                  <tr
-                    key={i}
-                    className={
-                      "border-b last:border-0 " +
-                      (i % 2 === 0 ? "bg-background" : "bg-muted/20")
-                    }
-                  >
-                    <td className="px-3 py-2">{task.label}</td>
-                    <td className="px-3 py-2">
-                      {task.moduleRef ? (
-                        <Link
-                          href={"/learn/" + task.moduleRef}
-                          className="text-primary underline-offset-4 hover:underline"
-                        >
-                          {task.moduleRef}
-                        </Link>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </td>
-                    <td className="hidden px-3 py-2 font-mono text-xs text-muted-foreground sm:table-cell">
-                      {task.file ?? "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          children
         )}
-
-        {/* 验收脚本：学生本机跑命令的参考（原工具箱 script tab 的内容）。 */}
-        {phase.acceptanceScript ? (
-          <details className="rounded-lg border border-rule/70 bg-card px-3 py-2">
-            <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              <FileText className="size-3.5" />
-              验收脚本（复制到学生项目的终端逐条跑）
-            </summary>
-            <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-xs leading-relaxed whitespace-pre">
-              {phase.acceptanceScript}
-            </pre>
-          </details>
-        ) : null}
-
-        {phase.acceptanceScript || phase.acceptanceDesc ? (
-          <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 dark:border-blue-800 dark:bg-blue-950/30">
-            <p className="text-xs text-blue-700 dark:text-blue-400">
-              验收证据在本阶段下方填写；正式提交交给右下角悬浮球的「验收」Tab——
-              那里能看到完整验收工具链。
-            </p>
-          </div>
-        ) : null}
       </div>
     </section>
   );
@@ -658,10 +818,10 @@ function PreKnowledgeSection({ entries }: { entries: PreKnowledgeEntry[] }) {
         onClick={() => setExpanded((v) => !v)}
         className="flex w-full items-center justify-between px-3 py-2 text-left"
       >
-        <div className="flex items-center gap-1.5 text-sm font-medium text-primary">
-          <span className="text-sm">📖</span>
-          前置知识速查
-          <span className="text-sm font-normal text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-2 text-[15px] font-medium text-primary">
+          <BookOpen className="size-4 shrink-0" />
+          <span className="shrink-0">前置知识速查</span>
+          <span className="hidden text-[14.5px] font-normal text-muted-foreground sm:inline">
             （{entries.length} 个词条，遇到不认识的先看这里）
           </span>
         </div>
@@ -673,18 +833,16 @@ function PreKnowledgeSection({ entries }: { entries: PreKnowledgeEntry[] }) {
         <div className="border-t border-primary/15 px-3 py-2">
           <ul className="space-y-1.5">
             {entries.map((e, i) => (
-              <li key={i} className="text-sm leading-relaxed">
-                <span className="font-medium text-foreground">
-                  {e.term}
-                </span>
+              <li key={i} className="text-[15px] leading-relaxed">
+                <span className="font-medium text-foreground">{e.term}</span>
                 <span className="text-muted-foreground">
                   {" —— "}
-                  {e.explanation}
+                  <InlineMarkdown source={e.explanation} />
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-[15px] text-muted-foreground">
             还有词不懂？在下方对话里直接问导师：「xxx 是什么意思？」
           </p>
         </div>

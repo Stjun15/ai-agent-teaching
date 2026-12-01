@@ -124,7 +124,7 @@ export function ReplicaLessonDrawer({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="打开本阶段讲义"
-        className="fixed top-[30%] right-0 z-30 hidden flex-col items-center rounded-l-lg border border-r-0 border-rule bg-card/90 px-1.5 py-3 text-xs text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-foreground lg:flex"
+        className="fixed top-[30%] right-0 z-30 hidden flex-col items-center rounded-l-lg border border-r-0 border-rule bg-card/90 px-1.5 py-3 text-[12.5px] text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-foreground lg:flex"
       >
         <FileText className="size-3" aria-hidden />
         <span className="mt-1 flex flex-col leading-4">
@@ -147,13 +147,13 @@ export function ReplicaLessonDrawer({
             aria-label={`阶段讲义：${phaseTitle}`}
             className="replica-drawer-in absolute inset-y-0 right-0 flex w-full max-w-[480px] flex-col border-l border-rule bg-card shadow-2xl max-md:inset-x-0 max-md:top-auto max-md:h-[85vh] max-md:max-w-none max-md:rounded-t-2xl max-md:border-t max-md:border-l-0"
           >
-            <header className="flex shrink-0 items-center gap-2 border-b border-rule/60 px-4 py-3">
+            <header className="flex shrink-0 items-center gap-2 border-b border-rule/60 px-4 py-2.5">
               <FileText className="size-4 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">
+                <p className="truncate text-base font-semibold">
                   本阶段详细讲义
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-[13px] text-muted-foreground">
                   {phaseTitle}
                   {content
                     ? ` · 约 ${(content.length / 10000).toFixed(1)} 万字`
@@ -181,7 +181,7 @@ export function ReplicaLessonDrawer({
                     key={`${i}-${item.slug}`}
                     type="button"
                     onClick={() => scrollToHeading(item.slug)}
-                    className="shrink-0 rounded-full border border-rule bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                    className="shrink-0 rounded-full border border-rule bg-background px-2.5 py-1 text-[12.5px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                   >
                     {item.text}
                   </button>
@@ -190,12 +190,12 @@ export function ReplicaLessonDrawer({
             ) : null}
 
             {loading ? (
-              <div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
+              <div className="flex flex-1 items-center justify-center gap-2 text-[14.5px] text-muted-foreground">
                 <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 正在加载讲义…
               </div>
             ) : error ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-sm text-danger">
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-[14.5px] text-danger">
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="size-4" />
                   讲义加载失败：{error}
@@ -207,7 +207,7 @@ export function ReplicaLessonDrawer({
             ) : content ? (
               <div
                 ref={bodyRef}
-                className="prose prose-sm dark:prose-invert min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4 max-md:px-4 [&_h2]:text-[1.15rem] [&_h2]:font-semibold [&_h3]:text-[1.02rem] [&_h3]:font-semibold [&_li]:text-[clamp(12px,1.6vw,15px)] [&_p]:text-[clamp(12px,1.6vw,15px)] [&_pre]:text-[clamp(11px,1.6vw,14px)] [&_table]:text-[clamp(11px,1.6vw,14px)]"
+                className="prose prose-sm dark:prose-invert min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5 max-md:px-4 [&_h2]:text-[1.15rem] [&_h2]:font-semibold [&_h3]:text-[1.02rem] [&_h3]:font-semibold [&_li]:text-[clamp(13px,1.6vw,15.5px)] [&_p]:text-[clamp(13px,1.6vw,15.5px)] [&_pre]:text-[clamp(12px,1.6vw,14px)] [&_table]:text-[clamp(12px,1.6vw,14px)]"
               >
                 <MarkdownView source={content} />
               </div>

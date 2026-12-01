@@ -1,75 +1,177 @@
 "use client";
 
 /**
- * 复刻页的验收证据区（自动核验版）。
+ * 复刻页的阶段验收区（页面内自动核验版）。
  *
- * 证据从哪来：学生点「附带项目代码」授权自己的项目目录 → 只读扫描白名单
- * 文件 → 存 sessionStorage 并同步写 `useCodeStore`。核对工作全部交给悬浮球
- * 的验收 Agent（verify_phase 工具按六阶段规则程序化核验，✓/✗ 由代码算出）。
- * 页面不再要求学生手写 8 条证据 —— 手填表单已被自动核验取代。
+ * 分工
+ * ----
+ * - 采集：学生授权项目目录 → 浏览器只读扫描白名单文件 → 快照存 sessionStorage；
+ * - 静态检查：对采集快照跑 `verifyPhase`（与悬浮球 verify_phase 同一套规则），
+ *   ✓/✗ 由代码算出，失败项带修复指引；
+ * - 运行验证：静态检查看不到的事实（真的起服务、真的重启）只能学生亲手确认，
+ *   面板给操作步骤，绝不由代码代勾；
+ * - 阶段通过：静态全过 + 运行全确认 → 记下通过时间（localStorage），
+ *   导航与动作条据此解锁「下一阶段」。
  *
- * 这里只剩三件事：
- * 1. 采集入口（附带项目代码 / 重新采集）；
- * 2. 六阶段核验状态条（每阶段由悬浮球的 verify_phase 出报告）；
- * 3. 验收结果摘要（点评分数 + 印章，数据与悬浮球同源）。
+ * 整模块点评是另一件事：六个阶段都通过后再交给点评 Agent 打分，单独一块，
+ * 不与阶段验收混在同一个分数里。
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, FolderOpen, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  ChevronRight,
+  FileText,
+  FolderOpen,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  XCircle,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useCodeStore } from "@/stores";
 import type { CollectResult } from "@/lib/collect-student-code";
+import {
+  buildCodeEvidence,
+  getCollectedSnapshot,
+} from "@/lib/collect-student-code";
+import { isPhaseComplete, type CheckResult } from "@/lib/auto-verify";
+import { getPhaseRules } from "@/lib/verify-rules";
+import {
+  clearPhaseVerified,
+  getPhaseProgress,
+  markPhaseVerified,
+  setRuntimeConfirm,
+  verifiedPhaseCount,
+} from "@/lib/replica-progress";
+import { refreshCheck } from "@/lib/replica-check-store";
+import {
+  usePhaseCheck,
+  useReplicaProgress,
+} from "@/hooks/use-replica-verification";
 
-/** 六阶段清单：与 verify-rules.ts 的阶段一一对应（只取展示信息）。 */
-const PHASES = [
-  { index: 0, title: "启动台" },
-  { index: 1, title: "对话骨架" },
-  { index: 2, title: "多步 Agent" },
-  { index: 3, title: "知识 + 数据库 + 点评" },
-  { index: 4, title: "页面连线" },
-  { index: 5, title: "结算" },
-] as const;
+interface CheckGroup {
+  label: string;
+  rows: Array<{ label: string; ok: boolean; detail: string; nested: boolean }>;
+  passed: number;
+}
 
-export function ReplicaAcceptance({ moduleId }: { moduleId: string }) {
+/** 把扁平的检查列表按「文件规则 → 子模式」重新分组（面板要分组计数）。 */
+function groupChecks(checks: readonly CheckResult[]): CheckGroup[] {
+  const groups: CheckGroup[] = [];
+  for (const check of checks) {
+    const nested = check.label.startsWith("  ");
+    const row = {
+      label: check.label.trim(),
+      ok: check.ok,
+      detail: check.detail,
+      nested,
+    };
+    if (nested && groups.length > 0) {
+      const group = groups[groups.length - 1];
+      group.rows.push(row);
+      if (check.ok) group.passed += 1;
+    } else {
+      groups.push({
+        label: check.label.trim(),
+        rows: [row],
+        passed: check.ok ? 1 : 0,
+      });
+    }
+  }
+  return groups;
+}
+
+function formatWhen(ts: number | null): string {
+  if (!ts) return "";
+  const date = new Date(ts);
+  const now = new Date();
+  const hm = date.toLocaleTimeString("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return date.toDateString() === now.toDateString()
+    ? `今天 ${hm}`
+    : `${date.toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" })} ${hm}`;
+}
+
+export function ReplicaAcceptance({
+  moduleId,
+  phaseIndex,
+  phaseTitle,
+  acceptanceScript,
+}: {
+  moduleId: string;
+  phaseIndex: number;
+  phaseTitle: string;
+  acceptanceScript?: string;
+}) {
+  const check = usePhaseCheck(phaseIndex);
+  const progress = useReplicaProgress();
+  const phaseProgress = getPhaseProgress(progress, phaseIndex);
+  const runtimeConfirmed = phaseProgress.runtimeOk;
+
   const validationStatus = useCodeStore((state) => state.validationStatus);
   const validationResult = useCodeStore((state) => state.validationResult);
 
   const [collecting, setCollecting] = useState(false);
-  const [codeEvidence, setCodeEvidence] = useState("");
-  const [codeFileCount, setCodeFileCount] = useState(0);
-  const [codeStoppedEarly, setCodeStoppedEarly] = useState(false);
+  const [stoppedEarly, setStoppedEarly] = useState(false);
   const [collectError, setCollectError] = useState<string | null>(null);
 
-  const hasCollected = codeEvidence !== "";
+  const report = check.report;
+  const groups = useMemo(
+    () => (report ? groupChecks(report.checks) : []),
+    [report],
+  );
+  const runtimeRules =
+    report?.runtime ?? getPhaseRules(phaseIndex)?.runtime ?? [];
+  const runtimeOk = runtimeRules.filter((item) =>
+    runtimeConfirmed.includes(item.label),
+  ).length;
+  const complete = isPhaseComplete(report, runtimeConfirmed);
+  const verified = phaseProgress.verifiedAt !== null;
+  const moduleVerified = verifiedPhaseCount(progress);
 
-  // 采集完成后把证据写进 CodeStore —— 悬浮球验收 Tab 的点评与 /api/chat 的
-  // verify_phase 都从这里拿到学生项目内容。
-  useEffect(() => {
-    if (codeEvidence === "") return;
-    useCodeStore.getState().setCode(codeEvidence);
-  }, [codeEvidence]);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // 进复刻清掉其它讲留下的草稿与点评结果（与 ModuleWorkspace 同一规则）。
   useEffect(() => {
     useCodeStore.getState().syncModule(moduleId);
   }, [moduleId]);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  // 刷新后把会话里还留着的采集快照还原成证据，交给悬浮球的点评请求。
+  useEffect(() => {
+    const snapshot = getCollectedSnapshot();
+    if (!snapshot) return;
+    const files = Object.entries(snapshot.files).map(([path, content]) => ({
+      path,
+      content,
+      truncated: false,
+    }));
+    useCodeStore.getState().setCode(buildCodeEvidence(files));
+  }, []);
 
-  /** FileList（webkitdirectory）→ 证据 Markdown + sessionStorage。 */
-  const applyCollected = async (
-    run: () => Promise<CollectResult>,
-  ) => {
+  // 达到/失去通过条件时同步落盘。报告为 null 或稀疏时不撤销历史通过 ——
+  // 那只是「这次没读到代码」，不是学生退步。
+  useEffect(() => {
+    if (!report || report.sparse) return;
+    if (complete) markPhaseVerified(phaseIndex);
+    else clearPhaseVerified(phaseIndex);
+  }, [complete, phaseIndex, report]);
+
+  /** FileList（webkitdirectory）→ 证据 Markdown + sessionStorage + 本阶段重算。 */
+  const applyCollected = async (run: () => Promise<CollectResult>) => {
     setCollecting(true);
     setCollectError(null);
     try {
       const result = await run();
-      const { buildCodeEvidence } = await import("@/lib/collect-student-code");
       const evidence = buildCodeEvidence(result.files);
-      setCodeEvidence(evidence);
-      setCodeFileCount(result.files.length);
-      setCodeStoppedEarly(result.stoppedEarly);
+      useCodeStore.getState().setCode(evidence);
+      setStoppedEarly(result.stoppedEarly);
+      refreshCheck(phaseIndex);
     } catch (error: unknown) {
       // 用户取消选择（AbortError）不当作失败，只清提示。
       if (error instanceof DOMException && error.name === "AbortError") {
@@ -85,17 +187,21 @@ export function ReplicaAcceptance({ moduleId }: { moduleId: string }) {
   };
 
   const handleCollect = async () => {
-    const { showDirectoryPickerSupported } = await import(
-      "@/lib/collect-student-code"
-    );
+    const { showDirectoryPickerSupported } =
+      await import("@/lib/collect-student-code");
     // secure context（HTTPS / localhost）：走 File System Access API。
     if (showDirectoryPickerSupported()) {
       await applyCollected(async () => {
-        const { collectStudentCode, getLastCollectResult } = await import(
-          "@/lib/collect-student-code"
-        );
+        const { collectStudentCode, getLastCollectResult } =
+          await import("@/lib/collect-student-code");
         await collectStudentCode();
-        return getLastCollectResult() ?? { files: [], stoppedEarly: false, skippedCount: 0 };
+        return (
+          getLastCollectResult() ?? {
+            files: [],
+            stoppedEarly: false,
+            skippedCount: 0,
+          }
+        );
       });
       return;
     }
@@ -104,43 +210,104 @@ export function ReplicaAcceptance({ moduleId }: { moduleId: string }) {
     inputRef.current?.click();
   };
 
-  const handleInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const files = event.target.files;
     if (!files || files.length === 0) return;
     await applyCollected(async () => {
-      const { collectFromFileList } = await import("@/lib/collect-student-code");
+      const { collectFromFileList } =
+        await import("@/lib/collect-student-code");
       return collectFromFileList(files);
     });
     event.target.value = "";
   };
 
+  /** 只重跑规则，不重新弹授权 —— 复核的是同一份已采集内容。 */
+  const runChecks = () => {
+    if (!getCollectedSnapshot()) {
+      void handleCollect();
+      return;
+    }
+    refreshCheck(phaseIndex);
+  };
+
   // 打开悬浮球的验收 Tab：开球 + 切模式，事件名与 FloatingChatBot 的监听一致。
-  const openAcceptance = () => {
+  const openModuleReview = () => {
     window.dispatchEvent(new Event("replica:open-acceptance"));
   };
 
-  const hint = useMemo(() => {
-    if (collecting) return "正在只读扫描你的项目…";
-    if (collectError) return collectError;
-    if (hasCollected) {
-      return `已采集 ${codeFileCount} 个文件${codeStoppedEarly ? "（达上限，仅一部分）" : ""}——去悬浮球说「帮我验收启动台」`;
-    }
-    return "点下方按钮授权你的项目文件夹，Agent 就能看到真实代码";
-  }, [collecting, collectError, hasCollected, codeFileCount, codeStoppedEarly]);
+  const staticPassed = report?.passed ?? 0;
+  const staticTotal = report?.total ?? 0;
+  const statusLabel = verified
+    ? "已通过"
+    : report?.sparse
+      ? "代码未匹配"
+      : report
+        ? "进行中"
+        : "未验收";
+  // 有快照但路径对不上时，重跑规则没有意义，顶部按钮改为重新采集；
+  // 还没采集时顶部不出按钮，入口只留下面采集卡里的那一个。
+  const topAction = report?.sparse ? "重新采集" : "重新验收";
+  const handleTopAction = report && !report.sparse ? runChecks : handleCollect;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* ---- 采集面板：唯一需要学生动手的地方 ---- */}
-      <div className="rounded-lg border bg-card px-4 py-3">
+      <p className="sr-only" aria-live="polite">
+        {`${phaseTitle}：静态检查 ${staticPassed} / ${staticTotal}，运行验证 ${runtimeOk} / ${runtimeRules.length}，${statusLabel}`}
+      </p>
+
+      {/* ---- 核验对象：说清核的是什么、不会做什么 ---- */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rule/70 bg-background/60 px-3 py-2">
+        <p className="flex min-w-0 items-start gap-1.5 text-[15px] text-muted-foreground">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span>
+            核验对象：{phaseTitle}（第 {phaseIndex + 1} 阶段）·
+            只读本阶段相关文件， 不执行你的代码
+          </span>
+        </p>
+        {report ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={collecting}
+            onClick={handleTopAction}
+          >
+            {collecting ? "采集中…" : topAction}
+          </Button>
+        ) : null}
+      </div>
+
+      {/* ---- 采集：唯一需要授权的地方 ---- */}
+      <div className="rounded-lg border bg-card px-3.5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold">项目代码采集</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+          <div className="flex min-w-0 items-start gap-2.5">
+            <FolderOpen className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-semibold">
+                {check.fileCount > 0
+                  ? `已收集 ${check.fileCount} 个文件`
+                  : "还没有采集项目代码"}
+              </h3>
+              <p className="mt-0.5 text-[13px] leading-relaxed break-words text-muted-foreground">
+                {collecting
+                  ? "正在只读扫描你的项目…"
+                  : collectError
+                    ? collectError
+                    : check.fileCount > 0
+                      ? `${check.samplePaths.join(" · ")}${check.fileCount > check.samplePaths.length ? " …" : ""}${check.collectedAt ? ` · 上次采集 ${formatWhen(check.collectedAt)}` : ""}${stoppedEarly ? "（达上限，仅一部分）" : ""}`
+                      : "点右侧按钮授权项目文件夹，只读扫描源码与配置，不碰 node_modules 与构建产物"}
+              </p>
+            </div>
           </div>
           <input
             ref={inputRef}
             type="file"
-            {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+            {...({ webkitdirectory: "", directory: "" } as Record<
+              string,
+              string
+            >)}
             multiple
             aria-hidden
             tabIndex={-1}
@@ -149,108 +316,256 @@ export function ReplicaAcceptance({ moduleId }: { moduleId: string }) {
           />
           <Button
             type="button"
-            variant={hasCollected ? "outline" : "default"}
+            variant="outline"
             size="sm"
             disabled={collecting}
             onClick={handleCollect}
           >
-            {hasCollected ? (
+            {check.fileCount > 0 ? (
               <RefreshCw className="mr-1.5 size-3.5" />
             ) : (
               <FolderOpen className="mr-1.5 size-3.5" />
             )}
-            {collecting ? "采集中…" : hasCollected ? "重新采集" : "附带项目代码"}
+            {collecting
+              ? "采集中…"
+              : check.fileCount > 0
+                ? "重新采集"
+                : "选择项目文件夹"}
           </Button>
         </div>
       </div>
 
-      {/* ---- 六阶段核验状态条：每阶段由 Agent 的 verify_phase 出报告 ---- */}
-      <nav
-        aria-label="核验阶段"
-        className="rounded-lg border bg-card px-3 py-4 sm:px-4"
-      >
-        <ol className="flex items-start">
-          {PHASES.map((phase, i) => {
-            const result = undefined as undefined | { passed: number; total: number };
-            const allPass =
-              result !== undefined && result.passed === result.total;
-            return (
-              <li
-                key={phase.index}
-                className={
-                  "flex min-w-0 items-start " +
-                  (i === PHASES.length - 1 ? "" : "flex-1")
-                }
-              >
-                <button
-                  type="button"
-                  onClick={openAcceptance}
-                  className="flex w-9 shrink-0 flex-col items-center gap-1"
-                  title={`去悬浮球核验「${phase.title}」`}
+      {report?.sparse ? (
+        <div className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2.5 text-[15px] leading-relaxed text-warn">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <span>
+            采集的文件里没有本阶段规则要求的任何路径——可能项目目录选错，或文件超出采集范围。
+            请确认选的是教学平台项目本体，再点「重新采集」。
+          </span>
+        </div>
+      ) : null}
+
+      {/* ---- 静态检查：按文件分组，失败项带修复指引 ---- */}
+      {report && !report.sparse ? (
+        <section aria-label="静态检查" className="flex flex-col gap-2">
+          {groups.map((group) => (
+            <div
+              key={group.label}
+              className="overflow-hidden rounded-lg border border-rule/70 bg-card"
+            >
+              <header className="flex items-center justify-between gap-2 border-b border-rule/60 bg-muted/25 px-3 py-1.5">
+                <h3 className="min-w-0 text-[14.5px] font-medium break-words">
+                  {group.label}
+                </h3>
+                <span
+                  className={
+                    "shrink-0 text-[12.5px] tabular-nums " +
+                    (group.passed === group.rows.length
+                      ? "text-ok"
+                      : "text-danger")
+                  }
                 >
-                  <span
+                  {group.passed} / {group.rows.length}
+                </span>
+              </header>
+              <ul>
+                {group.rows.map((row, i) => (
+                  <li
+                    key={row.label + i}
                     className={
-                      "flex size-7 items-center justify-center rounded-full border text-[10px] font-medium transition-colors " +
-                      (allPass
-                        ? "border-ok/60 bg-ok/10 text-ok"
-                        : result !== undefined
-                          ? "border-warn/60 bg-warn-soft text-warn"
-                          : "border-rule bg-background text-muted-foreground")
+                      "flex items-start gap-2 border-t border-rule/40 px-3 py-1.5 first:border-t-0 " +
+                      (row.nested ? "pl-8" : "")
                     }
                   >
-                    {allPass ? "✓" : result !== undefined ? "!" : phase.index + 1}
-                  </span>
-                  <span className="hidden text-[10px] text-muted-foreground sm:block">
-                    {phase.title}
-                  </span>
-                  <span className="hidden text-[10px] tabular-nums text-muted-foreground/70 sm:block">
-                    {result ? `${result.passed}/${result.total}` : "未验"}
-                  </span>
-                </button>
-                {i === PHASES.length - 1 ? null : (
-                  <span
-                    aria-hidden
-                    className="mt-[13px] h-px min-w-2 flex-1 bg-rule/60"
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          点任意阶段 → 悬浮球自动核验 → ✓ 逐条报告；运行期条目（重启实测等）按提示自己确认。
-        </p>
-      </nav>
-
-      {/* ---- 结果摘要：点评分数与印章（数据与悬浮球同源）---- */}
-      <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold">验收结果</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {validationStatus === "done" && validationResult
-              ? `最新点评 ${validationResult.totalScore} / 100 · ${validationResult.level}`
-              : "还没有点评结果。采集代码后去悬浮球核验、提交。"}
+                    {row.ok ? (
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />
+                    ) : (
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-[14.5px] leading-relaxed break-words">
+                        {row.label}
+                      </p>
+                      <p
+                        className={
+                          "mt-0.5 text-[13px] leading-relaxed break-words " +
+                          (row.ok ? "text-muted-foreground" : "text-danger")
+                        }
+                      >
+                        {row.ok ? row.detail : `未找到——${row.detail}`}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      ) : !report ? (
+        <div className="rounded-lg border border-dashed border-rule/70 px-4 py-4 text-center">
+          <p className="text-[15px] text-muted-foreground">
+            {verified
+              ? "这个阶段已记录为通过。本次会话还没采集代码，重新采集可以复核一遍。"
+              : "采集一次项目代码，这里会逐条列出本阶段的检查结果与修复指引。"}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span
-            aria-hidden
-            className={
-              "-rotate-6 rounded-md border-2 px-3 py-1.5 text-sm font-semibold tracking-[0.3em] " +
-              (validationStatus === "done"
-                ? "border-ok/70 text-ok/80"
-                : "border-warn/70 text-warn/80")
-            }
-          >
-            {validationStatus === "done" ? "已验收" : "待核验"}
-          </span>
-          <Button type="button" size="sm" onClick={openAcceptance}>
-            <Bot className="mr-1.5 size-3.5" />
-            去核验
-          </Button>
+      ) : null}
+
+      {/* ---- 运行验证：学生亲手确认，代码不代勾 ---- */}
+      {runtimeRules.length > 0 ? (
+        <section
+          aria-label="运行验证"
+          className="rounded-lg border border-warn/40 bg-warn-soft px-3 py-2.5"
+        >
+          <header className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-[15px] font-semibold text-warn">运行验证</h3>
+            <span className="text-[13px] text-warn tabular-nums">
+              已确认 {runtimeOk} / {runtimeRules.length} ·
+              静态检查替代不了这一步
+            </span>
+          </header>
+          <ul className="mt-2 space-y-2">
+            {runtimeRules.map((item) => {
+              const confirmed = runtimeConfirmed.includes(item.label);
+              return (
+                <li
+                  key={item.label}
+                  className="rounded-md border border-warn/25 bg-card/70 px-3 py-1.5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 text-[14.5px] font-medium">
+                        {confirmed ? (
+                          <CheckCircle2 className="size-3.5 shrink-0 text-ok" />
+                        ) : null}
+                        <span className="break-words">{item.label}</span>
+                      </p>
+                      <p className="mt-0.5 text-[13px] leading-relaxed break-words text-muted-foreground">
+                        {item.steps}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={confirmed ? "outline" : "default"}
+                      onClick={() =>
+                        setRuntimeConfirm(phaseIndex, item.label, !confirmed)
+                      }
+                    >
+                      {confirmed ? "撤销确认" : "确认通过"}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* ---- 阶段小结：三格对账，自动保存 ---- */}
+      <section aria-label="验收小结" className="flex flex-col gap-1.5">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-rule/70 bg-rule/60 sm:grid-cols-3">
+          <div className="bg-card px-3 py-2">
+            <dt className="text-[13px] text-muted-foreground">静态检查</dt>
+            <dd className="mt-0.5 text-[15px] font-medium tabular-nums">
+              {report?.sparse
+                ? "路径不匹配"
+                : staticTotal > 0
+                  ? `${staticPassed} / ${staticTotal}`
+                  : "未采集"}
+            </dd>
+          </div>
+          <div className="bg-card px-3 py-2">
+            <dt className="text-[13px] text-muted-foreground">运行验证</dt>
+            <dd className="mt-0.5 text-[15px] font-medium tabular-nums">
+              {runtimeOk} / {runtimeRules.length}
+            </dd>
+          </div>
+          <div className="bg-card px-3 py-2">
+            <dt className="text-[13px] text-muted-foreground">阶段状态</dt>
+            <dd
+              className={
+                "mt-0.5 text-[15px] font-medium " +
+                (verified
+                  ? "text-ok"
+                  : report
+                    ? "text-warn"
+                    : "text-muted-foreground")
+              }
+            >
+              {statusLabel}
+            </dd>
+          </div>
+        </dl>
+        <p className="text-[13px] text-muted-foreground">
+          验收结果自动保存 · 刷新不丢
+          {verified && phaseProgress.verifiedAt
+            ? ` · 通过于 ${formatWhen(phaseProgress.verifiedAt)}`
+            : ""}
+        </p>
+      </section>
+
+      {/* ---- 验收脚本：本机终端逐条跑 ---- */}
+      {acceptanceScript ? (
+        <details className="rounded-lg border border-rule/70 bg-card px-3 py-2">
+          <summary className="flex cursor-pointer items-center gap-1.5 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <FileText className="size-3.5" />
+            本阶段验收命令
+            <span className="text-[12.5px] font-normal">
+              可展开 · 完整版在讲义
+            </span>
+          </summary>
+          <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-[12.5px] leading-relaxed whitespace-pre">
+            {acceptanceScript}
+          </pre>
+        </details>
+      ) : null}
+
+      {/* ---- 整模块点评：计分项，六阶段全过后再提交 ---- */}
+      <section className="rounded-lg border bg-card px-3.5 py-2.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-[15px] font-semibold">整模块点评</h3>
+              <span className="rounded-full border border-rule bg-muted/40 px-2 py-0.5 text-[12.5px] text-muted-foreground">
+                计分项
+              </span>
+              <span className="inline-flex items-center gap-1 text-[13px] text-muted-foreground">
+                <Lock className="size-3" />
+                {moduleVerified} / 6
+              </span>
+            </div>
+            <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
+              六个阶段都验收通过后提交。点评 Agent
+              会给项目打分，并写入掌握度、学习报告与成长曲线。
+            </p>
+            {validationStatus === "done" && validationResult ? (
+              <p className="mt-1 text-[15px] text-ok">
+                最新点评 {validationResult.totalScore} / 100 ·{" "}
+                {validationResult.level}
+              </p>
+            ) : (
+              <p className="mt-1 text-[13.5px] text-muted-foreground">
+                还没有点评结果。
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={moduleVerified < 6}
+              onClick={openModuleReview}
+            >
+              <Bot className="mr-1.5 size-3.5" />
+              {moduleVerified < 6
+                ? `还差 ${6 - moduleVerified} 个阶段`
+                : "去点评"}
+              <ChevronRight className="ml-0.5 size-3.5" />
+            </Button>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
-

@@ -328,15 +328,34 @@ export function getLastCollectResult(): CollectResult | null {
   return lastCollectResult;
 }
 
-/** 从 sessionStorage 读最近一次采集的文件映射（服务端工具经请求转发使用）。 */
-export function getCollectedFiles(): Record<string, string> | null {
+/** 会话里最近一次采集的快照：文件映射 + 采集时间。 */
+export interface CollectedSnapshot {
+  files: Record<string, string>;
+  /** 采集完成时间（毫秒）；早期存储没有该字段时为 null。 */
+  at: number | null;
+}
+
+/** 从 sessionStorage 读最近一次采集快照（验收区与悬浮球共用同一份）。 */
+export function getCollectedSnapshot(): CollectedSnapshot | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.sessionStorage.getItem("ai-teaching:collected-code");
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { files: Record<string, string> };
-    return parsed.files ?? null;
+    const parsed = JSON.parse(raw) as {
+      files?: Record<string, string>;
+      at?: number;
+    };
+    if (!parsed.files) return null;
+    return {
+      files: parsed.files,
+      at: typeof parsed.at === "number" ? parsed.at : null,
+    };
   } catch {
     return null;
   }
+}
+
+/** 从 sessionStorage 读最近一次采集的文件映射（服务端工具经请求转发使用）。 */
+export function getCollectedFiles(): Record<string, string> | null {
+  return getCollectedSnapshot()?.files ?? null;
 }

@@ -109,6 +109,13 @@ export function useReplicaPhase(phaseCount: number): {
       const url = new URL(window.location.href);
       url.searchParams.set("phase", String(index));
       window.history.replaceState(null, "", url);
+      // 悬浮球据 ?phase=N 切线程与上下文；此前只在 popstate 时同步，
+      // 页面内点阶段按钮不触发 popstate，球会停在上一阶段（2026-12-01 修）。
+      window.dispatchEvent(
+        new CustomEvent("replica:phase-changed", {
+          detail: { phaseIndex: index },
+        }),
+      );
     }
     writeReplicaPhase(index);
   }, []);
