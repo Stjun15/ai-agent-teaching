@@ -13,7 +13,8 @@ function flat(tokens: InlineToken[]): string {
   return tokens
     .map((token) => {
       if (token.type === "text" || token.type === "code") return token.value;
-      if (token.type === "link") return `link(${token.href})[${flat(token.children)}]`;
+      if (token.type === "link")
+        return `link(${token.href})[${flat(token.children)}]`;
       return `${token.type}[${flat(token.children)}]`;
     })
     .join("");
@@ -71,7 +72,9 @@ describe("parseInline", () => {
   });
 
   it("识别粗体、斜体与链接", () => {
-    expect(flat(parseInline("**粗** 与 *斜*"))).toBe("strong[粗] 与 emphasis[斜]");
+    expect(flat(parseInline("**粗** 与 *斜*"))).toBe(
+      "strong[粗] 与 emphasis[斜]",
+    );
     expect(flat(parseInline("[文档](https://example.com)"))).toBe(
       "link(https://example.com)[文档]",
     );
@@ -176,7 +179,10 @@ describe("parseMarkdown", () => {
 
   it("CRLF 与裸 CR 都归一成 LF", () => {
     const blocks = parseMarkdown("第一段\r\n\r\n第二段\r");
-    expect(blocks.map((block) => block.type)).toEqual(["paragraph", "paragraph"]);
+    expect(blocks.map((block) => block.type)).toEqual([
+      "paragraph",
+      "paragraph",
+    ]);
   });
 
   it("原始 HTML 当纯文本，不产生任何 html token", () => {
@@ -185,6 +191,37 @@ describe("parseMarkdown", () => {
     expect(flat((blocks[0] as { children: InlineToken[] }).children)).toBe(
       "<script>alert(1)</script>",
     );
+  });
+
+  it("识别 GFM 管道表、列对齐与行内标记", () => {
+    const blocks = parseMarkdown(
+      "| 词 | 解释 | 备注 |\n| --- | :---: | ---: |\n| 终端 | 黑窗口 | 常用 |\n| **API** | 接口 | 少用 |",
+    );
+    expect(blocks).toHaveLength(1);
+    const table = blocks[0];
+    expect(table).toMatchObject({
+      type: "table",
+      align: ["left", "center", "right"],
+    });
+    if (table?.type !== "table") throw new Error("expected table");
+    expect(table.header.map(flat)).toEqual(["词", "解释", "备注"]);
+    expect(table.rows).toHaveLength(2);
+    expect(flat(table.rows[1][0])).toBe("strong[API]");
+  });
+
+  it("没有分隔行的竖线文本仍是段落（流式半成品）", () => {
+    const blocks = parseMarkdown("| 词 | 解释 |\n| 终端 | 黑窗 |");
+    expect(blocks.map((block) => block.type)).toEqual(["paragraph"]);
+  });
+
+  it("行内代码里的竖线不切列，缺列补空", () => {
+    const blocks = parseMarkdown(
+      "| 表达式 | 说明 |\n| --- | --- |\n| `a | b` | 位或 |\n| 只一列 |",
+    );
+    const table = blocks[0];
+    if (table?.type !== "table") throw new Error("expected table");
+    expect(flat(table.rows[0][0])).toBe("a | b");
+    expect(flat(table.rows[1][1])).toBe("");
   });
 });
 

@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 
 import {
+  parseInline,
   parseMarkdown,
   type InlineToken,
   type MarkdownBlock,
@@ -45,7 +46,7 @@ function renderInline(tokens: InlineToken[], keyPrefix: string): ReactNode[] {
         return (
           <code
             key={key}
-            className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] break-all"
+            className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] break-words"
           >
             {token.value}
           </code>
@@ -97,6 +98,13 @@ const HEADING_CLASS: Record<number, string> = {
 };
 
 const HEADING_TAGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
+
+/** 表格列对齐：与解析层记录的 align 一一对应。 */
+const TABLE_ALIGN: Record<"left" | "center" | "right", string> = {
+  left: "text-left",
+  center: "text-center",
+  right: "text-right",
+};
 
 /** 从行内 token 列表中提取纯文本，用于生成标题 id。 */
 function getPlainText(tokens: InlineToken[]): string {
@@ -258,6 +266,49 @@ function renderBlocks(blocks: MarkdownBlock[], keyPrefix: string): ReactNode[] {
 
       case "rule":
         return <hr key={key} className="border-border" />;
+
+      case "table":
+        // 宽表在气泡 / 抽屉里横向滚动，不撑破容器。
+        return (
+          <div key={key} className="overflow-x-auto rounded-md border">
+            <table className="w-full border-collapse text-[clamp(11px,1.7vw,14px)]">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  {block.header.map((cell, column) => (
+                    <th
+                      key={`${key}-th${column}`}
+                      scope="col"
+                      className={`px-2.5 py-1.5 align-top font-medium break-words ${
+                        TABLE_ALIGN[block.align[column] ?? "left"]
+                      }`}
+                    >
+                      {renderInline(cell, `${key}-th${column}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map((row, rowIndex) => (
+                  <tr
+                    key={`${key}-tr${rowIndex}`}
+                    className="border-t last:border-b-0"
+                  >
+                    {row.map((cell, column) => (
+                      <td
+                        key={`${key}-td${rowIndex}-${column}`}
+                        className={`px-2.5 py-1.5 align-top break-words ${
+                          TABLE_ALIGN[block.align[column] ?? "left"]
+                        }`}
+                      >
+                        {renderInline(cell, `${key}-td${rowIndex}-${column}`)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
     }
   });
 }
@@ -266,6 +317,17 @@ function renderBlocks(blocks: MarkdownBlock[], keyPrefix: string): ReactNode[] {
  * Markdown 渲染入口。空内容返回 `null`，让 `MessageItem` 的「正在思考…」
  * 占位逻辑保持现在的样子（不然会多出一个空段落把占位挤下去）。
  */
+/**
+ * 行内 Markdown：给气泡以外的说明文字复用同一套安全解析。
+ *
+ * 与 `MarkdownView` 共用 `renderInline`，所以「又出现一套渲染规则」的
+ * 风险为零；换行仍交给外层的 `whitespace-pre-line`，这里不插 `<br/>`。
+ */
+export function InlineMarkdown({ source }: { source: string }) {
+  const tokens = useMemo(() => parseInline(source), [source]);
+  return <>{renderInline(tokens, "inline")}</>;
+}
+
 export function MarkdownView({ source }: { source: string }) {
   // 流式输出期间 `source` 每次增量都会变，这里 memo 掉是为了避免
   // 「与内容无关的重渲染」也重跑一遍解析（例如 token 计数器更新）。

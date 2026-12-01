@@ -35,6 +35,28 @@ export function CitationPanel() {
 }
 
 /**
+ * 引用片段直接取自 wiki 原文，带着 `>`、`##`、`**` 这些源文件记号。
+ * 面板里展示的是「出处摘录」而不是正文，只保留可读文字 —— 否则学生看到的
+ * 是一屏未解析的 Markdown 符号。
+ */
+export function plainSnippet(snippet: string): string {
+  return snippet
+    .split("\n")
+    .map((line) =>
+      line
+        .replace(/^\s*>\s?/, "")
+        .replace(/^\s*#{1,6}\s+/, "")
+        .replace(/^\s*(?:[-*+]|\d+\.)\s+/, ""),
+    )
+    .join(" ")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
  * 引用条目列表（纯展示、无 store 依赖）。
  *
  * 2026-11-03 从 `<CitationPanel>` 拆出：消息气泡里的「引用了 N 个知识来源」
@@ -42,7 +64,11 @@ export function CitationPanel() {
  * 本身全仓没有挂载点，等于这段渲染代码从未生效。详情改挂到消息下方，
  * 与右栏复用同一份列表实现。
  */
-export function CitationList({ citations }: { citations: readonly Citation[] }) {
+export function CitationList({
+  citations,
+}: {
+  citations: readonly Citation[];
+}) {
   return (
     <ul className="flex flex-col gap-2">
       {citations.map((citation, index) => (
@@ -71,7 +97,7 @@ export function CitationList({ citations }: { citations: readonly Citation[] }) 
           </div>
 
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            {citation.snippet}
+            {plainSnippet(citation.snippet)}
           </p>
 
           <div className="mt-1.5 flex items-center gap-2">
