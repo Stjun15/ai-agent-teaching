@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
+import { AppChrome } from "@/components/layout/app-chrome";
 import { AuthGate } from "@/components/auth/auth-gate";
-import { FloatingChatBot } from "@/components/chat/floating-bot";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { TopNav } from "@/components/layout/top-nav";
 import { StudentBootstrap } from "@/components/student/student-bootstrap";
 import { ThemeBootstrap } from "@/components/settings/theme-choice";
 import { siteConfig } from "@/lib/site";
@@ -56,10 +54,7 @@ export default function RootLayout({
         <ThemeBootstrap />
         <AuthGate>
           <StudentBootstrap />
-          <TopNav />
-          {children}
-          <SiteFooter />
-          <FloatingChatBot />
+          <AppChrome>{children}</AppChrome>
         </AuthGate>
       </body>
     </html>

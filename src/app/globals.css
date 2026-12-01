@@ -73,33 +73,32 @@
 
   /* 墨与纸。
      背景不是纯白：纸有一点暖，压住页面，也压住长时间阅读的眩光。
-     primary 从原来的高饱和橙（oklch 0.48 0.12 55）降到墨蓝
-     —— 橙色作为大面积按钮色是「工具类 SaaS」的默认长相，
-     改成墨色后，强调色只出现在真正需要被点的地方。 */
-  --background: oklch(0.975 0.004 85);
-  --foreground: oklch(0.21 0.012 70);
-  --card: oklch(0.995 0.002 85);
-  --card-foreground: oklch(0.21 0.012 70);
-  --popover: oklch(0.995 0.002 85);
-  --popover-foreground: oklch(0.21 0.012 70);
-  --primary: oklch(0.34 0.055 250);
-  --primary-foreground: oklch(0.98 0.004 85);
-  --secondary: oklch(0.945 0.008 80);
-  --secondary-foreground: oklch(0.28 0.02 70);
-  --muted: oklch(0.955 0.005 80);
-  --muted-foreground: oklch(0.49 0.012 70);
-  --accent: oklch(0.93 0.014 78);
-  --accent-foreground: oklch(0.26 0.025 70);
-  --destructive: oklch(0.52 0.16 27);
-  --border: oklch(0.885 0.007 80);
-  --input: oklch(0.885 0.007 80);
-  --ring: oklch(0.45 0.05 250);
+     primary 统一为首页品牌绿 —— 登录、学习、报告与设置共用同一个行动色，
+     语义状态仍由 --ok / --warn / --danger 单独表达。 */
+  --background: #f9f7f5;
+  --foreground: #202622;
+  --card: #ffffff;
+  --card-foreground: #202622;
+  --popover: #ffffff;
+  --popover-foreground: #202622;
+  --primary: #32945a;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1ec;
+  --secondary-foreground: #28312b;
+  --muted: #f1f3ef;
+  --muted-foreground: #69716c;
+  --accent: #edf6ef;
+  --accent-foreground: #206b41;
+  --destructive: #c45a4a;
+  --border: #e1e6e0;
+  --input: #dfe5de;
+  --ring: #27824f;
 
   /* 工作台凹槽：比纸略深一点，靠明度差分区，不靠描边 */
-  --surface: oklch(0.945 0.006 80);
-  --surface-foreground: oklch(0.24 0.014 70);
-  /* 发丝线：0.925 比 border 更淡，用来切分同一张纸上的不同区块 */
-  --rule: oklch(0.925 0.006 82);
+  --surface: #f4f6f1;
+  --surface-foreground: #28312b;
+  /* 发丝线：用来切分同一张纸上的不同区块 */
+  --rule: #e8ebe6;
 
   /* 墨面：两个主题共用同一组值，避免深色下「深色卡片反转成浅色块」 */
   --ink: oklch(0.21 0.012 70);
@@ -108,18 +107,26 @@
   /* 三档语义色。饱和度取「能用明度读出含义」的下限：
      通过不该是荧光绿，警告也不该是交通锥橙 —— 它们在一个学习页面里
      每屏出现十几次，鲜艳就会把真正的内容压下去。 */
-  --ok: oklch(0.48 0.09 155);
-  --ok-soft: oklch(0.96 0.022 155);
-  --warn: oklch(0.55 0.1 72);
-  --warn-soft: oklch(0.965 0.028 78);
-  --danger: oklch(0.52 0.15 25);
-  --danger-soft: oklch(0.965 0.022 25);
+  --ok: #32945a;
+  --ok-soft: #edf6ef;
+  --warn: #d49324;
+  --warn-soft: #fff5df;
+  --danger: #c45a4a;
+  --danger-soft: #fbefec;
 
   --chart-1: oklch(0.52 0.09 250);
   --chart-2: oklch(0.55 0.08 175);
   --chart-3: oklch(0.42 0.05 200);
   --chart-4: oklch(0.68 0.11 75);
   --chart-5: oklch(0.58 0.1 25);
+}
+
+/* 首页复刻图的语义色只在首页表面生效，不改变工作台的全局状态色。 */
+.home-surface {
+  --ok: #32945a;
+  --ok-soft: #edf6ef;
+  --warn: #d49324;
+  --warn-soft: #fff5df;
 }
 
 .dark {
@@ -129,18 +136,18 @@
   --card-foreground: oklch(0.93 0.005 85);
   --popover: oklch(0.215 0.01 75);
   --popover-foreground: oklch(0.93 0.005 85);
-  --primary: oklch(0.62 0.07 250);
-  --primary-foreground: oklch(0.16 0.005 75);
-  --secondary: oklch(0.245 0.012 70);
-  --secondary-foreground: oklch(0.93 0.005 85);
-  --muted: oklch(0.245 0.012 70);
-  --muted-foreground: oklch(0.62 0.012 75);
-  --accent: oklch(0.245 0.012 70);
-  --accent-foreground: oklch(0.93 0.005 85);
-  --destructive: oklch(0.65 0.17 25);
-  --border: oklch(0.32 0.012 75);
-  --input: oklch(0.32 0.012 75);
-  --ring: oklch(0.55 0.06 250);
+  --primary: #6cc48d;
+  --primary-foreground: #102318;
+  --secondary: #29332c;
+  --secondary-foreground: #e9f0ea;
+  --muted: #29332c;
+  --muted-foreground: #a4b0a7;
+  --accent: #263b2e;
+  --accent-foreground: #dff2e4;
+  --destructive: #e27d6d;
+  --border: #354139;
+  --input: #3b493f;
+  --ring: #6cc48d;
 
   --surface: oklch(0.205 0.009 75);
   --surface-foreground: oklch(0.9 0.005 85);

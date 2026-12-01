@@ -19,7 +19,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
         // 区分的输入/操作块又各自描了更深的 border —— 两种边混在一屏里。
         // 收成一条：纸片一律用 --rule 裁切边，深浅只由底色与强调线表达。
         // 阴影一律不给 —— 纸是平铺的，浮起来的是按钮，不是内容。
-        "flex scroll-mt-24 flex-col gap-4 rounded-lg border border-rule bg-card py-6 text-card-foreground transition-colors",
+        "flex scroll-mt-24 flex-col gap-4 rounded-xl border border-rule bg-card py-6 text-card-foreground transition-colors",
         className,
       )}
       {...props}
@@ -57,7 +57,10 @@ function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="card-description"
-      className={cn("text-sm leading-relaxed text-muted-foreground", className)}
+      className={cn(
+        "text-[15px] leading-relaxed text-muted-foreground",
+        className,
+      )}
       {...props}
     />
   );

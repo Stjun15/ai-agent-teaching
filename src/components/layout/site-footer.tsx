@@ -1,19 +1,12 @@
 import Link from "next/link";
-import { Blocks } from "lucide-react";
 
-import { siteConfig } from "@/lib/site";
 import { PageContainer } from "@/components/ui/page-container";
+import { siteConfig } from "@/lib/site";
 
-/**
- * 全站页脚。
- *
- * 之前没有页脚：首页滚到底是一条模块列表，戛然而止 —— 页面没有「结束感」。
- * 页脚同时承担三件事：品牌收尾、快速入口、以及一句诚实的课程口径
- * （「评价来自 AI 点评，不替你背书」与本产品「不编造」的哲学一致）。
- */
+/** 全站页脚：与首页共用暖纸底色、品牌绿和内容轴线。 */
 export function SiteFooter() {
   return (
-    <footer className="mt-24 border-t bg-muted/30">
+    <footer className="mt-24 border-t border-border bg-background">
       <PageContainer
         size="shell"
         className="flex flex-col gap-6 py-10 sm:flex-row sm:items-start sm:justify-between"
@@ -21,13 +14,13 @@ export function SiteFooter() {
         <div className="max-w-sm">
           <div className="flex items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Blocks className="size-4" />
+              A
             </span>
             <span className="text-sm font-semibold">{siteConfig.name}</span>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             用 Agent 教 Agent —— 训练六项可迁移的 AI
-            协作能力。你的每一次作业都由教学 Agent 按公开的评分标准点评： AI
+            协作能力。你的每一次作业都由教学 Agent 按公开的评分标准点评：AI
             的评价不替你背书，掌握度由你自己一步步挣出来。
           </p>
         </div>
@@ -61,7 +54,7 @@ export function SiteFooter() {
           </div>
         </nav>
       </PageContainer>
-      <div className="border-t">
+      <div className="border-t border-border">
         <PageContainer
           size="shell"
           className="flex items-center justify-between py-4 text-xs text-muted-foreground"

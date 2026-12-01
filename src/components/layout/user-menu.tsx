@@ -64,9 +64,10 @@ export function notifyAuthChanged(): void {
 
 interface Props {
   className?: string;
+  compact?: boolean;
 }
 
-export function UserMenu({ className }: Props) {
+export function UserMenu({ className, compact = false }: Props) {
   const loggedIn = useSyncExternalStore(
     subscribeToken,
     tokenSnapshot,
@@ -122,7 +123,7 @@ export function UserMenu({ className }: Props) {
           window.location.href = "/auth";
         }}
         className={cn(
-          "flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors sm:h-auto sm:py-1.5 hover:bg-accent/60 hover:text-foreground",
+          "flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground sm:h-auto sm:py-1.5",
           className,
         )}
       >
@@ -137,15 +138,32 @@ export function UserMenu({ className }: Props) {
       <button
         type="button"
         onClick={() => setMenuOpen((value) => !value)}
+        aria-label="用户菜单"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
-        className="flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors sm:h-9 hover:bg-accent/60 hover:text-foreground"
+        className={cn(
+          "flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors sm:h-9",
+          compact
+            ? "h-9 px-0 hover:bg-transparent hover:text-foreground"
+            : "h-10 px-2.5 hover:bg-accent/60 hover:text-foreground",
+        )}
       >
-        <span className="flex size-5 items-center justify-center rounded-full bg-muted text-[11px]">
-          {username.slice(0, 1)}
+        <span
+          className={cn(
+            "flex items-center justify-center rounded-full",
+            compact
+              ? "size-9 bg-accent text-primary"
+              : "size-5 bg-muted text-[11px]",
+          )}
+        >
+          {compact ? <UserIcon className="size-5" /> : username.slice(0, 1)}
         </span>
-        <span className="max-w-[8rem] truncate">{username}</span>
-        <ChevronDown className="size-3.5" aria-hidden />
+        {compact ? null : (
+          <>
+            <span className="max-w-[8rem] truncate">{username}</span>
+            <ChevronDown className="size-3.5" aria-hidden />
+          </>
+        )}
       </button>
 
       {menuOpen ? (
