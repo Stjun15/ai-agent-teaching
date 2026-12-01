@@ -27,7 +27,8 @@ import { openBrowser, sleep } from "./lib/cdp-browser.mjs";
 import { BROWSERS } from "./lib/browser-registry.mjs";
 
 const APP = process.env.APP_URL ?? "http://localhost:3000";
-const PORT = 9347;
+// 每次运行使用不同调试端口，避免上一轮浏览器子进程尚未退出时误连旧页面。
+const PORT = 9300 + (process.pid % 500);
 const CONCEPT = process.env.CONCEPT ?? "llm-api";
 
 // AuthGate（v0.5.0 起）会拦无令牌的浏览器 —— 与 browser-acceptance.mjs 同一套路：
@@ -49,7 +50,11 @@ async function loginForToken() {
   return await res.json();
 }
 
-function authSeedSource(auth: { token: string; studentId: string; username: string }) {
+function authSeedSource(auth: {
+  token: string;
+  studentId: string;
+  username: string;
+}) {
   return `
     if (location.origin === ${JSON.stringify(APP_ORIGIN)}) {
       localStorage.setItem('ai-teaching:authToken', ${JSON.stringify(auth.token)});
@@ -109,9 +114,9 @@ async function main() {
 
   try {
     await session.send("Page.enable");
-    await session.send("Page.addScriptToEvaluateOnNewDocument", {
-      source: authSeedSource(auth),
-    });
+    // 在同 origin 的启动页写入真实 JWT，再导航；避免 Edge 对 about:blank
+    // 的 addScriptToEvaluateOnNewDocument 不保留 localStorage。
+    await session.evaluate(authSeedSource(auth));
     await session.send("Page.navigate", { url: `${APP}/learn/${CONCEPT}` });
 
     // 客户端 hydrate 是异步的，要等。等到「尚未测评」消失为止 ——
@@ -122,7 +127,14 @@ async function main() {
         "return document.body ? document.body.innerText : ''",
       );
       text = typeof value === "string" ? value : "";
-      if (text.includes("学习中心") && !text.includes("尚未测评")) break;
+      const onLesson = await session.evaluate(
+        `return location.pathname === ${JSON.stringify(`/learn/${CONCEPT}`)}`,
+      );
+      // 「原始」只出现在已灌入真实掌握度的说明里；导航栏和标题中的
+      // 「掌握度」在 SSR 阶段就有，不能作为 hydrate 完成信号。
+      if (onLesson && text.includes("原始") && !text.includes("尚未测评")) {
+        break;
+      }
       await sleep(500);
     }
 

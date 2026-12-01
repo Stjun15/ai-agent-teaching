@@ -32,7 +32,8 @@ import { BROWSERS } from "./lib/browser-registry.mjs";
 
 const APP = process.env.APP_URL ?? "http://localhost:3000";
 const DB_PATH = process.env.DB_PATH ?? "dev.db";
-const PORT = 9345;
+// 每次运行使用不同调试端口，避免上一轮 Edge 子进程尚未退出时误连旧页面。
+const PORT = 9300 + (process.pid % 500);
 
 // AuthGate（v0.5.0 起）会拦无令牌的浏览器 —— 报告页是客户端取数，必须先有身份。
 // 与 browser-acceptance.mjs 同一套路：内置评审账号换真 JWT，导航前种进 localStorage。
@@ -141,11 +142,10 @@ async function main() {
 
   try {
     await session.send("Page.enable");
-    // 身份要在应用脚本运行前就位：每个新文档加载前种 localStorage（与真人
-    // 登录同一签发路径换来的真 JWT，不是绕过鉴权）。
-    await session.send("Page.addScriptToEvaluateOnNewDocument", {
-      source: authSeedSource(auth),
-    });
+    // 身份必须落在应用 origin 的 localStorage：与真人登录同一签发路径换来的
+    // 真 JWT，不是绕过鉴权。先在同 origin 的启动页写入，再导航，避免 Edge
+    // 对 about:blank 的 addScriptToEvaluateOnNewDocument 不保留存储。
+    await session.evaluate(authSeedSource(auth));
     await session.send("Page.navigate", { url: `${APP}/report` });
 
     // 报告页是客户端取数（身份在浏览器里），所以要等：等到「正在汇总…」消失。
@@ -155,6 +155,36 @@ async function main() {
     for (let i = 0; i < 60; i++) {
       text = await readText(session);
       if (!text.includes("正在汇总") && text.includes("学习报告")) break;
+      await sleep(500);
+    }
+
+    // 标题是 SSR 的，details 要等水合后才挂载。先等真实 DOM 出现，再等两个
+    // 明细区各自客户端取数落定，避免加载态重渲染把刚打开的 details 带回折叠。
+    for (let i = 0; i < 60; i++) {
+      const ready = await session.evaluate(
+        "return document.querySelectorAll('details').length >= 4",
+      );
+      if (ready) break;
+      await sleep(500);
+    }
+    for (let i = 0; i < 60; i++) {
+      const loading = await session.evaluate(
+        "const text = document.body.textContent || ''; return text.includes('正在加载错题本') || text.includes('正在加载 Prompt 历史')",
+      );
+      if (!loading) break;
+      await sleep(500);
+    }
+
+    // 报告明细采用渐进披露：默认折叠。验收要核对的是展开后的真实数据，
+    // 所以先打开 details，再读 innerText；不能把“默认折叠”误判成数据缺失。
+    await session.evaluate(
+      "document.querySelectorAll('details summary').forEach((node) => { if (!node.parentElement.open) node.click(); })",
+    );
+    // 明细各自客户端取数，展开并不代表请求已完成。按本次数据库真值等待，
+    // 避免网络较慢时把“仍在加载”误判成“分数没渲染”。
+    for (let i = 0; i < 60; i++) {
+      text = await readText(session);
+      if (text.includes(String(prompt.score))) break;
       await sleep(500);
     }
 
