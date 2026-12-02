@@ -11,6 +11,7 @@ import { ExplainFullscreen } from "@/components/learn/explain-fullscreen";
 import { KnowledgeCard } from "@/components/learn/knowledge-card";
 import { MasteryCard } from "@/components/learn/mastery-card";
 import { MasteryCheck } from "@/components/learn/mastery-check";
+import { NextLessonTeaser } from "@/components/learn/next-lesson-teaser";
 import { ObservePanel } from "@/components/learn/observe-panel";
 import { PathAdjustmentList } from "@/components/learn/path-adjustment-list";
 import { PracticePanel } from "@/components/learn/practice-panel";
@@ -549,6 +550,21 @@ export function ModuleWorkspace({
                     moduleName={teachingModule.name}
                   />
                 </div>
+
+                {/* 下一讲预告：一讲的收尾，勾住好奇心。最后一讲没有下一讲，
+                    不渲染；判定没过也显示 —— 它也是回来再练一次的理由。 */}
+                {nextModule !== null ? (
+                  <div className="mt-4">
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>下一讲预告</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <NextLessonTeaser nextModule={nextModule} />
+                      </CardContent>
+                    </Card>
+                  </div>
+                ) : null}
               </>
             ) : null}
 
