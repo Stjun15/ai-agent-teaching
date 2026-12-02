@@ -137,6 +137,31 @@ const deductionSchema = z.number().transform((value) => Math.abs(value));
  *    总分实际上是按残缺的评分标准算的 —— 这种错误不拦，学生会看到一个
  *    看似合理却不可复核的分数。
  */
+/**
+ * 通过答案附带的「反面示范」。
+ *
+ * 为什么只在通过后给
+ * ----------------
+ * 没通过的学生的 issues/suggestions 已经足够具体，再塞一个反例只会增加
+ * 认知负担；通过的学生的盲区恰恰是「看不出哪里还能错」—— 给一个像模像样
+ * 但会失分的对照物，训练的是质量判断。
+ *
+ * 反例不是学生原文，也不是可直接提交的正确答案：它是教学材料。
+ */
+const reviewerCounterExampleSchema = z.object({
+  /** 刻意写坏的同类答案。 */
+  answer: z.string(),
+  /** 对照 rubric 的扣分规则，说明它会丢在哪些维度、大概落到哪个档。 */
+  why_low_score: z.string(),
+  /** 失分涉及的维度名，至少一个，便于界面按维度展示。 */
+  related_dimensions: z.array(z.string()).min(1),
+});
+
+/** 点评 Agent 的「反面示范」类型。 */
+export type ReviewerCounterExample = z.infer<
+  typeof reviewerCounterExampleSchema
+>;
+
 export const ReviewerOutputSchema = z
   .object({
     total_score: z.number().min(0).max(100),
@@ -172,6 +197,11 @@ export const ReviewerOutputSchema = z
       }),
     ),
     progress_note: z.string().optional(),
+    /**
+     * 通过（>= 75）时附带的反面示范；其余情况模型必须返回 null。
+     * nullish 兼容旧版 prompt 尚未输出该字段的情况。
+     */
+    counter_example: reviewerCounterExampleSchema.nullish(),
     next_action: z.enum(["retry", "pass", "lower_difficulty"]),
     /**
      * Skill 个性通过条件的判定结果。

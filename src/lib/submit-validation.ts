@@ -19,11 +19,7 @@ import {
 
 /** 提交管线的可观测节点 —— 供悬浮球的工具链面板逐步点亮。 */
 export type ValidationPipelineStep =
-  | "identity"
-  | "session"
-  | "validate"
-  | "normalize"
-  | "store";
+  "identity" | "session" | "validate" | "normalize" | "store";
 
 export async function submitValidation({
   moduleId,
@@ -37,7 +33,11 @@ export async function submitValidation({
   sessionId: string | null;
   /** 管线节点回调：每个阶段完成时触发一次（不传则静默，行为与旧版一致）。 */
   onStep?: (step: ValidationPipelineStep) => void;
-}): Promise<{ sessionId: string; usedFallback: boolean; response: ValidateResponse }> {
+}): Promise<{
+  sessionId: string;
+  usedFallback: boolean;
+  response: ValidateResponse;
+}> {
   const text = content.trim();
   if (text === "") {
     throw new ApiError(0, "EMPTY_CONTENT", "先写下点什么，再提交点评。", true);
@@ -77,23 +77,30 @@ export async function submitValidation({
     });
     onStep?.("validate");
 
-    useCodeStore.getState().resolveValidation({
-      id: "",
-      studentId,
-      sessionId: currentSession,
-      taskType: store.taskType,
-      totalScore: result.totalScore,
-      level: result.level,
-      isCorrect: result.isCorrect,
-      dimensions: result.dimensions,
-      issues: result.issues.map(normalizeIssue),
-      suggestions: result.suggestions.map(normalizeSuggestion),
-      createdAt: new Date().toISOString(),
-    });
+    useCodeStore.getState().resolveValidation(
+      {
+        id: "",
+        studentId,
+        sessionId: currentSession,
+        taskType: store.taskType,
+        totalScore: result.totalScore,
+        level: result.level,
+        isCorrect: result.isCorrect,
+        dimensions: result.dimensions,
+        issues: result.issues.map(normalizeIssue),
+        suggestions: result.suggestions.map(normalizeSuggestion),
+        createdAt: new Date().toISOString(),
+      },
+      result.counterExample ?? null,
+    );
     onStep?.("normalize");
     onStep?.("store");
 
-    return { sessionId: currentSession, usedFallback: result.usedFallback, response: result };
+    return {
+      sessionId: currentSession,
+      usedFallback: result.usedFallback,
+      response: result,
+    };
   } catch (error) {
     useCodeStore
       .getState()

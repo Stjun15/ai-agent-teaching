@@ -13,6 +13,8 @@ export interface ValidateResponse {
   level: ValidationResult["level"];
   isCorrect: boolean;
   dimensions: ValidationResult["dimensions"];
+  /** 通过（>= 75）时附带的「会丢分的反面写法」；其余情况为 null。 */
+  counterExample?: CounterExample | null;
   /** ⚠️ 路由原样透传点评输出，字段是 snake_case（related_dimension 等）。 */
   issues: Array<{
     type: ValidationResult["issues"][number]["type"];
@@ -31,6 +33,15 @@ export interface ValidateResponse {
   nextAction: "pass" | "retry" | "lower_difficulty";
   success: boolean;
   usedFallback: boolean;
+}
+
+/** 通过点评附带的反面示范（已归一化为 camelCase）。 */
+export interface CounterExample {
+  /** 刻意写坏的同类答案。 */
+  answer: string;
+  /** 对照 rubric 扣分规则的解释：会丢在哪、扣多少、大概多少分。 */
+  whyLowScore: string;
+  relatedDimensions: string[];
 }
 
 /** 建议对象 → 一行可读文本：`【高】做法（例：…）`。 */

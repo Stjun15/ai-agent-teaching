@@ -52,7 +52,10 @@ import {
 import { analyzePath, writeAdjustments } from "@/lib/agent/path-adjuster";
 import { findModule } from "@/lib/modules";
 import { masteryScoreFromPromptScore } from "@/lib/scores";
-import { runValidationLoop } from "@/lib/agent/orchestrator/validation-loop";
+import {
+  PASS_SCORE,
+  runValidationLoop,
+} from "@/lib/agent/orchestrator/validation-loop";
 import { readPracticeTask, readDemoContent } from "@/lib/teaching-script";
 import { ValidateSchema, type ValidateInput } from "@/schemas";
 
@@ -108,7 +111,9 @@ export async function POST(request: Request): Promise<Response> {
     // 会话 = 一次连续的学习过程，同一题在同一会话里的第 N 次提交
     // 就是第 N 次尝试。会话重置 → 计数归零，与 reviewer prompt
     // 「连续 3 次未通过 → 降难度」的语义一致。
-    const existingResults = await validationResultDb.listBySession(body.sessionId);
+    const existingResults = await validationResultDb.listBySession(
+      body.sessionId,
+    );
     const attemptNumber = existingResults.length + 1;
 
     // 示范代码：code / tool 类任务注入 demo（来自概念页"示范代码"节）。
@@ -247,6 +252,16 @@ export async function POST(request: Request): Promise<Response> {
       nextAction: result.nextAction,
       success: result.success,
       usedFallback: result.usedFallback,
+      // 通过（>= 75，良好档起）才有的反面示范：snake_case → 展示层 camelCase。
+      // 分数门槛在代码里再守一道：模型偶尔会把「通过的答案」理解宽，低分不该看到反例。
+      counterExample:
+        review.total_score >= PASS_SCORE && review.counter_example
+          ? {
+              answer: review.counter_example.answer,
+              whyLowScore: review.counter_example.why_low_score,
+              relatedDimensions: review.counter_example.related_dimensions,
+            }
+          : null,
     });
   } catch (error) {
     return jsonError(

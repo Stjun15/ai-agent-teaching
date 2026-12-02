@@ -23,6 +23,7 @@ import { create } from "zustand";
 
 import type { CodeLanguage } from "@/lib/languages";
 import type { ValidationResult } from "@/lib/db";
+import type { CounterExample } from "@/lib/validation-response";
 
 /**
  * 值域已收敛到 `lib/languages.ts`；这里重导出历史名字，
@@ -48,6 +49,13 @@ export interface CodeState {
   validationStatus: ValidationStatus;
   /** 最近一次校验结果；未校验时为 `null`。 */
   validationResult: ValidationResult | null;
+  /**
+   * 通过点评（>= 75）附带的「反面示范」。
+   *
+   * 不复用 `ValidationResult`：那是数据库行的形状，反例不落库；
+   * 而且它只在接口响应里出现一次，放进库行类型会误导后续读写。
+   */
+  validationCounterExample: CounterExample | null;
   /** 校验失败（网络/服务端问题）时的原因，与「校验不通过」不是一回事。 */
   validationError: string | null;
   /** 本模块内已提交的校验次数 —— 对应 `PromptHistory.attemptNumber`。 */
@@ -63,7 +71,10 @@ export interface CodeState {
   setLanguage: (language: CodeLanguage) => void;
   setTaskType: (taskType: TaskType) => void;
   beginValidation: () => void;
-  resolveValidation: (result: ValidationResult) => void;
+  resolveValidation: (
+    result: ValidationResult,
+    counterExample?: CounterExample | null,
+  ) => void;
   failValidation: (message: string) => void;
   clear: () => void;
 }
@@ -76,6 +87,7 @@ export const useCodeStore = create<CodeState>((set) => ({
   taskType: "code",
   validationStatus: "idle",
   validationResult: null,
+  validationCounterExample: null,
   validationError: null,
   attempt: 0,
 
@@ -95,6 +107,7 @@ export const useCodeStore = create<CodeState>((set) => ({
             taskType: "code",
             validationStatus: "idle",
             validationResult: null,
+            validationCounterExample: null,
             validationError: null,
             attempt: 0,
           },
@@ -109,8 +122,13 @@ export const useCodeStore = create<CodeState>((set) => ({
       attempt: state.attempt + 1,
     })),
 
-  resolveValidation: (validationResult) =>
-    set({ validationStatus: "done", validationResult, validationError: null }),
+  resolveValidation: (validationResult, counterExample = null) =>
+    set({
+      validationStatus: "done",
+      validationResult,
+      validationCounterExample: counterExample,
+      validationError: null,
+    }),
 
   failValidation: (validationError) =>
     set({ validationStatus: "error", validationError }),
@@ -120,6 +138,7 @@ export const useCodeStore = create<CodeState>((set) => ({
       code: "",
       validationStatus: "idle",
       validationResult: null,
+      validationCounterExample: null,
       validationError: null,
       attempt: 0,
     }),

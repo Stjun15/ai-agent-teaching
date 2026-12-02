@@ -28,7 +28,13 @@
 import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CircleCheck, Loader2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronDown,
+  CircleCheck,
+  Lightbulb,
+  Loader2,
+} from "lucide-react";
 
 import { CodeEditor } from "@/components/code/code-editor";
 import { Button } from "@/components/ui/button";
@@ -131,6 +137,9 @@ export function ValidationReport({
   const router = useRouter();
   const status = useCodeStore((state) => state.validationStatus);
   const result = useCodeStore((state) => state.validationResult);
+  const counterExample = useCodeStore(
+    (state) => state.validationCounterExample,
+  );
   const error = useCodeStore((state) => state.validationError);
 
   if (status === "validating") {
@@ -244,6 +253,37 @@ export function ValidationReport({
             ))}
           </ul>
         </div>
+      ) : null}
+
+      {/* 通过后的加餐：反面示范（默认收起，想练判断力的学生自己打开）。 */}
+      {counterExample ? (
+        <details className="group rounded-md border border-rule bg-muted/20 px-3 py-2">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium">
+            <Lightbulb className="size-3.5 shrink-0 text-primary" aria-hidden />
+            进阶加餐：看一个会丢分的反面写法
+            <ChevronDown className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-2 flex flex-col gap-2 border-t border-rule pt-2 text-xs leading-relaxed">
+            <div>
+              <p className="text-muted-foreground">反面示范</p>
+              <pre className="mt-1 rounded bg-background px-2 py-1.5 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+                {counterExample.answer}
+              </pre>
+            </div>
+            <p>
+              <span className="text-muted-foreground">为什么低分：</span>
+              {counterExample.whyLowScore}
+            </p>
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-muted-foreground">涉及维度</span>
+              {counterExample.relatedDimensions.map((dimension) => (
+                <Badge key={dimension} variant="muted">
+                  {dimension}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        </details>
       ) : null}
 
       {/* 未通过时先送学生回源头补概念，再回来改 —— 只在真实点评时给，
