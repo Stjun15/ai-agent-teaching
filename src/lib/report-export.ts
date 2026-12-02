@@ -1,0 +1,393 @@
+/**
+ * 学习报告导出（HTML / Markdown）
+ *
+ * 为什么放在 lib 里而不是组件里
+ * --------------------------
+ * 导出是「把一份 `ReportResponse` 变成一篇文章」，不碰 DOM、不碰 React。
+ * 纯函数才能被单测覆盖，也才能保证 HTML 与 Markdown 两个格式读的是同一份
+ * 口径（百分比、`/ 100`、未测评）—— 两边各写一遍，数字迟早对不上。
+ *
+ * 为什么不用 html2canvas / jsPDF
+ * ---------------------------
+ * 多一个重依赖，换来的是「截屏式 PDF」：文字不可选、深色主题会印成黑底。
+ * 这里的 PDF 走浏览器打印，HTML 与 Markdown 走纯文本生成，零依赖。
+ *
+ * 口径与报告页一致
+ * --------------
+ * - 掌握度 0~5，展示时经 `masteryToPercent` 转百分制并保留原始值；
+ * - 点评分 0~100，与掌握度不是同一量纲，不能混写；
+ * - 没有证据一律写「未测评」，不写 0 分。
+ */
+import {
+  MASTERY_MAX_SCORE,
+  MASTERY_PASS_SCORE,
+  PROMPT_SCORE_MAX,
+  masteryToPercent,
+} from "@/lib/scores";
+import { siteConfig } from "@/lib/site";
+import type { ReportResponse } from "@/schemas";
+
+const NOT_MEASURED = "未测评";
+
+interface OverviewRow {
+  label: string;
+  value: string;
+  note: string;
+}
+
+/** 总览四格，HTML 与 Markdown 共用一份口径。 */
+function overviewRows(report: ReportResponse): OverviewRow[] {
+  const { overview } = report;
+  const hasMastery = report.masteryTrend.length > 0;
+
+  return [
+    {
+      label: "已掌握模块",
+      value: `${overview.completedModules} 个`,
+      note: `掌握度达到 ${MASTERY_PASS_SCORE} / ${MASTERY_MAX_SCORE} 的模块数`,
+    },
+    {
+      label: "平均掌握度",
+      value: hasMastery
+        ? `${masteryToPercent(overview.averageMastery)} / 100`
+        : "—",
+      note: hasMastery
+        ? `原始值 ${overview.averageMastery} / ${MASTERY_MAX_SCORE}`
+        : "尚无掌握度记录（不是 0 分）",
+    },
+    {
+      label: "累计答题",
+      value: `${overview.totalQuestions} 题`,
+      note: "来自真实的答题与点评记录",
+    },
+    {
+      label: "Prompt 平均分",
+      value: `${overview.averagePromptScore} / ${PROMPT_SCORE_MAX}`,
+      note: "点评 Agent 的 rubric 总分，与掌握度不是同一量纲",
+    },
+  ];
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function dateStamp(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function timeStamp(date: Date): string {
+  return `${dateStamp(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** `学习报告-2026-12-02.md`；文件名带日期，导多份不会互相覆盖。 */
+export function reportFileName(
+  extension: "pdf" | "html" | "md",
+  date: Date,
+): string {
+  return `学习报告-${dateStamp(date)}.${extension}`;
+}
+
+/** Markdown 表格单元格：`|` 会截断表格，换行会把一行拆成两行。 */
+function mdCell(text: string): string {
+  return text.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+}
+
+export function buildReportMarkdown(
+  report: ReportResponse,
+  generatedAt: Date,
+): string {
+  const lines: string[] = [];
+  const hasMastery = report.masteryTrend.length > 0;
+
+  lines.push("# 学习报告", "");
+  lines.push(
+    `> 生成时间：${timeStamp(generatedAt)} · ${siteConfig.name}`,
+    "> 所有数字来自真实学习记录；「未测评」不等于 0 分。",
+    "",
+  );
+
+  lines.push("## 总览", "");
+  lines.push("| 指标 | 数值 | 说明 |", "| --- | --- | --- |");
+  for (const row of overviewRows(report)) {
+    lines.push(
+      `| ${mdCell(row.label)} | ${mdCell(row.value)} | ${mdCell(row.note)} |`,
+    );
+  }
+  lines.push("");
+
+  lines.push("## 六项子能力", "");
+  lines.push("| 能力 | 分数 | 样本 | 来源模块 |", "| --- | --- | --- | --- |");
+  for (const ability of report.subAbilityEvidence) {
+    const score =
+      ability.score === null
+        ? NOT_MEASURED
+        : `${ability.score} / ${MASTERY_MAX_SCORE}（${masteryToPercent(ability.score)} / 100）`;
+    lines.push(
+      `| ${mdCell(ability.label)} | ${score} | ${ability.samples} 条 | ${mdCell(ability.modules.join("、"))} |`,
+    );
+  }
+  lines.push("");
+
+  lines.push("## 评分维度（Prompt）", "");
+  if (report.promptDimensions.length === 0) {
+    lines.push("暂无点评记录 —— 维度要等点评 Agent 打过分才会出现。", "");
+  } else {
+    lines.push("| 维度 | 平均分 | 样本 |", "| --- | --- | --- |");
+    for (const dimension of report.promptDimensions) {
+      lines.push(
+        `| ${mdCell(dimension.name)} | ${dimension.averageScore} / ${PROMPT_SCORE_MAX} | ${dimension.samples} 次 |`,
+      );
+    }
+    lines.push("");
+  }
+
+  lines.push("## 掌握度趋势", "");
+  if (!hasMastery) {
+    lines.push("暂无掌握度记录。", "");
+  } else {
+    lines.push("| 日期 | 掌握度 | 百分制 |", "| --- | --- | --- |");
+    for (const point of report.masteryTrend) {
+      lines.push(
+        `| ${point.date} | ${point.score} / ${MASTERY_MAX_SCORE} | ${masteryToPercent(point.score)} / 100 |`,
+      );
+    }
+    lines.push("");
+  }
+
+  lines.push("## 薄弱点", "");
+  if (report.weaknesses.length === 0) {
+    lines.push("还没有错题记录。", "");
+  } else {
+    for (const weak of report.weaknesses) {
+      lines.push(`- \`${weak.concept}\`：${weak.issue}`);
+    }
+    lines.push("");
+  }
+
+  lines.push("## 建议", "");
+  if (report.recommendations.length === 0) {
+    lines.push("暂无建议。", "");
+  } else {
+    for (const item of report.recommendations) {
+      lines.push(`- ${item}`);
+    }
+    lines.push("");
+  }
+
+  lines.push("## 路径调整", "");
+  if (report.adjustments.length === 0) {
+    lines.push("暂无路径调整记录。", "");
+  } else {
+    for (const adjustment of report.adjustments) {
+      // 历史数据里有一部分调整没有 `action`（只有 type），不能印出一个孤零零的箭头。
+      const action = adjustment.action ? ` → ${adjustment.action}` : "";
+      lines.push(`- ${adjustment.date} · ${adjustment.reason}${action}`);
+    }
+    lines.push("");
+  }
+
+  lines.push("---", "");
+  lines.push(
+    `由 ${siteConfig.name} 生成。完整错题本与 Prompt 历史请在平台的「学习报告」页查看。`,
+    "",
+  );
+
+  return lines.join("\n");
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** 一段横向比例条，用来在 HTML 里直观看分数（0~100）。 */
+function bar(percent: number): string {
+  const width = Math.min(Math.max(percent, 0), 100);
+  return `<span class="bar"><span class="bar-fill" style="width: ${width}%"></span></span>`;
+}
+
+export function buildReportHtml(
+  report: ReportResponse,
+  generatedAt: Date,
+): string {
+  const hasMastery = report.masteryTrend.length > 0;
+
+  const overview = overviewRows(report)
+    .map(
+      (row) => `<div class="stat">
+        <div class="stat-label">${escapeHtml(row.label)}</div>
+        <div class="stat-value">${escapeHtml(row.value)}</div>
+        <div class="stat-note">${escapeHtml(row.note)}</div>
+      </div>`,
+    )
+    .join("\n");
+
+  const abilities = report.subAbilityEvidence
+    .map((ability) => {
+      const percent =
+        ability.score === null ? null : masteryToPercent(ability.score);
+      const score =
+        percent === null
+          ? `未测评`
+          : `${ability.score} / ${MASTERY_MAX_SCORE} · ${percent} / 100`;
+      return `<tr>
+        <td>${escapeHtml(ability.label)}</td>
+        <td class="num">${escapeHtml(score)}</td>
+        <td>${percent === null ? "" : bar(percent)}</td>
+        <td class="muted">${ability.samples} 条 · ${escapeHtml(ability.modules.join("、"))}</td>
+      </tr>`;
+    })
+    .join("\n");
+
+  const dimensions =
+    report.promptDimensions.length === 0
+      ? `<p class="empty">暂无点评记录 —— 维度要等点评 Agent 打过分才会出现。</p>`
+      : `<table>
+          <thead><tr><th>维度</th><th>平均分</th><th></th><th>样本</th></tr></thead>
+          <tbody>${report.promptDimensions
+            .map(
+              (dimension) => `<tr>
+                <td>${escapeHtml(dimension.name)}</td>
+                <td class="num">${dimension.averageScore} / ${PROMPT_SCORE_MAX}</td>
+                <td>${bar(dimension.averageScore)}</td>
+                <td class="muted">${dimension.samples} 次</td>
+              </tr>`,
+            )
+            .join("\n")}</tbody>
+        </table>`;
+
+  const trend = !hasMastery
+    ? `<p class="empty">暂无掌握度记录。</p>`
+    : `<table>
+        <thead><tr><th>日期</th><th>掌握度</th><th></th></tr></thead>
+        <tbody>${report.masteryTrend
+          .map(
+            (point) => `<tr>
+              <td>${point.date}</td>
+              <td class="num">${point.score} / ${MASTERY_MAX_SCORE} · ${masteryToPercent(point.score)} / 100</td>
+              <td>${bar(masteryToPercent(point.score))}</td>
+            </tr>`,
+          )
+          .join("\n")}</tbody>
+      </table>`;
+
+  const weaknesses =
+    report.weaknesses.length === 0
+      ? `<p class="empty">还没有错题记录。</p>`
+      : `<ul>${report.weaknesses
+          .map(
+            (weak) =>
+              `<li><code>${escapeHtml(weak.concept)}</code>：${escapeHtml(weak.issue)}</li>`,
+          )
+          .join("\n")}</ul>`;
+
+  const recommendations =
+    report.recommendations.length === 0
+      ? `<p class="empty">暂无建议。</p>`
+      : `<ul>${report.recommendations
+          .map((item) => `<li>${escapeHtml(item)}</li>`)
+          .join("\n")}</ul>`;
+
+  const adjustments =
+    report.adjustments.length === 0
+      ? `<p class="empty">暂无路径调整记录。</p>`
+      : `<ul>${report.adjustments
+          .map((adjustment) => {
+            const action = adjustment.action
+              ? ` → ${escapeHtml(adjustment.action)}`
+              : "";
+            return `<li>${escapeHtml(adjustment.date)} · ${escapeHtml(adjustment.reason)}${action}</li>`;
+          })
+          .join("\n")}</ul>`;
+
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>学习报告 · ${escapeHtml(siteConfig.name)}</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+    max-width: 820px;
+    background: #f9f7f5;
+    color: #202622;
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  header { border-bottom: 1px solid #e1e6e0; padding-bottom: 16px; margin-bottom: 28px; }
+  h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: 0.02em; }
+  h2 { font-size: 18px; margin: 32px 0 12px; }
+  .meta, .muted, .empty { color: #69716c; font-size: 13.5px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat { border: 1px solid #e1e6e0; border-radius: 8px; padding: 12px 14px; background: #fff; }
+  .stat-label { font-size: 13.5px; color: #69716c; }
+  .stat-value { font-size: 22px; font-weight: 600; margin: 4px 0; }
+  .stat-note { font-size: 12.5px; color: #69716c; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-weight: 600; color: #69716c; border-bottom: 1px solid #e1e6e0; padding: 6px 8px; }
+  td { border-bottom: 1px solid #eef1ec; padding: 7px 8px; vertical-align: middle; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { display: block; width: 120px; height: 6px; border-radius: 999px; background: #eef1ec; overflow: hidden; }
+  .bar-fill { display: block; height: 100%; border-radius: 999px; background: #32945a; }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+  code { background: #eef1ec; border-radius: 4px; padding: 1px 5px; font-size: 12.5px; }
+  footer { margin-top: 40px; border-top: 1px solid #e1e6e0; padding-top: 14px; }
+  @media print {
+    body { background: #fff; padding: 0; max-width: none; }
+    .stat, td, th { break-inside: avoid; }
+    @page { margin: 14mm; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>学习报告</h1>
+  <p class="meta">生成时间：${timeStamp(generatedAt)} · ${escapeHtml(siteConfig.name)}<br />
+  所有数字来自真实学习记录；「未测评」不等于 0 分。</p>
+</header>
+
+<h2>总览</h2>
+<div class="stats">
+${overview}
+</div>
+
+<h2>六项子能力</h2>
+<table>
+  <thead><tr><th>能力</th><th>分数</th><th></th><th>样本与来源</th></tr></thead>
+  <tbody>
+${abilities}
+  </tbody>
+</table>
+
+<h2>评分维度（Prompt）</h2>
+${dimensions}
+
+<h2>掌握度趋势</h2>
+${trend}
+
+<h2>薄弱点</h2>
+${weaknesses}
+
+<h2>建议</h2>
+${recommendations}
+
+<h2>路径调整</h2>
+${adjustments}
+
+<footer>
+  <p class="muted">由 ${escapeHtml(siteConfig.name)} 生成。完整错题本与 Prompt 历史请在平台的「学习报告」页查看。</p>
+</footer>
+</body>
+</html>`;
+}

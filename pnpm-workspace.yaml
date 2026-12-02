@@ -26,6 +26,8 @@ allowBuilds:
   # 只有 prepare（开发期脚本），作为依赖安装时不需要运行；
   # 本项目走火山方舟的 OpenAI 兼容端点，不使用 Gemini provider。
   "@google/genai": false
+  # html2canvas 间接依赖；postinstall 只打印赞助信息，没有构建产物。
+  core-js: false
   # postinstall 把平台二进制从可选依赖链接进包目录 —— 必须运行，
   # 否则 esbuild 会报「为其他平台安装」并在构建期失败。
   esbuild: true

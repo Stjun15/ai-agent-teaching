@@ -10,6 +10,7 @@ import {
   ErrorBookSection,
   PromptHistorySection,
 } from "@/components/report/record-details";
+import { ReportExport } from "@/components/report/report-export";
 import { ReportSections } from "@/components/report/report-sections";
 import { ApiError, apiGet } from "@/lib/client-api";
 import { isAbortError } from "@/lib/sse";
@@ -117,7 +118,8 @@ export function ReportView() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
+      <ReportExport report={report} />
       <ReportSections report={report} />
 
       <div className="flex flex-col gap-3 border-t border-rule pt-5">
