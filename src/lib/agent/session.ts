@@ -50,6 +50,10 @@ export type AgentCustomTool = NonNullable<
  * 结论：**传了自定义工具就必须按名字列进 `tools`**；确实一个工具都不要时，
  * 空数组是安全的（本文件默认即此）。
  */
+/** 思考档位（与 SDK 的 ThinkingLevel 一致）。 */
+export type ThinkingLevel =
+  "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+
 export interface CreateSessionOptions {
   /** 身份层 + 技能层拼好的系统提示词。 */
   systemPrompt: string;
@@ -61,6 +65,12 @@ export interface CreateSessionOptions {
   onEvent?: (event: AgentSessionEvent) => void;
   /** 环境变量来源，便于测试。 */
   env?: DashScopeEnv;
+  /**
+   * 思考档位。默认 "low"：教学聊天要把思考链当卖点展示。
+   * 结构化点评（reviewer）传 "off" —— 它只产出 JSON，思考 token 直接变成
+   * 用户等待时间（Trace 实测：JSON 约 1.7k 字符，输出 token 却 4.5k）。
+   */
+  thinkingLevel?: ThinkingLevel;
   /** 客户端断开或调用方中止时，一路传到 SDK 的 abort()。 */
   signal?: AbortSignal;
 }
@@ -97,6 +107,7 @@ export async function createSession(
     customTools,
     onEvent,
     env,
+    thinkingLevel = "low",
     signal,
   } = options;
 
@@ -120,10 +131,10 @@ export async function createSession(
     modelRuntime,
     model: text,
     // 百炼默认开思考：dashscope.ts 把模型声明为 reasoning:true + qwen 兼容层，
-    // 这里给非 off 档位，SDK 才会在请求体发出 `enable_thinking: true`。
-    // 2026-11-03 按作者裁定从 "off" 改为 "low"：思考链是教学卖点，需要真实 reasoning；
-    // 低档把额度与首字延迟的代价压到最小（当时 off 是为了修「正文 0 字」）。
-    thinkingLevel: "low",
+    // SDK 才会在请求体写入 `enable_thinking`。
+    // 默认 "low"（2026-11-03 作者裁定：思考链是教学卖点）；
+    // 结构化点评传 "off"：JSON 之外的思考 token 只是等待时间（见字段注释）。
+    thinkingLevel,
     tools: [...tools],
     ...(customTools ? { customTools: [...customTools] } : {}),
     resourceLoader,

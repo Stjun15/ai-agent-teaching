@@ -231,6 +231,10 @@ export async function runValidationLoop(
     },
     ...(maxRetries === undefined ? {} : { maxRetries }),
     fallback: () => reviewerFallback("模型输出未通过校验"),
+    // 点评只产出 JSON，思考 token 不展示给任何人，却直接变成学生的等待时间。
+    // Trace 实测（2026-12-02）：JSON 约 1.7k 字符，输出 4.5k token → 29s；
+    // 历史最长一条 11.5k token → 126s。关掉思考是这条链路最大的一笔延迟开销。
+    thinkingLevel: "off",
     env,
     signal,
     trace,

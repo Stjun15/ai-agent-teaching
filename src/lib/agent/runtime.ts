@@ -36,7 +36,7 @@ import {
 } from "./outputs";
 import { getAgent } from "./prompts";
 import { getSkill } from "./skills";
-import { createSession } from "./session";
+import { createSession, type ThinkingLevel } from "./session";
 import {
   recordAgentTrace,
   type TraceContext,
@@ -122,6 +122,13 @@ export interface RunAgentOptions<Id extends AgentId> {
    */
   trace?: TraceContext;
   env?: DashScopeEnv;
+  /**
+   * 思考档位。省略时沿用会话默认 "low"。
+   *
+   * 结构化输出（点评）传 "off"：Trace 实测 JSON 只有 1~2k 字符，
+   * 输出 token 却到 4.5k~11k —— 差额全是思考 token，直接变成等待时间。
+   */
+  thinkingLevel?: ThinkingLevel;
   signal?: AbortSignal;
 }
 
@@ -283,6 +290,7 @@ async function executeAgent<Id extends AgentId>(
     maxRetries = DEFAULT_MAX_RETRIES,
     fallback,
     env,
+    thinkingLevel,
     signal,
   } = options;
 
@@ -332,6 +340,7 @@ async function executeAgent<Id extends AgentId>(
       systemPrompt,
       userMessage,
       env,
+      thinkingLevel,
       signal,
     });
     rawText = turn.text;
@@ -412,9 +421,10 @@ async function collectCompletion(options: {
   systemPrompt: string;
   userMessage: string;
   env?: DashScopeEnv;
+  thinkingLevel?: ThinkingLevel;
   signal?: AbortSignal;
 }): Promise<{ text: string; tokens: { input: number; output: number } }> {
-  const { systemPrompt, userMessage, env, signal } = options;
+  const { systemPrompt, userMessage, env, thinkingLevel, signal } = options;
 
   let text = "";
   const tokens = { input: 0, output: 0 };
@@ -435,6 +445,7 @@ async function collectCompletion(options: {
       }
     },
     env,
+    ...(thinkingLevel === undefined ? {} : { thinkingLevel }),
     signal,
   });
 
