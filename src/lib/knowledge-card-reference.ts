@@ -37,6 +37,8 @@ export interface StudentCard {
   pitfall: string;
   relationships: string;
   submittedAt: string;
+  /** 哪些栏是「没思路」时用参考答案自动填充的（提交后对比时要标明）。 */
+  autoFilled?: string[];
 }
 
 const CARDS: Record<string, KnowledgeCardReference> = {

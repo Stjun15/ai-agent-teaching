@@ -18,6 +18,13 @@
  *
  * 提交后展示参考答案并排对比，全程零 AI 调用、零流量。
  * 学生答案持久化到 localStorage（按 studentId 隔离），跨模块累积。
+ *
+ * 兜底填充
+ * -------
+ * 五栏都允许「实在想不出来」时一键填入参考答案（`fillFromReference`）。
+ * 为了避免学生把参考答案当成自己的答案交上去：
+ * - 填完在该栏标出「已填入参考答案」，提交后的对比里也标明；
+ * - 学生一旦手动改动该栏，标记自动消失 —— 改了就是自己的话了。
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -138,6 +145,8 @@ export function KnowledgeCard({
   const [focusedFields, setFocusedFields] = useState<Set<string>>(
     () => new Set(),
   );
+  /** 哪些栏是「没思路」时用参考答案填的。手动改过就从这里移除。 */
+  const [autoFilled, setAutoFilled] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     // 挂载后一次性从 localStorage 恢复草稿：服务端没有 localStorage，
@@ -156,6 +165,7 @@ export function KnowledgeCard({
         pitfall: existing.pitfall,
         relationships: existing.relationships,
       });
+      setAutoFilled(new Set(existing.autoFilled ?? []));
       setSubmitted(true);
     }
   }, [moduleId]);
@@ -163,8 +173,29 @@ export function KnowledgeCard({
   const handleChange = useCallback(
     (field: keyof typeof answers, value: string) => {
       setAnswers((prev) => ({ ...prev, [field]: value }));
+      // 手动改过就不再算「参考答案」—— 哪怕只是删了一个字。
+      setAutoFilled((prev) => {
+        if (!prev.has(field)) return prev;
+        const next = new Set(prev);
+        next.delete(field);
+        return next;
+      });
     },
     [],
+  );
+
+  /** 兜底：把该栏的参考答案填进去，不碰其他栏，也不覆盖已写内容。 */
+  const fillFromReference = useCallback(
+    (field: keyof typeof answers) => {
+      if (!ref) return;
+      const value =
+        field === "parts"
+          ? ref.parts.map((part, index) => `${index + 1}. ${part}`).join("\n")
+          : ref[field];
+      setAnswers((prev) => ({ ...prev, [field]: value }));
+      setAutoFilled((prev) => new Set(prev).add(field));
+    },
+    [ref],
   );
 
   const handleSubmit = useCallback(() => {
@@ -176,10 +207,11 @@ export function KnowledgeCard({
       pitfall: answers.pitfall.trim(),
       relationships: answers.relationships.trim(),
       submittedAt: new Date().toISOString(),
+      autoFilled: Array.from(autoFilled),
     };
     saveCards(cards);
     setSubmitted(true);
-  }, [moduleId, answers]);
+  }, [moduleId, answers, autoFilled]);
 
   const handleRewrite = useCallback(() => {
     setSubmitted(false);
@@ -230,19 +262,41 @@ export function KnowledgeCard({
         <p className="mb-4 text-[14.5px] leading-relaxed text-muted-foreground">
           学完这一讲，用你自己的话把关键技术要点写下来。
           后面做平台复刻时，这些卡片就是生成教材的原材料。
+          实在想不出来时，可以先用「填参考答案」兜底，再改写成自己的话。
         </p>
 
         <div className="space-y-4">
           {FIELD_DEFS.map((def) => {
             const Icon = def.icon;
             const isFocused = focusedFields.has(def.key);
+            const isEmpty = answers[def.key].trim() === "";
+            const isAutoFilled = autoFilled.has(def.key);
 
             return (
               <div key={def.key}>
-                <label className="mb-1.5 flex items-center gap-1.5 text-[14.5px] font-medium">
-                  <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-                  {def.label}
-                </label>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <label className="flex items-center gap-1.5 text-[14.5px] font-medium">
+                    <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+                    {def.label}
+                  </label>
+                  {isEmpty ? (
+                    <button
+                      type="button"
+                      onClick={() => fillFromReference(def.key)}
+                      aria-label={`用参考答案填充「${def.label}」`}
+                      title="用参考答案兜底，填完可以再改写成自己的话"
+                      className="inline-flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Lightbulb className="size-3.5" aria-hidden />
+                      没思路？填参考答案
+                    </button>
+                  ) : isAutoFilled ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-primary">
+                      <Lightbulb className="size-3.5" aria-hidden />
+                      已填入参考答案 · 建议改写
+                    </span>
+                  ) : null}
+                </div>
                 <p className="mb-1.5 text-[14.5px] leading-relaxed text-muted-foreground">
                   {def.hint}
                 </p>
@@ -299,6 +353,13 @@ export function KnowledgeCard({
         </Button>
       </div>
 
+      {autoFilled.size > 0 && (
+        <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+          其中 {autoFilled.size} 栏是用参考答案自动填充的（已在对应栏标出）——
+          想真正学会，建议对照解析改写成自己的话。
+        </p>
+      )}
+
       <div className="space-y-4">
         {/* Summary */}
         <CompareBlock
@@ -309,6 +370,7 @@ export function KnowledgeCard({
           explanation={ref.explanations.summary}
           expanded={!!expandedExplanations.summary}
           onToggle={() => toggleExplanation("summary")}
+          autoFilled={autoFilled.has("summary")}
         />
 
         {/* Mechanism */}
@@ -320,6 +382,7 @@ export function KnowledgeCard({
           explanation={ref.explanations.mechanism}
           expanded={!!expandedExplanations.mechanism}
           onToggle={() => toggleExplanation("mechanism")}
+          autoFilled={autoFilled.has("mechanism")}
         />
 
         {/* Parts */}
@@ -332,6 +395,9 @@ export function KnowledgeCard({
             <div className="rounded-md border bg-muted/20 px-3 py-2">
               <p className="mb-1 text-xs font-medium text-muted-foreground">
                 你的回答
+                {autoFilled.has("parts") && (
+                  <span className="ml-1 text-primary">（自动填充）</span>
+                )}
               </p>
               {studentParts.length > 0 ? (
                 <ul className="list-inside list-disc space-y-1 text-[14.5px] leading-relaxed">
@@ -386,6 +452,7 @@ export function KnowledgeCard({
           explanation={ref.explanations.pitfall}
           expanded={!!expandedExplanations.pitfall}
           onToggle={() => toggleExplanation("pitfall")}
+          autoFilled={autoFilled.has("pitfall")}
         />
 
         {/* Relationships */}
@@ -397,6 +464,7 @@ export function KnowledgeCard({
           explanation={ref.explanations.relationships}
           expanded={!!expandedExplanations.relationships}
           onToggle={() => toggleExplanation("relationships")}
+          autoFilled={autoFilled.has("relationships")}
         />
       </div>
 
@@ -421,6 +489,7 @@ function CompareBlock({
   explanation,
   expanded,
   onToggle,
+  autoFilled = false,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -429,6 +498,8 @@ function CompareBlock({
   explanation: string;
   expanded: boolean;
   onToggle: () => void;
+  /** 学生这一栏是用参考答案兜底填的，对比时要标出来。 */
+  autoFilled?: boolean;
 }) {
   return (
     <div>
@@ -440,6 +511,9 @@ function CompareBlock({
         <div className="rounded-md border bg-muted/20 px-3 py-2">
           <p className="mb-1 text-xs font-medium text-muted-foreground">
             你的回答
+            {autoFilled && (
+              <span className="ml-1 text-primary">（自动填充）</span>
+            )}
           </p>
           <p className="text-[14.5px] leading-relaxed whitespace-pre-wrap">
             {student || (
