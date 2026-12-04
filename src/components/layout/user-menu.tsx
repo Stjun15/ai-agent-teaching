@@ -153,7 +153,7 @@ export function UserMenu({ className, compact = false }: Props) {
             "flex items-center justify-center rounded-full",
             compact
               ? "size-9 bg-accent text-primary"
-              : "size-5 bg-muted text-[11px]",
+              : "size-5 bg-muted text-[14.5px] leading-none",
           )}
         >
           {compact ? <UserIcon className="size-5" /> : username.slice(0, 1)}

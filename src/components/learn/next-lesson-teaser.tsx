@@ -17,14 +17,17 @@
  * 4. 知识预告：三枚盖着的牌（技能 / 反直觉 / 坑），点一枚揭晓一个真实知识点。
  *    一次只开一个，因为「自己选的」比「一次全给」更容易让人想看下去。
  *
- * 为什么不用 Link 抢「进入下一讲」
- * ----------------------------
- * 过关后的跳转按钮在 `MasteryCheck` 里，且是否解锁由掌握度决定。预告卡只负责
- * 勾住好奇心，不再放第二个入口 —— 两个按钮并排会让学生分不清哪个才是下一步。
+ * 为什么入口放在这里
+ * ----------------
+ * 过关后的「进入下一讲」按钮由本卡承担：学生读完预告、好奇心被勾住后，
+ * 入口就在眼前。是否可点仍由掌握度决定（`MASTERY_PASS_SCORE`），没通过时
+ * 不渲染按钮，避免绕过判定直接跳讲。
  */
 import { useState } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import {
+  ArrowRight,
   Compass,
   Gift,
   Layers,
@@ -34,8 +37,11 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { findTeaser } from "@/lib/module-teasers";
+import { MASTERY_PASS_SCORE } from "@/lib/scores";
 import { cn } from "@/lib/utils";
+import { selectMastery, useStudentStore } from "@/stores";
 import type { TeachingModule } from "@/lib/modules";
 
 type BoxKey = "skill" | "counterintuitive" | "pitfall";
@@ -51,14 +57,21 @@ const BLIND_BOXES: readonly {
 ];
 
 export function NextLessonTeaser({
+  teachingModuleId,
   nextModule,
 }: {
+  /** 当前讲 id，用来读取掌握度并决定是否解锁入口。 */
+  teachingModuleId: string;
   /** 依赖顺序的下一讲；调用方保证非 null（最后一讲不渲染本组件）。 */
   nextModule: TeachingModule;
 }) {
   const teaser = findTeaser(nextModule.id);
   const reduceMotion = useReducedMotion();
   const [picked, setPicked] = useState<BoxKey | null>(null);
+  const mastery = useStudentStore((state) =>
+    selectMastery(state, teachingModuleId),
+  );
+  const unlocked = mastery !== null && mastery.score >= MASTERY_PASS_SCORE;
 
   return (
     <div className="flex flex-col gap-3">
@@ -152,6 +165,15 @@ export function NextLessonTeaser({
           </div>
         </>
       )}
+
+      {unlocked ? (
+        <Button asChild className="mt-1 self-start">
+          <Link href={nextModule.href}>
+            进入下一讲
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </Button>
+      ) : null}
     </div>
   );
 }

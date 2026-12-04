@@ -8,7 +8,13 @@
  */
 
 import Link from "next/link";
-import { ArrowRight, Crosshair, FolderOpen, GraduationCap } from "lucide-react";
+import {
+  ArrowRight,
+  ClipboardCheck,
+  Crosshair,
+  FolderOpen,
+  GraduationCap,
+} from "lucide-react";
 
 import { MASTERY_PASS_SCORE } from "@/lib/scores";
 import { useStudentStore } from "@/stores";
@@ -125,6 +131,121 @@ export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
           <FolderOpen className="size-[18px]" strokeWidth={1.8} />
           进入工作台
         </Link>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 首屏圆环中心：读取真实进度，显示当前目标。
+ *
+ * 未登录或数据未到时说「登录后继续学习」，不编造进度数字；
+ * 已加载后按已掌握讲数切换文案，并用环形进度 + 呼吸光晕做视觉反馈。
+ */
+export function HomeGoal({ lessons }: { lessons: PlanLesson[] }) {
+  const loaded = useStudentStore((state) => state.loaded);
+  const mastery = useStudentStore((state) => state.mastery);
+  const learningPath = useStudentStore((state) => state.learningPath);
+
+  const total = lessons.length;
+  const passedCount = lessons.filter(
+    (lesson) => (mastery[lesson.id]?.score ?? -1) >= MASTERY_PASS_SCORE,
+  ).length;
+  const currentIndex = learningPath?.currentModule
+    ? lessons.findIndex((lesson) => lesson.id === learningPath.currentModule)
+    : -1;
+  const index = currentIndex >= 0 ? currentIndex : passedCount;
+  const current = lessons[Math.min(index, Math.max(total - 1, 0))];
+
+  let title = "当前目标";
+  let goal = "登录后继续学习";
+  let hint: string | null = null;
+
+  if (loaded) {
+    if (total === 0) {
+      title = "当前进度";
+      goal = "课程准备中";
+    } else if (passedCount >= total) {
+      title = "当前进度";
+      goal = `${total} 讲已掌握`;
+      hint = "可去领取证书";
+    } else if (passedCount === 0) {
+      title = "当前进度";
+      goal = "从第 1 讲开始";
+      hint = `第 ${current?.orderLabel ?? 1} 讲`;
+    } else {
+      title = "当前进度";
+      goal = `已完成 ${passedCount}/${total} 讲`;
+      hint = `继续第 ${current?.orderLabel ?? passedCount + 1} 讲`;
+    }
+  }
+
+  const radius = 46;
+  const circumference = 2 * Math.PI * radius;
+  const ratio = loaded && total > 0 ? passedCount / total : 0;
+
+  return (
+    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+      {/* 呼吸光晕：数据加载完成后随进度常亮，不做闪烁。 */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -inset-4 animate-pulse rounded-full bg-primary/10 blur-xl motion-reduce:animate-none"
+      />
+
+      <div className="relative flex size-24 flex-col items-center justify-center rounded-full border border-border bg-card px-2 text-center shadow-[0_10px_28px_-22px_rgba(32,60,40,0.4)] sm:size-40 sm:px-4">
+        <svg
+          aria-hidden
+          viewBox="0 0 100 100"
+          className="pointer-events-none absolute inset-0 size-full -rotate-90"
+        >
+          <circle
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.2}
+            strokeOpacity={0.55}
+            vectorEffect="non-scaling-stroke"
+            className="text-border"
+          />
+          <circle
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - ratio)}
+            className="text-primary transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
+          />
+        </svg>
+
+        {/* 缓慢旋转的虚线外环，只做「正在进行」的氛围提示。 */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -inset-2 animate-spin rounded-full border border-dashed border-primary/20 motion-reduce:animate-none"
+          style={{ animationDuration: "24s" }}
+        />
+
+        <ClipboardCheck
+          className="size-6 text-ok sm:size-7"
+          strokeWidth={1.7}
+        />
+        <p className="mt-2 text-[16px] font-semibold text-foreground sm:text-lg">
+          {title}
+        </p>
+        <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground tabular-nums">
+          {goal}
+        </p>
+        {hint ? (
+          <p className="mt-0.5 hidden text-[14.5px] text-muted-foreground/80 sm:block">
+            {hint}
+          </p>
+        ) : null}
       </div>
     </div>
   );

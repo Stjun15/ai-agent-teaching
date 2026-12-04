@@ -25,6 +25,15 @@ import {
   masteryToPercent,
 } from "@/lib/scores";
 import { siteConfig } from "@/lib/site";
+import {
+  RADAR_CENTER,
+  RADAR_RINGS,
+  RADAR_SIZE,
+  SUB_ABILITY_SHORT_LABELS,
+  buildRadarData,
+  radarAxisPoint,
+  radarRingPath,
+} from "@/lib/sub-ability-radar";
 import type { ReportResponse } from "@/schemas";
 
 const NOT_MEASURED = "未测评";
@@ -127,7 +136,7 @@ export function buildReportMarkdown(
       `| ${mdCell(ability.label)} | ${score} | ${ability.samples} 条 | ${mdCell(ability.modules.join("、"))} |`,
     );
   }
-  lines.push("");
+  lines.push("", "> 六边形雷达图见 HTML / PDF 导出；数值与本表同源。", "");
 
   lines.push("## 评分维度（Prompt）", "");
   if (report.promptDimensions.length === 0) {
@@ -211,6 +220,68 @@ function bar(percent: number): string {
   return `<span class="bar"><span class="bar-fill" style="width: ${width}%"></span></span>`;
 }
 
+/**
+ * 导出用的六边形雷达图（自包含 SVG）。
+ *
+ * 与报告页共用 `lib/sub-ability-radar.ts` 的几何，导出的 PDF / HTML 与页面
+ * 不会出现「页面上是六边形、导出还是横条」的两套口径。
+ */
+function subAbilityRadarSvg(report: ReportResponse): string {
+  const { dataPoints, dataPath, measuredCount, hasUnmeasured, summary } =
+    buildRadarData(report.subAbilityEvidence);
+
+  const rings = Array.from({ length: RADAR_RINGS }, (_, index) => {
+    const ratio = (index + 1) / RADAR_RINGS;
+    return `<path d="${radarRingPath(ratio)}" fill="none" stroke="#e1e6e0" stroke-width="1" />`;
+  }).join("");
+
+  const axes = dataPoints
+    .map((_, index) => {
+      const end = radarAxisPoint(index, 1);
+      return `<line x1="${RADAR_CENTER}" y1="${RADAR_CENTER}" x2="${end.x.toFixed(1)}" y2="${end.y.toFixed(1)}" stroke="#e1e6e0" stroke-width="1" />`;
+    })
+    .join("");
+
+  const dots = dataPoints
+    .map((point) => {
+      if (point.ability.score === null) return "";
+      return `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="4.5" fill="#32945a" stroke="#ffffff" stroke-width="2" />`;
+    })
+    .join("");
+
+  const labels = dataPoints
+    .map((point, index) => {
+      const at = radarAxisPoint(index, 1.17);
+      const anchor =
+        index === 0 || index === 3
+          ? "middle"
+          : index === 1 || index === 2
+            ? "start"
+            : "end";
+      const short =
+        SUB_ABILITY_SHORT_LABELS[point.ability.key] ?? point.ability.label;
+      return `<text x="${at.x.toFixed(1)}" y="${at.y.toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" font-size="14.5" fill="#202622">${escapeHtml(short)}</text>`;
+    })
+    .join("");
+
+  const polygon =
+    measuredCount === 0
+      ? ""
+      : `<path d="${dataPath}" fill="#32945a" fill-opacity="0.12" stroke="#32945a" stroke-width="2" stroke-linejoin="round" />`;
+
+  const empty =
+    measuredCount === 0
+      ? `<text x="${RADAR_CENTER}" y="${RADAR_CENTER}" text-anchor="middle" font-size="14.5" fill="#69716c">尚无子能力证据</text>`
+      : "";
+
+  return `<div class="radar" role="img" aria-label="${escapeHtml(`六项子能力雷达图：${summary}`)}">
+    <svg viewBox="0 0 ${RADAR_SIZE} ${RADAR_SIZE}" width="${RADAR_SIZE}" height="${RADAR_SIZE}" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+      ${rings}${axes}${polygon}${dots}${empty}${labels}
+    </svg>
+    <p class="meta">外圈为 ${MASTERY_MAX_SCORE} 分，从正上方开始顺时针。${hasUnmeasured ? "未测评项按中心点闭合，只用于连线，不代表 0 分。" : ""}</p>
+  </div>`;
+}
+
 export function buildReportHtml(
   report: ReportResponse,
   generatedAt: Date,
@@ -238,7 +309,6 @@ export function buildReportHtml(
       return `<tr>
         <td>${escapeHtml(ability.label)}</td>
         <td class="num">${escapeHtml(score)}</td>
-        <td>${percent === null ? "" : bar(percent)}</td>
         <td class="muted">${ability.samples} 条 · ${escapeHtml(ability.modules.join("、"))}</td>
       </tr>`;
     })
@@ -327,21 +397,24 @@ export function buildReportHtml(
   header { border-bottom: 1px solid #e1e6e0; padding-bottom: 16px; margin-bottom: 28px; }
   h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: 0.02em; }
   h2 { font-size: 18px; margin: 32px 0 12px; }
-  .meta, .muted, .empty { color: #69716c; font-size: 13.5px; }
+  .meta, .muted, .empty { color: #69716c; font-size: 14.5px; }
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
   .stat { border: 1px solid #e1e6e0; border-radius: 8px; padding: 12px 14px; background: #fff; }
-  .stat-label { font-size: 13.5px; color: #69716c; }
+  .stat-label { font-size: 14.5px; color: #69716c; }
   .stat-value { font-size: 22px; font-weight: 600; margin: 4px 0; }
-  .stat-note { font-size: 12.5px; color: #69716c; line-height: 1.5; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .stat-note { font-size: 14.5px; color: #69716c; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
   th { text-align: left; font-weight: 600; color: #69716c; border-bottom: 1px solid #e1e6e0; padding: 6px 8px; }
   td { border-bottom: 1px solid #eef1ec; padding: 7px 8px; vertical-align: middle; }
   td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .bar { display: block; width: 120px; height: 6px; border-radius: 999px; background: #eef1ec; overflow: hidden; }
+  .radar { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 10px 0 18px; }
+  .radar svg { width: min(360px, 100%); height: auto; }
+  .radar .meta { margin: 0; text-align: center; }
   .bar-fill { display: block; height: 100%; border-radius: 999px; background: #32945a; }
   ul { margin: 0; padding-left: 20px; }
   li { margin: 4px 0; }
-  code { background: #eef1ec; border-radius: 4px; padding: 1px 5px; font-size: 12.5px; }
+  code { background: #eef1ec; border-radius: 4px; padding: 1px 5px; font-size: 14.5px; }
   footer { margin-top: 40px; border-top: 1px solid #e1e6e0; padding-top: 14px; }
   @media print {
     body { background: #fff; padding: 0; max-width: none; }
@@ -363,8 +436,9 @@ ${overview}
 </div>
 
 <h2>六项子能力</h2>
+${subAbilityRadarSvg(report)}
 <table>
-  <thead><tr><th>能力</th><th>分数</th><th></th><th>样本与来源</th></tr></thead>
+  <thead><tr><th>能力</th><th>分数</th><th>样本与来源</th></tr></thead>
   <tbody>
 ${abilities}
   </tbody>

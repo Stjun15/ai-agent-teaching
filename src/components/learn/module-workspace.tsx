@@ -560,7 +560,10 @@ export function ModuleWorkspace({
                         <CardTitle>下一讲预告</CardTitle>
                       </CardHeader>
                       <CardContent>
-                        <NextLessonTeaser nextModule={nextModule} />
+                        <NextLessonTeaser
+                          teachingModuleId={teachingModule.id}
+                          nextModule={nextModule}
+                        />
                       </CardContent>
                     </Card>
                   </div>

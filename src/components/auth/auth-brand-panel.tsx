@@ -66,10 +66,8 @@ export function AuthBrandPanel() {
 
         <div className="absolute top-1/2 left-1/2 flex size-36 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-border bg-card px-4 text-center shadow-[0_12px_30px_-22px_rgba(32,60,40,0.5)]">
           <Target className="size-6 text-primary" aria-hidden />
-          <p className="mt-2 text-lg font-semibold text-foreground">本周目标</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            完成 1 次项目验收
-          </p>
+          <p className="mt-2 text-lg font-semibold text-foreground">当前目标</p>
+          <p className="mt-1 text-sm text-muted-foreground">登录后继续学习</p>
         </div>
       </div>
 

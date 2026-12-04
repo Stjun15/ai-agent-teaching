@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Check,
-  ClipboardCheck,
   FileText,
   FolderCode,
   ListTree,
@@ -19,6 +18,7 @@ import { difficultyLevelLabel } from "@/components/learn/difficulty-badge";
 import { PageContainer } from "@/components/ui/page-container";
 import {
   HeroActions,
+  HomeGoal,
   StudyProgress,
   StudyProgressSkeleton,
 } from "@/components/home/study-progress";
@@ -61,7 +61,7 @@ export default function HomePage() {
   );
 }
 
-/** 首屏：左侧标题、事实与双 CTA，右侧六能力环绕本周目标。 */
+/** 首屏：左侧标题、事实与双 CTA，右侧六能力环绕当前目标。 */
 function Hero() {
   return (
     <section>
@@ -110,12 +110,14 @@ const ORBIT_NODES = [
   { name: "行为模式", icon: TrendingUp, angle: 30 },
 ] as const;
 
-/** 首屏右侧：六能力轨道 + 本周目标。 */
-function AbilityOrbit() {
+/** 首屏右侧：六能力轨道 + 真实学习进度。 */
+async function AbilityOrbit() {
+  const modules = await loadModules();
+
   return (
     <div
       role="img"
-      aria-label="六项可迁移能力围绕本周目标：完成一次项目验收"
+      aria-label="六项可迁移能力围绕当前学习进度"
       className="relative mx-auto aspect-square w-full max-w-[18rem] self-center [--orbit-r:36%] sm:max-w-[27rem] sm:[--orbit-r:33%] lg:absolute lg:top-0 lg:right-6 lg:-translate-y-[6%]"
     >
       <svg
@@ -187,20 +189,14 @@ function AbilityOrbit() {
         );
       })}
 
-      <div className="absolute top-1/2 left-1/2 flex size-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-border bg-card px-2 text-center shadow-[0_10px_28px_-22px_rgba(32,60,40,0.4)] sm:size-40 sm:px-4">
-        <ClipboardCheck
-          className="size-6 text-ok sm:size-7"
-          strokeWidth={1.7}
-        />
-        <p className="mt-2 text-[16px] font-semibold text-foreground sm:text-lg">
-          本周目标
-        </p>
-        <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
-          完成 1 次
-          <br />
-          项目验收
-        </p>
-      </div>
+      <HomeGoal
+        lessons={modules.map((teachingModule) => ({
+          id: teachingModule.id,
+          href: teachingModule.href,
+          orderLabel: teachingModule.orderLabel,
+          name: teachingModule.name,
+        }))}
+      />
     </div>
   );
 }

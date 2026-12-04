@@ -30,6 +30,13 @@ export { projectDb } from "./projects";
 export { questionResultDb } from "./question-results";
 export { validationResultDb } from "./validation-results";
 export { questionDb } from "./questions";
+// 通关证书（2026-12-02）：链上只锚定 payload_hash，本表保留发证记录与锚定状态。
+export { certificateDb } from "./certificates";
+export type {
+  CertificateChainType,
+  CertificateRecord,
+  CertificateStatus,
+} from "./certificates";
 // 讲稿预生成缓存（2026-09-19）：运行期只读，写入仅限预生成脚本，见 lecture-cache.ts 文件头。
 export { lectureCacheDb } from "./lecture-cache";
 export type { LectureCacheEntry, LectureCacheStep } from "./lecture-cache";

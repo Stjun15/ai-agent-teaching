@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { SkeletonCard } from "@/components/ui/skeleton-card";
+import { SubAbilityRadar } from "@/components/report/sub-ability-radar";
 import { SubAbilitySparkline } from "@/components/report/sub-ability-sparkline";
 import {
   MASTERY_MAX_SCORE,
@@ -104,67 +105,75 @@ export function ReportSections({ report }: { report: ReportResponse }) {
             曲线按截至当日的最新掌握度重算
           </span>
         </div>
-        <ul className="mt-3 flex flex-col gap-2">
-          {report.subAbilityEvidence.map((ability) => {
-            const points = trendsByKey.get(ability.key) ?? [];
-            const delta = trendDelta(points);
-            const first = points[0];
-            const last = points[points.length - 1];
+        <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
+          <div className="rounded-xl border border-rule bg-card/40 p-4">
+            <SubAbilityRadar abilities={report.subAbilityEvidence} />
+          </div>
 
-            return (
-              <li key={ability.key} className="flex flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span className="min-w-0 flex-1 text-sm text-foreground sm:w-32 sm:flex-none sm:text-xs">
-                    {ability.label}
-                  </span>
-                  {ability.score === null ? (
-                    <span className="w-full text-sm leading-relaxed text-muted-foreground sm:w-auto sm:flex-1 sm:text-xs">
-                      未测评 —— 学完 {ability.modules.join(" / ")}{" "}
-                      中任意一讲并留下掌握度记录后出现
+          <ul className="flex flex-col gap-2">
+            {report.subAbilityEvidence.map((ability) => {
+              const points = trendsByKey.get(ability.key) ?? [];
+              const delta = trendDelta(points);
+              const first = points[0];
+              const last = points[points.length - 1];
+
+              return (
+                <li
+                  key={ability.key}
+                  className="rounded-lg border border-rule bg-card/60 px-3.5 py-3"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="text-sm font-medium text-foreground">
+                      {ability.label}
                     </span>
-                  ) : (
-                    <>
-                      <Progress
-                        value={masteryToPercent(ability.score)}
-                        label={`${ability.label} ${ability.score} / ${MASTERY_MAX_SCORE}`}
-                        className="order-last basis-full sm:order-none sm:flex-1 sm:basis-0"
-                      />
-                      <span className="w-10 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:text-xs">
-                        {ability.score}
-                      </span>
-                      <span className="w-14 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:text-xs">
-                        {ability.samples} 条
-                      </span>
-                    </>
-                  )}
-                </div>
-                {ability.score !== null && (
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:pl-[8.5rem]">
-                    {points.length >= 2 ? (
-                      <>
-                        <SubAbilitySparkline points={points} />
-                        <span className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground tabular-nums sm:flex-none">
-                          {first.date} {first.score} → {last.date} {last.score}
-                          （{delta !== null && delta > 0 ? "+" : ""}
-                          {delta}，{points.length} 个时间点）
-                        </span>
-                      </>
-                    ) : points.length === 1 ? (
-                      <span className="text-xs text-muted-foreground">
-                        {points[0].date} 首次记录 {points[0].score} 分 ——
-                        再有新记录才画得出曲线
+                    {ability.score === null ? (
+                      <span className="text-sm text-muted-foreground">
+                        未测评
                       </span>
                     ) : (
-                      <span className="text-xs text-muted-foreground">
-                        暂无时间点
+                      <span className="text-sm text-muted-foreground tabular-nums">
+                        <span className="font-semibold text-foreground">
+                          {ability.score}
+                        </span>{" "}
+                        / {MASTERY_MAX_SCORE} · {ability.samples} 条
                       </span>
                     )}
                   </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+
+                  {ability.score === null ? (
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                      学完 {ability.modules.join(" / ")}{" "}
+                      中任意一讲并留下掌握度记录后出现
+                    </p>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      {points.length >= 2 ? (
+                        <>
+                          <SubAbilitySparkline points={points} />
+                          <span className="min-w-0 flex-1 text-sm leading-relaxed text-muted-foreground tabular-nums">
+                            {first.date} {first.score} → {last.date}{" "}
+                            {last.score}（
+                            {delta !== null && delta > 0 ? "+" : ""}
+                            {delta}，{points.length} 个时间点）
+                          </span>
+                        </>
+                      ) : points.length === 1 ? (
+                        <span className="text-sm text-muted-foreground">
+                          {points[0].date} 首次记录 {points[0].score} 分 ——
+                          再有新记录才画得出曲线
+                        </span>
+                      ) : (
+                        <span className="text-sm text-muted-foreground">
+                          暂无时间点
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </section>
 
       {/* ---------- 评分维度（真实） ---------- */}

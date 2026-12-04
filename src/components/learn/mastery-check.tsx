@@ -22,13 +22,11 @@
  * `StudentStore`（`StudentBootstrap` 每页 hydrate）。本组件**不自己发请求**
  * —— 同一份掌握度左栏卡片也在用，多一处取数就多一处「两边数字不一样」的可能。
  */
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { ArrowRight, BookOpen, CircleCheck, RotateCcw } from "lucide-react";
+import { BookOpen, CircleCheck, RotateCcw } from "lucide-react";
 
 import { MasteryIndicator } from "@/components/learn/mastery-indicator";
-import { Button } from "@/components/ui/button";
 import {
   levelOfMastery,
   masteryToPercent,
@@ -94,17 +92,9 @@ export function MasteryCheck({
             恭喜，「{teachingModule.name}」判定通过。
           </p>
           {nextModule !== null ? (
-            <div className="flex flex-col gap-2">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                下一讲是「{nextModule.name}」，随时可以开始。
-              </p>
-              <Button asChild className="self-start">
-                <Link href={nextModule.href}>
-                  进入下一讲
-                  <ArrowRight className="size-4" aria-hidden />
-                </Link>
-              </Button>
-            </div>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              下一讲「{nextModule.name}」已解锁，入口在下方「下一讲预告」里。
+            </p>
           ) : (
             <p className="text-sm leading-relaxed text-muted-foreground">
               这已经是最后一讲 —— 到报告页看看整条学习路径的完成情况吧。

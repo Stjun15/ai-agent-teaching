@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Home, LineChart, Settings } from "lucide-react";
+import { Award, Compass, Home, LineChart, Settings } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { PageContainer } from "@/components/ui/page-container";
@@ -21,6 +21,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "首页", icon: Home, status: "ready" },
   { href: "/learn", label: "学习中心", icon: Compass, status: "ready" },
   { href: "/report", label: "学习报告", icon: LineChart, status: "ready" },
+  { href: "/certificate", label: "证书", icon: Award, status: "ready" },
   { href: "/settings", label: "设置", icon: Settings, status: "ready" },
 ];
 
