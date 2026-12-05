@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { CopyButton } from "@/components/certificate/copy-button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -43,7 +43,11 @@ function stringify(value: unknown): string {
   );
 }
 
-function StatusBadge({ status }: { status: ChainTransactionEvidence["status"] }) {
+function StatusBadge({
+  status,
+}: {
+  status: ChainTransactionEvidence["status"];
+}) {
   if (status === "success") {
     return <Badge variant="levelLow">交易成功</Badge>;
   }
@@ -71,7 +75,7 @@ export default async function ChainTransactionPage({
             title="链上交易证据"
             description="当前链配置不完整，无法读取交易。"
           />
-          <p className="mt-8 rounded-xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-warn">
+          <p className="mt-8 rounded-xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-warn-ink">
             {error instanceof Error ? error.message : String(error)}
           </p>
         </PageContainer>
@@ -89,7 +93,8 @@ export default async function ChainTransactionPage({
             description="当前部署未启用链上存证。"
           />
           <p className="mt-8 rounded-xl border border-rule bg-card px-5 py-4 text-sm text-muted-foreground">
-            设置 CERTIFICATE_CHAIN=evm 并配置链参数后，这里会显示真实的链上交易。
+            设置 CERTIFICATE_CHAIN=evm
+            并配置链参数后，这里会显示真实的链上交易。
           </p>
         </PageContainer>
       </main>
@@ -109,7 +114,7 @@ export default async function ChainTransactionPage({
       <PageContainer className="py-10 sm:py-14">
         <Link
           href="/verify"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary-ink"
         >
           <ArrowLeft className="size-4" aria-hidden />
           返回验证
@@ -124,7 +129,7 @@ export default async function ChainTransactionPage({
         </div>
 
         {readError ? (
-          <p className="mt-8 rounded-xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-warn">
+          <p className="mt-8 rounded-xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-warn-ink">
             读取链上交易失败：{readError}
           </p>
         ) : null}
@@ -142,7 +147,9 @@ export default async function ChainTransactionPage({
                 <p className="text-xs tracking-wide text-muted-foreground uppercase">
                   Transaction
                 </p>
-                <p className="mt-1 font-mono text-sm break-all">{evidence.hash}</p>
+                <p className="mt-1 font-mono text-sm break-all">
+                  {evidence.hash}
+                </p>
               </div>
               <StatusBadge status={evidence.status} />
             </div>
@@ -213,7 +220,7 @@ export default async function ChainTransactionPage({
                 <dd>
                   <a
                     href={evidence.explorerUrl}
-                    className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                    className="inline-flex items-center gap-1 text-sm text-primary-ink underline-offset-4 hover:underline"
                   >
                     打开当前链的交易链接
                     <ExternalLink className="size-3.5" aria-hidden />

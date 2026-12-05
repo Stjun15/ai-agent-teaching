@@ -33,7 +33,7 @@ const TrendChart = dynamic(
   () => import("@/components/report/trend-chart").then((mod) => mod.TrendChart),
   {
     ssr: false,
-    loading: () => <SkeletonCard className="h-48" />,
+    loading: () => <SkeletonCard className="h-56" />,
   },
 );
 
@@ -99,7 +99,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       {/* ---------- 子能力 ---------- */}
       <section aria-label="子能力">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <h2 className="shrink-0 text-lg font-semibold">六项子能力</h2>
+          <h2 className="shrink-0 text-xl font-semibold">六项子能力</h2>
           <span className="text-sm text-muted-foreground">
             由对应教学模块的真实掌握度聚合，{measuredAbilities} / 6 项有证据 ·
             曲线按截至当日的最新掌握度重算
@@ -120,10 +120,10 @@ export function ReportSections({ report }: { report: ReportResponse }) {
               return (
                 <li
                   key={ability.key}
-                  className="rounded-lg border border-rule bg-card/60 px-3.5 py-3"
+                  className="rounded-lg border border-rule bg-card/60 px-4 py-3"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="text-sm font-medium text-foreground">
+                    <span className="text-base font-medium text-foreground">
                       {ability.label}
                     </span>
                     {ability.score === null ? (
@@ -132,7 +132,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                       </span>
                     ) : (
                       <span className="text-sm text-muted-foreground tabular-nums">
-                        <span className="font-semibold text-foreground">
+                        <span className="text-lg font-semibold text-foreground">
                           {ability.score}
                         </span>{" "}
                         / {MASTERY_MAX_SCORE} · {ability.samples} 条
@@ -177,7 +177,10 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       </section>
 
       {/* ---------- 评分维度（真实） ---------- */}
-      <details className="group rounded-lg border border-rule bg-card/60 px-4 py-3 open:bg-card">
+      <details
+        open
+        className="group rounded-lg border border-rule bg-card/60 px-4 py-3 open:bg-card"
+      >
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
           <span>
             <h2 className="text-lg font-semibold">评分维度</h2>
@@ -189,7 +192,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
         </summary>
         <div className="mt-4 border-t border-rule pt-4">
           {report.promptDimensions.length === 0 ? (
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               还没有点评记录，维度要等点评 Agent 打过分才会出现。
             </p>
           ) : (
@@ -203,7 +206,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                   key={`${dimension.name}-${index}`}
                   className="flex flex-wrap items-center gap-x-3 gap-y-2"
                 >
-                  <span className="min-w-0 flex-1 text-sm text-foreground sm:w-32 sm:flex-none sm:text-xs">
+                  <span className="min-w-0 flex-1 text-base text-foreground sm:w-40 sm:flex-none">
                     {dimension.name}
                   </span>
                   {/* 维度分本身就是 0~100（`ReviewerOutputSchema`），
@@ -213,10 +216,10 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                     label={`${dimension.name} ${dimension.averageScore} / ${PROMPT_SCORE_MAX}`}
                     className="order-last basis-full sm:order-none sm:flex-1 sm:basis-0"
                   />
-                  <span className="w-16 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:text-xs">
+                  <span className="w-20 shrink-0 text-right text-base font-medium text-foreground tabular-nums">
                     {dimension.averageScore} / {PROMPT_SCORE_MAX}
                   </span>
-                  <span className="w-14 shrink-0 text-right text-sm text-muted-foreground tabular-nums sm:text-xs">
+                  <span className="w-14 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
                     {dimension.samples} 次
                   </span>
                 </li>
@@ -228,7 +231,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
 
       {/* ---------- 趋势 ---------- */}
       <section aria-label="掌握度趋势">
-        <h2 className="text-lg font-semibold">掌握度趋势</h2>
+        <h2 className="text-xl font-semibold">掌握度趋势</h2>
         <div className="mt-3">
           <TrendChart points={report.masteryTrend} />
         </div>
@@ -237,9 +240,9 @@ export function ReportSections({ report }: { report: ReportResponse }) {
       {/* ---------- 薄弱点与建议 ---------- */}
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-label="薄弱点">
-          <h2 className="text-lg font-semibold">薄弱点</h2>
+          <h2 className="text-xl font-semibold">薄弱点</h2>
           {report.weaknesses.length === 0 ? (
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               还没有错题记录。
             </p>
           ) : (
@@ -248,7 +251,7 @@ export function ReportSections({ report }: { report: ReportResponse }) {
                 <li key={weak.concept}>
                   <Link
                     href={`/learn/${weak.concept}`}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-rule px-3 py-2 text-xs transition-colors hover:border-ring/60"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-rule px-3.5 py-2.5 text-base transition-colors hover:border-ring/60"
                   >
                     <span className="font-medium">{weak.concept}</span>
                     <Badge variant="levelMid">{weak.issue}</Badge>
@@ -260,12 +263,12 @@ export function ReportSections({ report }: { report: ReportResponse }) {
         </section>
 
         <section aria-label="学习建议">
-          <h2 className="text-lg font-semibold">建议</h2>
+          <h2 className="text-xl font-semibold">建议</h2>
           <ul className="mt-3 flex flex-col gap-2">
             {report.recommendations.map((recommendation) => (
               <li
                 key={recommendation}
-                className="rounded-lg border border-rule px-3 py-2 text-xs leading-relaxed"
+                className="rounded-lg border border-rule px-3.5 py-2.5 text-base leading-relaxed"
               >
                 {recommendation}
               </li>
@@ -294,13 +297,13 @@ export function ReportSections({ report }: { report: ReportResponse }) {
               >
                 <span className="mt-0.5">{pickAdjustmentIcon(adj)}</span>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground">
+                  <p className="text-base font-medium text-foreground">
                     {adj.reason}
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     {adj.action}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground/60">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {adj.date}
                   </p>
                 </div>
@@ -315,15 +318,15 @@ export function ReportSections({ report }: { report: ReportResponse }) {
 
 function pickAdjustmentIcon(adj: PathAdjustment) {
   if (adj.reason.includes("连续") && adj.reason.includes("校验")) {
-    return <AlertTriangle className="size-4 shrink-0 text-warn" />;
+    return <AlertTriangle className="size-4 shrink-0 text-warn-ink" />;
   }
   if (adj.reason.includes("错题")) {
-    return <Lightbulb className="size-4 shrink-0 text-primary" />;
+    return <Lightbulb className="size-4 shrink-0 text-primary-ink" />;
   }
   if (adj.reason.includes("下降")) {
-    return <RotateCcw className="size-4 shrink-0 text-danger" />;
+    return <RotateCcw className="size-4 shrink-0 text-danger-ink" />;
   }
-  return <ArrowRight className="size-4 shrink-0 text-ok" />;
+  return <ArrowRight className="size-4 shrink-0 text-ok-ink" />;
 }
 
 /** 一个总览数字。`hint` 用来交代这个数量纲是什么，避免读者自己猜。 */
@@ -355,11 +358,11 @@ function StatCard({
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2">
           {Icon ? (
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary-ink transition-colors group-hover:bg-primary/15">
               <Icon className="size-3.5" />
             </span>
           ) : null}
-          <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardTitle className="text-15 font-medium text-muted-foreground">
             {label}
           </CardTitle>
         </div>
@@ -368,7 +371,7 @@ function StatCard({
         <p className="text-3xl font-semibold tracking-tight tabular-nums">
           {value}
           {unit ? (
-            <span className="ml-1 text-sm font-normal text-muted-foreground">
+            <span className="ml-1 text-base font-normal text-muted-foreground">
               {unit}
             </span>
           ) : null}

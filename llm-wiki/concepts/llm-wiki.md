@@ -72,7 +72,7 @@ tags: [core, wiki, knowledge]
 
 Wiki 三连 —— Ingest 编译 → Query 查询 → Maintain 维护。
 
-> 👉 `wiki.ingest()` / `wiki.query()` / `wiki.maintain()` 都是封装好的函数——**你不需要看懂内部实现**。就像你用微波炉不需要懂磁控管原理一样。你只需要看懂：**传入什么 → 拿到什么 → 副作用是什么**。
+> `wiki.ingest()` / `wiki.query()` / `wiki.maintain()` 都是封装好的函数——**你不需要看懂内部实现**。就像你用微波炉不需要懂磁控管原理一样。你只需要看懂：**传入什么 → 拿到什么 → 副作用是什么**。
 
 ```typescript
 // ① 摄入：把原始资料编译成结构化 Wiki 页面

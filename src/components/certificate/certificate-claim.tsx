@@ -23,6 +23,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { SkeletonGrid } from "@/components/ui/skeleton-card";
 import { ApiError, apiGet, apiPost } from "@/lib/client-api";
+import { MASTERY_MAX_SCORE } from "@/lib/scores";
 import { isAbortError } from "@/lib/sse";
 import type {
   AnchorRetryResult,
@@ -96,9 +97,7 @@ export function CertificateClaim() {
       router.push(`/certificate/${result.certificate.uid}`);
     } catch (cause) {
       setClaimError(
-        cause instanceof ApiError
-          ? cause.message
-          : "领取失败，请稍后重试。",
+        cause instanceof ApiError ? cause.message : "领取失败，请稍后重试。",
       );
       setClaiming(false);
     }
@@ -144,7 +143,7 @@ export function CertificateClaim() {
     return (
       <div className="flex max-w-xl flex-col gap-3">
         <p className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-danger-soft px-4 py-3 text-sm leading-relaxed">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive-ink" />
           <span>
             {error.message}
             <span className="ml-1 text-muted-foreground">（{error.code}）</span>
@@ -178,7 +177,7 @@ export function CertificateClaim() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Award className="size-5 text-primary" aria-hidden />
+            <Award className="size-5 text-primary-ink" aria-hidden />
             你已领取证书
           </CardTitle>
           <CardDescription>
@@ -217,10 +216,17 @@ export function CertificateClaim() {
             ) : null}
           </div>
           {claimError ? (
-            <p role="alert" className="text-xs leading-relaxed text-destructive">
+            <p
+              role="alert"
+              className="text-xs leading-relaxed text-destructive-ink"
+            >
               {claimError}
             </p>
           ) : null}
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            「已锚定」表示证书哈希已写入平台账本；若部署配置了链上存证，
+            还会同时记录链上交易，请以证书页与验证页的链上核对结果为准。
+          </p>
         </CardContent>
       </Card>
     );
@@ -230,11 +236,11 @@ export function CertificateClaim() {
     <Card>
       <CardHeader>
         <CardTitle>
-          通关进度 {eligibility.passedModules}/{eligibility.totalModules}
+          通关进度 {eligibility.passedModules} / {eligibility.totalModules} 讲
         </CardTitle>
         <CardDescription>
-          12 讲掌握度全部达到 {eligibility.requiredMastery} 分即可领取。
-          证书由平台代发，上链字段只有内容哈希，不含姓名或学号。
+          下面是你每一讲的实际掌握度；达到 {eligibility.requiredMastery}{" "}
+          分即记为通过。
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
@@ -252,17 +258,24 @@ export function CertificateClaim() {
                   {module.name}
                 </span>
                 <Badge variant={module.passed ? "levelLow" : "levelMid"}>
-                  {module.mastery}/{eligibility.requiredMastery}
+                  {module.passed
+                    ? `已达标 · ${module.mastery} 分`
+                    : `${module.mastery} 分 · 差 ${eligibility.requiredMastery - module.mastery} 分`}
                 </Badge>
               </div>
               <Progress
                 value={module.mastery}
-                max={eligibility.requiredMastery}
-                label={`${module.name} 掌握度`}
+                max={MASTERY_MAX_SCORE}
+                label={`${module.name} 掌握度 ${module.mastery} / ${MASTERY_MAX_SCORE} 分`}
               />
             </li>
           ))}
         </ul>
+
+        <p className="text-xs text-muted-foreground">
+          进度条按 0~{MASTERY_MAX_SCORE} 分的掌握度画；达到{" "}
+          {eligibility.requiredMastery} 分即记为达标。
+        </p>
 
         <div className="flex flex-col gap-3 border-t border-rule pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -291,15 +304,13 @@ export function CertificateClaim() {
         </div>
 
         {claimError ? (
-          <p role="alert" className="text-xs leading-relaxed text-destructive">
+          <p
+            role="alert"
+            className="text-xs leading-relaxed text-destructive-ink"
+          >
             {claimError}
           </p>
         ) : null}
-
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          「已锚定」表示证书已写入平台账本；若部署配置了链上存证，
-          还会同时记录链上交易，请以证书页与验证页的链上核对结果为准。
-        </p>
       </CardContent>
     </Card>
   );

@@ -13,7 +13,9 @@ export function SiteFooter() {
       >
         <div className="max-w-sm">
           <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            {/* 字母是 17px 正文级文字，白字压在品牌本色上只有 3.8:1（AA 要 4.5:1），
+                填实心色块一律用 --primary-strong（白字 4.91:1）。 */}
+            <span className="flex size-7 items-center justify-center rounded-md bg-primary-strong text-primary-foreground">
               A
             </span>
             <span className="text-sm font-semibold">{siteConfig.name}</span>
@@ -30,26 +32,45 @@ export function SiteFooter() {
           className="flex gap-10 text-sm sm:justify-end"
         >
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-sm font-semibold tracking-wide text-foreground">
               学习
             </span>
             <Link
               href="/learn"
-              className="text-foreground/80 transition-colors hover:text-primary"
+              className="text-foreground/80 transition-colors hover:text-primary-ink"
             >
               学习中心
             </Link>
             <Link
               href="/report"
-              className="text-foreground/80 transition-colors hover:text-primary"
+              className="text-foreground/80 transition-colors hover:text-primary-ink"
             >
               学习报告
             </Link>
             <Link
               href="/settings"
-              className="text-foreground/80 transition-colors hover:text-primary"
+              className="text-foreground/80 transition-colors hover:text-primary-ink"
             >
               设置
+            </Link>
+          </div>
+          {/* 验证页此前只能从证书二维码与证书页进入：拿到证书编号的第三方
+              （用人单位、评审）没有入口。页脚是这类「对外」页面该在的位置。 */}
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-semibold tracking-wide text-foreground">
+              证书
+            </span>
+            <Link
+              href="/certificate"
+              className="text-foreground/80 transition-colors hover:text-primary-ink"
+            >
+              我的证书
+            </Link>
+            <Link
+              href="/verify"
+              className="text-foreground/80 transition-colors hover:text-primary-ink"
+            >
+              验证证书
             </Link>
           </div>
         </nav>

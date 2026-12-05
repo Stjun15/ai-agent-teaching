@@ -5,7 +5,7 @@ import { Check, Copy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-/** 复制一段长文本（哈希 / 编号）。剪贴板不可用时静默失败，不打断阅读。 */
+/** 复制一段长文本（哈希 / 编号 / 账号 ID）。剪贴板不可用时静默失败，不打断阅读。 */
 export function CopyButton({
   value,
   label = "复制",
@@ -34,7 +34,7 @@ export function CopyButton({
       className="h-7 shrink-0 px-2 text-xs text-muted-foreground hover:text-foreground"
     >
       {copied ? (
-        <Check className="size-3.5 text-ok" aria-hidden />
+        <Check className="size-3.5 text-ok-ink" aria-hidden />
       ) : (
         <Copy className="size-3.5" aria-hidden />
       )}

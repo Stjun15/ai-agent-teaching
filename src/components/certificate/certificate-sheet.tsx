@@ -2,7 +2,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 
 import { Badge } from "@/components/ui/badge";
-import { CopyButton } from "@/components/certificate/copy-button";
+import { CopyButton } from "@/components/ui/copy-button";
 import type { CertificateStatus } from "@/lib/db/certificates";
 import type { PublicCertificateView } from "@/lib/certificate/service";
 
@@ -52,19 +52,19 @@ export async function CertificateSheet({
   return (
     <article className="overflow-hidden rounded-2xl border border-rule bg-card">
       {certificate.status === "revoked" ? (
-        <p className="border-b border-destructive/30 bg-danger-soft px-6 py-3 text-sm text-destructive">
+        <p className="border-b border-destructive/30 bg-danger-soft px-6 py-3 text-sm text-destructive-ink">
           此证书已被吊销，不能再作为通关凭证。
         </p>
       ) : null}
 
       {certificate.anchorError ? (
-        <p className="border-b border-warn/30 bg-warn-soft px-6 py-3 text-sm text-warn">
+        <p className="border-b border-warn/30 bg-warn-soft px-6 py-3 text-sm text-warn-ink">
           锚定未完成：{certificate.anchorError}
         </p>
       ) : null}
 
       <header className="border-b border-rule bg-primary/5 px-6 py-10 text-center sm:px-10">
-        <p className="text-[14.5px] font-medium tracking-[0.3em] text-primary uppercase">
+        <p className="text-sm font-medium tracking-[0.3em] text-primary-ink uppercase">
           Certificate of Completion
         </p>
         <h1 className="mt-3 font-serif text-[2rem] font-semibold tracking-tight sm:text-[2.5rem]">
@@ -78,6 +78,12 @@ export async function CertificateSheet({
           {certificate.uid}
         </p>
         <div className="mt-6 flex flex-col items-center gap-2">
+          {/*
+            这里的白底是**功能性的**，不是漏掉的 token：二维码的静区（quiet
+            zone）必须是浅色、且与码点有足够对比，扫码器才认得。深色主题下把
+            它换成 --card 会让整块二维码融进深底，实测扫不出来。
+            所以两个主题都固定白色，注释写在这里防止后来者「顺手改成 bg-card」。
+          */}
           <div
             className="rounded-lg border border-rule bg-white p-2 [&_svg]:block [&_svg]:size-28"
             // 内容由 qrcode 从上面这个由证书编号拼出的 URL 生成，不含外部输入。
@@ -189,11 +195,19 @@ export async function CertificateSheet({
                     href={chain.explorerUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs text-primary underline-offset-4 hover:underline"
+                    className="text-xs text-primary-ink underline-offset-4 hover:underline"
                   >
                     查看链上交易证据
                   </a>
                 ) : null}
+                {/* 站内证据页：从证书直接走到 /chain/tx/[hash]，
+                    之前这个页面没有任何入口，只能靠手敲 URL。 */}
+                <Link
+                  href={`/chain/tx/${certificate.chainTxHash}`}
+                  className="text-xs text-primary-ink underline-offset-4 hover:underline"
+                >
+                  在站内打开这笔交易
+                </Link>
               </div>
             </>
           ) : null}
@@ -228,7 +242,7 @@ export async function CertificateSheet({
         <p className="mt-2">
           <Link
             href={`/verify/${certificate.uid}`}
-            className="text-primary underline-offset-4 hover:underline"
+            className="text-primary-ink underline-offset-4 hover:underline"
           >
             去验证页核对这张证书
           </Link>

@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "通关证书",
-  description: "12 讲掌握度全部达标后领取结业证书，证书内容哈希锚定到平台账本。",
+  description:
+    "12 讲掌握度全部达标后领取结业证书，证书内容哈希锚定到平台账本。",
 };
 
 /** 我的证书入口：展示 12 讲通关进度与领取按钮。 */
@@ -17,7 +18,7 @@ export default function CertificatePage() {
         <PageHeader
           eyebrow="Certificate"
           title="通关证书"
-          description="完成全部 12 讲、每讲掌握度达到 3 分即可领取。证书编号随机生成，公开链接只展示课程与哈希，不含姓名或学号。"
+          description="完成全部 12 讲、每讲达到 3 分后即可领取。公开页只展示课程与内容哈希，不含姓名或学号。"
         />
         <div className="mt-8">
           <CertificateClaim />

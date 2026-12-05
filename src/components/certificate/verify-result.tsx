@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { CopyButton } from "@/components/certificate/copy-button";
+import { CopyButton } from "@/components/ui/copy-button";
 import type { CertificateStatus } from "@/lib/db/certificates";
 import type { PublicCertificateView } from "@/lib/certificate/service";
 
@@ -34,9 +34,9 @@ const TONE_CLASS = {
 } as const;
 
 const TONE_ICON_CLASS = {
-  ok: "text-ok",
-  warn: "text-warn",
-  danger: "text-destructive",
+  ok: "text-ok-ink",
+  warn: "text-warn-ink",
+  danger: "text-destructive-ink",
 } as const;
 
 function verdictOf(view: PublicCertificateView) {
@@ -121,8 +121,8 @@ function CheckRow({
       <Icon
         className={
           ok
-            ? "mt-0.5 size-4 shrink-0 text-ok"
-            : "mt-0.5 size-4 shrink-0 text-destructive"
+            ? "mt-0.5 size-4 shrink-0 text-ok-ink"
+            : "mt-0.5 size-4 shrink-0 text-destructive-ink"
         }
         aria-hidden
       />
@@ -212,7 +212,7 @@ export function VerifyResult({ view }: { view: PublicCertificateView }) {
                 href={chain.explorerUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-sm text-primary underline-offset-4 hover:underline"
+                className="text-sm text-primary-ink underline-offset-4 hover:underline"
               >
                 在区块浏览器查看链上交易
               </a>
@@ -287,7 +287,7 @@ export function VerifyResult({ view }: { view: PublicCertificateView }) {
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <Link
           href={`/certificate/${certificate.uid}`}
-          className="text-primary underline-offset-4 hover:underline"
+          className="text-primary-ink underline-offset-4 hover:underline"
         >
           查看证书页
         </Link>

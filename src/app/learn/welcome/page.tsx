@@ -94,7 +94,7 @@ export default async function WelcomePage() {
 
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
-      <PageContainer className="mx-auto w-full max-w-[960px] py-10 sm:py-14">
+      <PageContainer size="narrow" className="py-10 sm:py-14">
         {/* ---------- 冷水 ---------- */}
         <section>
           <PageHeader
@@ -183,7 +183,7 @@ export default async function WelcomePage() {
 
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
             <div className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25">
-              <Building2 className="mt-0.5 size-5 shrink-0 text-primary" />
+              <Building2 className="mt-0.5 size-5 shrink-0 text-primary-ink" />
               <div>
                 <span className="font-semibold text-foreground">
                   它是一个独立运行的系统，不是你的笔记本。
@@ -197,7 +197,7 @@ export default async function WelcomePage() {
             </div>
 
             <div className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25">
-              <Brain className="mt-0.5 size-5 shrink-0 text-primary" />
+              <Brain className="mt-0.5 size-5 shrink-0 text-primary-ink" />
               <div>
                 <span className="font-semibold text-foreground">
                   它有自己的大脑。
@@ -211,7 +211,7 @@ export default async function WelcomePage() {
             </div>
 
             <div className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25">
-              <Users className="mt-0.5 size-5 shrink-0 text-primary" />
+              <Users className="mt-0.5 size-5 shrink-0 text-primary-ink" />
               <div>
                 <span className="font-semibold text-foreground">
                   它的用户不是你。
@@ -237,7 +237,7 @@ export default async function WelcomePage() {
 
           <div className="mt-5 space-y-0">
             <div className="flex items-center gap-3 rounded-xl border border-rule bg-surface px-4 py-3">
-              <CheckCircle2 className="size-5 shrink-0 text-ok" />
+              <CheckCircle2 className="size-5 shrink-0 text-ok-ink" />
               <span className="text-sm font-medium">
                 你正在看（写在最前面）
               </span>
@@ -246,7 +246,7 @@ export default async function WelcomePage() {
             {ROADMAP.map((step, index) => (
               <div key={step.label}>
                 <div className="grid grid-cols-[3rem_minmax(0,1fr)] items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
-                  <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-primary-ink tabular-nums">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <span className="min-w-0">
@@ -262,7 +262,7 @@ export default async function WelcomePage() {
               </div>
             ))}
             <div className="flex items-center gap-3 rounded-xl border border-rule bg-surface px-4 py-3">
-              <PartyPopper className="size-5 shrink-0 text-primary" />
+              <PartyPopper className="size-5 shrink-0 text-primary-ink" />
               <span className="text-sm font-medium">
                 一个能教别人学 AI 的 AI 教学平台，上线运行
               </span>
@@ -283,17 +283,17 @@ export default async function WelcomePage() {
 
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
             <div className="flex items-start gap-3 rounded-xl border border-rule bg-card px-4 py-3 transition-colors hover:border-primary/25">
-              <Wrench className="mt-0.5 size-5 shrink-0 text-ok" />
+              <Wrench className="mt-0.5 size-5 shrink-0 text-ok-ink" />
               <div>
                 <span className="font-semibold text-foreground">
-                  推荐：VS Code + Trae 插件 + DeepSeek V4 Pro。
+                  推荐：VS Code + Trae 插件 + DeepSeek V4.1 Flash。
                 </span>
                 <p className="mt-1">
                   它跑在你自己的编辑器里，改哪个文件、加了哪几行，你都看得见、能拒绝、能回退。
                   「能读懂代码」这件事，靠的就是每次改动都从你眼皮底下过。
                 </p>
                 <p className="mt-1">
-                  模型选 DeepSeek V4 Pro
+                  模型选 DeepSeek V4.1 Flash
                   这一档：够用，也够新——不会因为太老而跟不上现在的写法，
                   也不会贵到让你不敢多问几句。
                 </p>
@@ -301,7 +301,7 @@ export default async function WelcomePage() {
             </div>
 
             <div className="flex items-start gap-3 rounded-lg border border-warn/30 bg-warn-soft px-4 py-3">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn" />
+              <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn-ink" />
               <div>
                 <span className="font-semibold text-foreground">
                   别一上来就开最顶级的 Agent、最贵的模型。
@@ -312,7 +312,7 @@ export default async function WelcomePage() {
                 </p>
                 <p className="mt-1">
                   模型也别贪旧：太老的模型连现在的写法都不认识，你会在「它怎么又写错了」
-                  上白耗半天。用 DeepSeek V4 Pro
+                  上白耗半天。用 DeepSeek V4.1 Flash
                   这种够新的中档，让它一次只做一小步——
                   先解释你看不懂的那几行，再改一个函数，最后才对整块动手。
                   每一步你都要能说清「为什么这么改」。
@@ -323,12 +323,12 @@ export default async function WelcomePage() {
 
           <ul className="mt-5 space-y-2 text-sm text-muted-foreground">
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />装 VS
-              Code → 装 Trae 插件 → 模型选 DeepSeek V4 Pro
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok-ink" />装
+              VS Code → 装 Trae 插件 → 模型选 DeepSeek V4.1 Flash
               这一档，别急着开最贵的那档。
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok-ink" />
               打开一个空文件夹，让它改一个小文件，先确认你能逐行看懂它改了什么。
             </li>
           </ul>
@@ -337,9 +337,9 @@ export default async function WelcomePage() {
         <hr className="my-10" />
 
         {/* ---------- 开工 ---------- */}
-        <section className="text-center">
+        <section>
           <h2 className="text-xl font-semibold tracking-tight">动手吧</h2>
-          <div className="mx-auto mt-4 max-w-lg space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
+          <div className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
             <p>你会卡住。不止一次。会想砸键盘。会觉得「我是不是不该来」。</p>
             <p>
               然后你会查到答案、改完 bug、点开浏览器——那个页面亮了，AI

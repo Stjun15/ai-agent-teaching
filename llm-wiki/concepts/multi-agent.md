@@ -72,7 +72,7 @@ tags: [core, multi-agent, orchestration]
 
 流水线模式：需求 → 写代码 → 评审。三个 Agent 各司其职，协作完成。
 
-> 👉 `createAgent()` 是一个封装函数——**把它想象成"招聘"**：你告诉它这个 Agent 的身份（systemPrompt），它就给你一个"员工"。你叫 `agent.run()`，这个员工就开始干活。内部就是你在「Agent 循环」那讲见过的 Think→Act→Observe 循环，只是现在你一次招了三个员工。
+> `createAgent()` 是一个封装函数——**把它想象成"招聘"**：你告诉它这个 Agent 的身份（systemPrompt），它就给你一个"员工"。你叫 `agent.run()`，这个员工就开始干活。内部就是你在「Agent 循环」那讲见过的 Think→Act→Observe 循环，只是现在你一次招了三个员工。
 
 ```typescript
 // ① 需求分析师：把用户的模糊想法拆成可执行的功能点

@@ -129,11 +129,6 @@ export function ObservePanel({
                     <span className="text-xs font-medium">
                       示范 {segment.ordinal}
                     </span>
-                    {segment.language ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[14.5px] text-muted-foreground">
-                        {segment.language}
-                      </span>
-                    ) : null}
                     <button
                       type="button"
                       onClick={toggleFullscreen}
@@ -230,11 +225,6 @@ export function ObservePanel({
                     <span className="text-sm font-medium">
                       示范 {segment.ordinal}
                     </span>
-                    {segment.language ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                        {segment.language}
-                      </span>
-                    ) : null}
                   </div>
                   <MarkdownView
                     source={

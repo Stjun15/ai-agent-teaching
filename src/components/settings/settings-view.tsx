@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   SettingRow,
   SettingsSection,
@@ -94,7 +96,7 @@ export function SettingsView() {
   }, [load]);
 
   return (
-    // 两栏：左边是真正能改/能看的配置，右边是身份与「为什么只有这些」。
+    // 两栏：左边是真正能改/能看的配置，右边是身份与「这一页管什么」。
     // 之前单栏 max-w-2xl 贴左，1120 宽的版心右边空掉 400px，
     // 看起来像页面没写完；两栏不是为了塞更多东西，是让留白落在两栏之间。
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
@@ -115,7 +117,7 @@ export function SettingsView() {
           badge={<Badge variant="muted">只读</Badge>}
         >
           {configError !== null ? (
-            <p className="text-sm leading-relaxed text-destructive">
+            <p className="text-sm leading-relaxed text-destructive-ink">
               读取服务端配置失败：{configError}
             </p>
           ) : modelSettings === null ? (
@@ -145,9 +147,8 @@ export function SettingsView() {
             </dl>
           )}
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            改模型要改服务端的 <code>DASHSCOPE_TEXT_MODEL</code> 环境变量并重启
-            —— 本页不提供下拉框，因为没有路由接受按请求指定模型，
-            那样的下拉框点了不会有任何变化。
+            换模型要改服务端的 <code>DASHSCOPE_TEXT_MODEL</code> 环境变量并重启
+            —— 模型对全部学生生效，所以不在个人设置里切换。
           </p>
         </SettingsSection>
       </div>
@@ -159,9 +160,14 @@ export function SettingsView() {
           description="报告、掌握度与作业都记在这个账号下。"
           badge={<Badge variant="muted">只读</Badge>}
         >
-          <code className="block overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs">
-            {studentId ?? "读取中…"}
-          </code>
+          <div className="flex items-start gap-2">
+            <code className="block min-w-0 flex-1 overflow-x-auto rounded bg-muted px-2 py-1.5 text-xs">
+              {studentId ?? "读取中…"}
+            </code>
+            {studentId ? (
+              <CopyButton value={studentId} label="复制 ID" />
+            ) : null}
+          </div>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             退出或切换账号，请使用右上角的用户菜单。
           </p>
@@ -169,19 +175,40 @@ export function SettingsView() {
 
         {/* ---------- 口径说明 ---------- */}
         <section className="flex flex-col gap-3 rounded-xl border border-rule bg-card p-5 sm:p-6">
-          <h2 className="text-lg font-semibold">为什么开关这么少</h2>
+          <h2 className="text-lg font-semibold">这一页管什么</h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            这里只放
-            <strong className="font-semibold text-foreground">
-              有真实消费方
-            </strong>
-            的设置。模型由服务端环境变量决定；语言与语音还没有接入任何路由。
-            给它们做一个点了没反应的下拉框，比没有这个设置更让人困惑。
+            主题在这里改，立即生效。模型对全部学生生效，由服务端统一配置；
+            学习记录、掌握度与报告都跟账号走，账号决定这些记录归谁。
           </p>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            学习记录、掌握度与报告都跟账号走，所以账号只读：换账号请走右上角
-            用户菜单，不要在这里改 id。
+            换账号请用右上角的用户菜单。
           </p>
+        </section>
+
+        {/* 右栏只有两块时，宽屏下会在下方留出一大段空白；补一组真实入口，
+            让这一栏有实际用途，而不是用空白撑高度。 */}
+        <section className="flex flex-col gap-3 rounded-xl border border-rule bg-card p-5 sm:p-6">
+          <h2 className="text-lg font-semibold">快捷入口</h2>
+          <div className="flex flex-col gap-2 text-sm">
+            <Link
+              href="/report"
+              className="text-foreground/80 underline-offset-4 transition-colors hover:text-primary-ink hover:underline"
+            >
+              学习报告
+            </Link>
+            <Link
+              href="/certificate"
+              className="text-foreground/80 underline-offset-4 transition-colors hover:text-primary-ink hover:underline"
+            >
+              通关证书
+            </Link>
+            <Link
+              href="/verify"
+              className="text-foreground/80 underline-offset-4 transition-colors hover:text-primary-ink hover:underline"
+            >
+              验证证书
+            </Link>
+          </div>
         </section>
       </div>
     </div>

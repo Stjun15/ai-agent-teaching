@@ -20,14 +20,14 @@ export const metadata: Metadata = {
  * 报告按学生身份聚合，而身份在浏览器里（`localStorage` / 种子身份），
  * 服务端渲染阶段拿不到。这一点在 `ReportView` 的文件头有说明。
  */
-export default function ReportPage() {
+export default async function ReportPage() {
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
       <PageContainer className="py-10 sm:py-14">
         <PageHeader
           eyebrow="Learning report"
           title="学习报告"
-          description="只汇总已经发生的事：掌握度、答题数、错题与 Prompt 得分。没有数据的地方会写「尚无记录」，而不是显示 0——0 分与还没测过是两件事。"
+          description="掌握度、答题数、错题与 Prompt 得分，全部来自真实学习记录；还没测过的项目会写「尚无记录」。"
           actions={
             <Button asChild size="sm">
               <Link href="/learn">

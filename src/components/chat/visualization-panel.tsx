@@ -24,7 +24,6 @@ import {
   useVisualizationStore,
   type PlaybackSpeed,
 } from "@/stores";
-import { SCENE_LABELS, isSceneId } from "@/lib/agent/scene-ids";
 import { getSceneDefinition } from "@/scenes/scene-catalog";
 import { SceneStage } from "@/scenes/scene-stage";
 import { cn } from "@/lib/utils";
@@ -119,6 +118,28 @@ export function VisualizationPanel({
     selectScene(sceneId);
   }, [sceneId, selectScene]);
 
+  // 进入本讲时自动播一帧：初始停在 step 0 时，舞台上大半是「还没轮到这里」，
+  // 第一眼像没做完。只自动播一次；之后学生按控制条暂停/前进/后退都不再抢回。
+  const autoStartedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (sceneId === null || autoStartedRef.current === sceneId) return;
+    if (getSceneDefinition(sceneId) === undefined) return;
+    const timer = window.setTimeout(() => {
+      const state = useVisualizationStore.getState();
+      if (
+        state.sceneId === sceneId &&
+        state.stepIndex === 0 &&
+        state.status === "paused"
+      ) {
+        // 标记放在真正开播这一刻：开发环境的 StrictMode 会把 effect 跑两遍，
+        // 若在 effect 开头就标记，第二次（也是最终保留的那次）会直接跳过。
+        autoStartedRef.current = sceneId;
+        state.play();
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [sceneId]);
+
   if (sceneId === null && activeId === null) {
     const isCodeModule = moduleId === "ts-basics";
     const isMethodModule = moduleId === "vibe-coding";
@@ -127,7 +148,7 @@ export function VisualizationPanel({
     return (
       <Card className="border-2 border-dashed border-border bg-muted/20">
         <CardHeader className="flex flex-row items-start gap-3 pb-2">
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-ink">
             <Icon className="size-4" />
           </div>
           <div>
@@ -145,8 +166,10 @@ export function VisualizationPanel({
             <>
               <p>
                 TypeScript 基础是工具链前置模块——你要学的是
-                <strong className="text-foreground">类型系统怎么帮你拦 bug</strong>，
-                不是盯着流程图看。
+                <strong className="text-foreground">
+                  类型系统怎么帮你拦 bug
+                </strong>
+                ， 不是盯着流程图看。
               </p>
               <p>
                 去右边「动手模仿」写代码 → 提交到「校验点评」看 AI 的改进建议 →
@@ -252,9 +275,7 @@ export function VisualizationPanel({
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="muted">
             <Film />
-            {displayId !== null && isSceneId(displayId)
-              ? SCENE_LABELS[displayId]
-              : "流程演示"}
+            可视化
           </Badge>
           {registered ? (
             <span className="text-sm font-medium">{scene.title}</span>
@@ -376,9 +397,7 @@ export function VisualizationPanel({
             <div className="flex items-center gap-3">
               <Badge variant="muted">
                 <Film />
-                {displayId !== null && isSceneId(displayId)
-                  ? SCENE_LABELS[displayId]
-                  : "流程演示"}
+                可视化
               </Badge>
               {registered ? (
                 <span className="text-lg font-semibold">{scene.title}</span>
