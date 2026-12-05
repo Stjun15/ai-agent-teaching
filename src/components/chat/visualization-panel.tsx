@@ -118,28 +118,6 @@ export function VisualizationPanel({
     selectScene(sceneId);
   }, [sceneId, selectScene]);
 
-  // 进入本讲时自动播一帧：初始停在 step 0 时，舞台上大半是「还没轮到这里」，
-  // 第一眼像没做完。只自动播一次；之后学生按控制条暂停/前进/后退都不再抢回。
-  const autoStartedRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (sceneId === null || autoStartedRef.current === sceneId) return;
-    if (getSceneDefinition(sceneId) === undefined) return;
-    const timer = window.setTimeout(() => {
-      const state = useVisualizationStore.getState();
-      if (
-        state.sceneId === sceneId &&
-        state.stepIndex === 0 &&
-        state.status === "paused"
-      ) {
-        // 标记放在真正开播这一刻：开发环境的 StrictMode 会把 effect 跑两遍，
-        // 若在 effect 开头就标记，第二次（也是最终保留的那次）会直接跳过。
-        autoStartedRef.current = sceneId;
-        state.play();
-      }
-    }, 600);
-    return () => window.clearTimeout(timer);
-  }, [sceneId]);
-
   if (sceneId === null && activeId === null) {
     const isCodeModule = moduleId === "ts-basics";
     const isMethodModule = moduleId === "vibe-coding";

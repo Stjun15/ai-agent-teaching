@@ -50,7 +50,7 @@ function readRedirectDestination(): string | null {
 
 const inputClass = (hasError: boolean, hasTrailingAction = false) =>
   cn(
-    "h-13 w-full rounded-xl border bg-card pr-4 pl-11 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary",
+    "h-13 w-full rounded-xl border bg-card pr-4 pl-11 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary",
     hasTrailingAction && "pr-12",
     hasError ? "border-danger" : "border-input",
   );
@@ -171,13 +171,15 @@ export default function AuthPage() {
 
   return (
     <main className="relative isolate flex min-h-dvh w-full flex-1 overflow-hidden bg-background">
+      {/*
+        登录页是全站唯一的「满屏对开」布局：左侧扉页要一直顶到屏幕边缘，
+        所以它不走 PageContainer 的正文轴线（1248）。这是有意的例外 ——
+        把它收进 1248 会让扉页两侧留出背景色 gutter，扉页感就没了。
+        其余页面的宽度一律来自 PageContainer 的五档。
+      */}
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 lg:grid-cols-[minmax(0,1fr)_420px]">
         {/* 左侧扉页：桌面讲清这是什么，移动端只保留最短主张。 */}
         <section className="relative hidden overflow-hidden border-r border-border bg-surface px-16 py-16 lg:flex lg:items-center xl:px-24">
-          <div
-            aria-hidden
-            className="absolute -top-24 -left-24 size-80 rounded-full bg-accent opacity-70"
-          />
           <div
             aria-hidden
             className="absolute -right-32 bottom-0 size-96 rounded-full border border-border"
@@ -196,15 +198,15 @@ export default function AuthPage() {
                   {siteConfig.name}
                 </span>
               </div>
-              <p className="mt-6 text-[15px] font-semibold tracking-[0.08em] text-primary">
+              <p className="mt-6 text-15 font-semibold tracking-[0.08em] text-primary-ink">
                 你的 AI 学习操作系统
               </p>
-              <h1 className="mt-3 text-[2rem] leading-[1.12] font-bold tracking-[-0.04em] text-foreground">
+              <p className="mt-3 font-serif text-[2rem] leading-[1.12] font-bold tracking-[-0.04em] text-foreground">
                 让 Agent 完成工作，
                 <span className="mt-1 block">
-                  把<span className="text-primary">成长</span>留给你。
+                  把<span className="text-primary-ink">成长</span>留给你。
                 </span>
-              </h1>
+              </p>
               <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                 登录后继续学习路径，让每一次练习都成为可追踪的能力证据。
               </p>
@@ -212,12 +214,13 @@ export default function AuthPage() {
 
             <div>
               <div className="px-6 sm:px-8">
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-accent text-primary">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-accent text-primary-ink">
                   <GraduationCap className="size-6" aria-hidden />
                 </div>
-                <h2 className="mt-5 text-[2rem] leading-tight font-bold tracking-[-0.03em] text-foreground">
+                {/* 全页唯一的 h1：这页是登录 / 注册，口号不是标题。 */}
+                <h1 className="mt-5 text-[2rem] leading-tight font-bold tracking-[-0.03em] text-foreground">
                   {tab === "login" ? "欢迎回来" : "创建你的账号"}
-                </h2>
+                </h1>
                 <p className="mt-2 text-base leading-relaxed text-muted-foreground">
                   {tab === "login"
                     ? "继续你的 AI 原生学习旅程。"
@@ -247,7 +250,7 @@ export default function AuthPage() {
                       className={cn(
                         "-mb-px border-b-2 pb-2.5 text-[17px] font-medium transition-colors",
                         tab === item.id
-                          ? "border-primary text-primary"
+                          ? "border-primary text-primary-ink"
                           : "border-transparent text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -267,7 +270,7 @@ export default function AuthPage() {
                       htmlFor="login-username"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-[15px] font-semibold text-foreground">
+                      <span className="text-15 font-semibold text-foreground">
                         用户名
                       </span>
                       <span className="relative block">
@@ -294,7 +297,7 @@ export default function AuthPage() {
                       htmlFor="login-password"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-[15px] font-semibold text-foreground">
+                      <span className="text-15 font-semibold text-foreground">
                         密码
                       </span>
                       <span className="relative block">
@@ -339,9 +342,9 @@ export default function AuthPage() {
                       </span>
                     </label>
 
-                    <p className="flex items-center gap-2 text-[15px] text-muted-foreground">
+                    <p className="flex items-center gap-2 text-15 text-muted-foreground">
                       <ShieldCheck
-                        className="size-4 text-primary"
+                        className="size-4 text-primary-ink"
                         aria-hidden
                       />
                       登录状态将安全保存在此浏览器
@@ -350,7 +353,7 @@ export default function AuthPage() {
                     {loginError ? (
                       <p
                         role="alert"
-                        className="rounded-xl border border-danger/20 bg-danger-soft px-3 py-2.5 text-sm leading-relaxed text-danger"
+                        className="rounded-xl border border-danger/20 bg-danger-soft px-3 py-2.5 text-sm leading-relaxed text-danger-ink"
                       >
                         {loginError}
                       </p>
@@ -367,16 +370,16 @@ export default function AuthPage() {
                       ) : null}
                     </Button>
 
-                    <div className="flex items-center gap-3 text-[14.5px] text-muted-foreground">
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground">
                       <span className="h-px flex-1 bg-rule" />
                       或
                       <span className="h-px flex-1 bg-rule" />
                     </div>
 
                     <div>
-                      <div className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+                      <div className="flex items-center gap-2 text-15 font-semibold text-foreground">
                         <GraduationCap
-                          className="size-4 text-primary"
+                          className="size-4 text-primary-ink"
                           aria-hidden
                         />
                         评审演示账号
@@ -392,17 +395,17 @@ export default function AuthPage() {
                             onClick={() =>
                               handleDemoFill(account.username, account.password)
                             }
-                            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary-ink"
                           >
                             <span className="min-w-0">
                               <span className="block truncate">
                                 {account.username} / {account.password}
                               </span>
-                              <span className="mt-0.5 block text-[14.5px] font-normal text-muted-foreground">
+                              <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
                                 {account.label}
                               </span>
                             </span>
-                            <span className="shrink-0 rounded-md bg-accent px-2 py-1 text-xs font-semibold text-primary">
+                            <span className="shrink-0 rounded-md bg-accent px-2 py-1 text-xs font-semibold text-primary-ink">
                               填充
                             </span>
                           </button>
@@ -421,7 +424,7 @@ export default function AuthPage() {
                       htmlFor="reg-username"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-[15px] font-semibold text-foreground">
+                      <span className="text-15 font-semibold text-foreground">
                         用户名
                       </span>
                       <span className="relative block">
@@ -450,7 +453,7 @@ export default function AuthPage() {
                       htmlFor="reg-password"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-[15px] font-semibold text-foreground">
+                      <span className="text-15 font-semibold text-foreground">
                         密码
                       </span>
                       <span className="relative block">
@@ -500,7 +503,7 @@ export default function AuthPage() {
                       htmlFor="reg-confirm"
                       className="flex flex-col gap-2"
                     >
-                      <span className="text-[15px] font-semibold text-foreground">
+                      <span className="text-15 font-semibold text-foreground">
                         确认密码
                       </span>
                       <span className="relative block">
@@ -549,7 +552,7 @@ export default function AuthPage() {
                     {regError ? (
                       <p
                         role="alert"
-                        className="rounded-xl border border-danger/20 bg-danger-soft px-3 py-2.5 text-sm leading-relaxed text-danger"
+                        className="rounded-xl border border-danger/20 bg-danger-soft px-3 py-2.5 text-sm leading-relaxed text-danger-ink"
                       >
                         {regError}
                       </p>
@@ -568,7 +571,7 @@ export default function AuthPage() {
 
                     <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground">
                       <Check
-                        className="mt-0.5 size-4 shrink-0 text-primary"
+                        className="mt-0.5 size-4 shrink-0 text-primary-ink"
                         aria-hidden
                       />
                       注册后会直接登录，学习记录与报告都将保存在这个账号下。
@@ -578,7 +581,7 @@ export default function AuthPage() {
               </div>
             </div>
 
-            <p className="mt-5 text-center text-[14.5px] leading-relaxed text-muted-foreground">
+            <p className="mt-5 text-center text-sm leading-relaxed text-muted-foreground">
               登录即表示你同意学习记录用于个性化反馈
             </p>
           </div>

@@ -21,15 +21,20 @@ const ORBIT_NODES = [
 export function AuthBrandPanel() {
   return (
     <section className="hidden max-w-[680px] lg:block" aria-label="课程介绍">
-      <p className="text-[15px] font-semibold tracking-[0.08em] text-primary">
+      <p className="text-15 font-semibold tracking-[0.08em] text-primary-ink">
         你的 AI 学习操作系统
       </p>
-      <h1 className="mt-5 text-[3.375rem] leading-[1.08] font-bold tracking-[-0.045em] text-balance text-foreground">
+      {/*
+        这句是品牌口号，不是页面标题：真正的 h1 是右栏的「欢迎回来 / 创建你的账号」。
+        早先桌面与移动两份文案各写一个 h1，DOM 里同时存在两个 h1（一份 hidden），
+        读屏的标题列表会读到两条同级标题。口号降级为 p，视觉靠 font-serif 保持不变。
+      */}
+      <p className="mt-5 font-serif text-[3.375rem] leading-[1.08] font-bold tracking-[-0.045em] text-balance text-foreground">
         让 Agent 完成工作，
         <span className="mt-1 block">
-          把<span className="text-primary">成长</span>留给你。
+          把<span className="text-primary-ink">成长</span>留给你。
         </span>
-      </h1>
+      </p>
       <p className="mt-6 max-w-[34em] text-[17px] leading-7 text-muted-foreground">
         登录后继续你的学习路径。每一次练习、点评与项目交付，都会成为可追踪的能力证据。
       </p>
@@ -51,13 +56,15 @@ export function AuthBrandPanel() {
           return (
             <div
               key={node.name}
-              className="absolute"
+              className="absolute size-14 -translate-x-1/2 -translate-y-1/2"
               style={{ left: `${left}%`, top: `${top}%` }}
             >
-              <span className="flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-primary shadow-[0_8px_20px_-16px_rgba(32,60,40,0.45)]">
+              <span className="flex size-14 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-[0_8px_20px_-16px_rgba(32,60,40,0.45)]">
                 <Icon className="size-6" aria-hidden />
               </span>
-              <span className="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 text-[15px] font-medium whitespace-nowrap text-muted-foreground">
+              {/* 外层节点自身已经按 -50% 居中，标签再相对这个 56px 盒子
+                  从 100% 往下 6px 就是图标下沿外的间距，不会横向偏到圆心。 */}
+              <span className="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 text-15 font-medium whitespace-nowrap text-muted-foreground">
                 {node.name}
               </span>
             </div>
@@ -65,7 +72,7 @@ export function AuthBrandPanel() {
         })}
 
         <div className="absolute top-1/2 left-1/2 flex size-36 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-border bg-card px-4 text-center shadow-[0_12px_30px_-22px_rgba(32,60,40,0.5)]">
-          <Target className="size-6 text-primary" aria-hidden />
+          <Target className="size-6 text-primary-ink" aria-hidden />
           <p className="mt-2 text-lg font-semibold text-foreground">当前目标</p>
           <p className="mt-1 text-sm text-muted-foreground">登录后继续学习</p>
         </div>
