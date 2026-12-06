@@ -342,7 +342,7 @@ export async function issueCertificate(
     const detail = eligibility.missing
       .map(
         (module) =>
-          `第 ${module.order} 讲「${module.name}」当前 ${module.mastery}/${MASTERY_PASS_SCORE}`,
+          `第 ${module.order} 讲「${module.name}」当前 ${module.mastery} 分（门槛 ${MASTERY_PASS_SCORE} 分）`,
       )
       .join("；");
     throw new CertificateError(

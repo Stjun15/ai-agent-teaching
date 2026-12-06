@@ -5,7 +5,7 @@
  *
  * 为什么要有这个 hook
  * ------------------
- * 学习页的掌握度卡（`mastery-card.tsx`）读的是 `StudentStore`，不是直接打接口。
+ * 学习页右栏的掌握度卡（`module-workspace.tsx`）读的是 `StudentStore`，不是直接打接口。
  * 而 `StudentStore.hydrate` **一直没有任何调用方** —— 结果就是卡片恒显示
  * 「尚未测评」，哪怕库里这个学生已经有 3 条掌握度记录。
  * 这不是显示 bug，是数据源没接：端点 `/api/student/profile`、`mastery`、

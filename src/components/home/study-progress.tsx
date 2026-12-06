@@ -53,14 +53,14 @@ export function HeroActions({ lessons }: { lessons: PlanLesson[] }) {
     <div className="mt-5 flex flex-wrap items-center gap-6">
       <Link
         href={current.href}
-        className="inline-flex h-12 items-center gap-2.5 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground shadow-[0_8px_20px_-16px_rgba(35,115,70,0.8)] transition-colors hover:bg-primary/90"
+        className="inline-flex h-12 items-center gap-2.5 rounded-lg bg-primary-strong px-5 text-base font-semibold text-primary-foreground shadow-[0_8px_20px_-16px_rgba(35,115,70,0.8)] transition-colors hover:bg-primary-strong/90"
       >
         <Crosshair className="size-5" strokeWidth={1.9} />
         {started ? `继续第 ${current.orderLabel} 讲` : "开始第一讲"}
       </Link>
       <Link
         href="/learn"
-        className="group inline-flex items-center gap-2 text-base font-medium text-primary transition-colors hover:text-primary/80"
+        className="group inline-flex items-center gap-2 text-base font-medium text-primary-ink underline-offset-4 transition-colors hover:underline"
       >
         查看完整学习路径
         <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
@@ -84,7 +84,7 @@ export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
             <GraduationCap className="strokeWidth={1.8} size-6 lg:size-7" />
           </span>
           <div className="min-w-0">
-            <p className="text-[15px] font-medium text-muted-foreground lg:text-base">
+            <p className="text-15 font-medium text-muted-foreground lg:text-base">
               继续学习
             </p>
             <p className="mt-0.5 truncate text-lg font-semibold tracking-[-0.01em] text-foreground lg:text-[19px]">
@@ -94,10 +94,10 @@ export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 md:min-w-0 md:flex-1">
-          <span className="rounded-md border border-border bg-muted/50 px-3 py-1.5 text-[15px] font-medium text-muted-foreground">
+          <span className="rounded-md border border-border bg-muted/50 px-3 py-1.5 text-15 font-medium text-muted-foreground">
             {current.name}
           </span>
-          <span className="flex items-center gap-2 text-[15px] text-muted-foreground">
+          <span className="flex items-center gap-2 text-15 text-muted-foreground">
             <span aria-hidden className="size-1 rounded-full bg-primary" />
             {loaded
               ? `第 ${current.orderLabel} 讲 · 已掌握 ${passedCount} / ${lessons.length} 讲`
@@ -106,7 +106,7 @@ export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
         </div>
 
         <div className="flex min-w-[220px] items-center gap-3 lg:max-w-[380px] lg:flex-1">
-          <span className="w-12 shrink-0 text-right text-xl leading-none font-semibold text-primary tabular-nums">
+          <span className="w-12 shrink-0 text-right text-xl leading-none font-semibold text-primary-ink tabular-nums">
             {loaded ? `${percent}%` : "—"}
           </span>
           <div
@@ -126,7 +126,7 @@ export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
 
         <Link
           href={current.href}
-          className="inline-flex h-12 min-w-36 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 lg:mr-3"
+          className="inline-flex h-12 min-w-36 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-strong px-5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary-strong/90 lg:mr-3"
         >
           <FolderOpen className="size-[18px]" strokeWidth={1.8} />
           进入工作台
@@ -220,7 +220,7 @@ export function HomeGoal({ lessons }: { lessons: PlanLesson[] }) {
             vectorEffect="non-scaling-stroke"
             strokeDasharray={circumference}
             strokeDashoffset={circumference * (1 - ratio)}
-            className="text-primary transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
+            className="text-primary-ink transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
           />
         </svg>
 
@@ -232,17 +232,17 @@ export function HomeGoal({ lessons }: { lessons: PlanLesson[] }) {
         />
 
         <ClipboardCheck
-          className="size-6 text-ok sm:size-7"
+          className="size-6 text-ok-ink sm:size-7"
           strokeWidth={1.7}
         />
         <p className="mt-2 text-[16px] font-semibold text-foreground sm:text-lg">
           {title}
         </p>
-        <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground tabular-nums">
+        <p className="mt-1 text-15 leading-relaxed text-muted-foreground tabular-nums">
           {goal}
         </p>
         {hint ? (
-          <p className="mt-0.5 hidden text-[14.5px] text-muted-foreground/80 sm:block">
+          <p className="mt-0.5 hidden text-sm text-muted-foreground sm:block">
             {hint}
           </p>
         ) : null}

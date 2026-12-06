@@ -140,15 +140,15 @@ export function FloatingChatBot() {
       );
   }, []);
 
-  const [pos, setPos] = useState(() => {
-    if (typeof window !== "undefined") {
-      return {
-        x: window.innerWidth - BUBBLE_SIZE - 24,
-        y: window.innerHeight - BUBBLE_SIZE - 24,
-      };
-    }
-    return { x: 0, y: 0 };
-  });
+  /**
+   * 悬浮球坐标：`null` = 还没被拖过，停在默认停靠位（由 CSS 类决定，随断点
+   * 切换）；拖过一次才记坐标，改由内联 left/top 接管。
+   *
+   * 原来在初始化时用 window.innerWidth/innerHeight 算死坐标：视口一变就停在
+   * 旧位置，窄屏还正好压在复刻页的吸底操作条上。默认位交给类之后，位置跟着
+   * 断点走，不需要 JS 读视口。
+   */
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
 
   const dragRef = useRef({
     dragging: false,
@@ -178,17 +178,19 @@ export function FloatingChatBot() {
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLButtonElement>) => {
+      // 起点取当前 rect：默认停靠位由类决定，state 里没有坐标可读。
+      const rect = e.currentTarget.getBoundingClientRect();
       dragRef.current = {
         dragging: true,
         startX: e.clientX,
         startY: e.clientY,
-        startPosX: pos.x,
-        startPosY: pos.y,
+        startPosX: rect.left,
+        startPosY: rect.top,
         moved: false,
       };
       capturePointer(e.target as HTMLElement, e.pointerId);
     },
-    [pos],
+    [],
   );
 
   const onPointerMove = useCallback(
@@ -196,9 +198,11 @@ export function FloatingChatBot() {
       if (!dragRef.current.dragging) return;
       const dx = e.clientX - dragRef.current.startX;
       const dy = e.clientY - dragRef.current.startY;
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-        dragRef.current.moved = true;
+      // 3px 以内算抖动：不接管定位，纯点击不会把默认停靠位改写成内联坐标。
+      if (!dragRef.current.moved && Math.abs(dx) <= 3 && Math.abs(dy) <= 3) {
+        return;
       }
+      dragRef.current.moved = true;
       // 实时跟随：直写 DOM（同面板拖动），完全跟手；pointerup 才落 state。
       const bubble = e.currentTarget;
       const x = Math.min(
@@ -209,6 +213,10 @@ export function FloatingChatBot() {
         Math.max(0, dragRef.current.startPosY + dy),
         window.innerHeight - BUBBLE_SIZE,
       );
+      // 定位从类切到内联：类里的 right/bottom 必须显式让位 —— 宽高固定时
+      // left+right 同时生效会按书写方向忽略其中一边，行为不可靠。
+      bubble.style.right = "auto";
+      bubble.style.bottom = "auto";
       bubble.style.left = `${x}px`;
       bubble.style.top = `${y}px`;
     },
@@ -220,6 +228,9 @@ export function FloatingChatBot() {
       dragRef.current.dragging = false;
       releasePointer(e.target as HTMLElement, e.pointerId);
       // 拖动结束落 state（React style prop 接管，重渲染不回弹）。
+      // 没动过（纯点击）不落 state：默认停靠位继续由类接管，窄屏才不会被
+      // parseFloat("") || 0 甩到左上角。
+      if (!dragRef.current.moved) return;
       const bubble = e.currentTarget;
       setPos({
         x: parseFloat(bubble.style.left) || 0,
@@ -610,16 +621,26 @@ export function FloatingChatBot() {
           "transition-shadow duration-200 hover:shadow-xl",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           "touch-none",
+          // 默认停靠位（没拖过才生效，拖过之后由内联 left/top 接管）：
+          // - 宽屏 bottom-6（24px）：与展开后的面板同一个视觉锚点。
+          // - 窄屏 bottom-24（96px）：复刻页的吸底操作条是 `sticky bottom-3`
+          //   （12px）加自身高度（390px 实测 58px），条顶距视口底约 70px；球高
+          //   56px，抬到 96px 后球底距视口底 96px，比条顶高 26px，两者不再重叠。
+          //   （原来固定 24px，球在 390px 视口下实测矩形 [310,764,56,56]，
+          //   压在操作条 [16,774,358,58] 上。）
+          pos === null && "right-6 bottom-6 max-md:bottom-24",
           open && "pointer-events-none scale-0 opacity-0",
         )}
         style={
-          hydrated
-            ? { left: pos.x, top: pos.y }
-            : { left: 0, top: 0, visibility: "hidden" }
+          !hydrated
+            ? { visibility: "hidden" }
+            : pos
+              ? { left: pos.x, top: pos.y }
+              : undefined
         }
       >
-        <GripVertical className="pointer-events-none absolute -top-1 left-1/2 size-3 -translate-x-1/2 text-muted-foreground/30" />
-        <Bot className="pointer-events-none size-6 text-primary" />
+        <GripVertical className="pointer-events-none absolute -top-1 left-1/2 size-3 -translate-x-1/2 text-muted-foreground" />
+        <Bot className="pointer-events-none size-6 text-primary-ink" />
       </button>
 
       {open && (
@@ -805,14 +826,14 @@ function HistoryView({
                       ) : null}
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
-                      <span className="text-[14.5px] text-muted-foreground/60">
+                      <span className="text-sm text-muted-foreground">
                         {date}
                       </span>
                       <button
                         type="button"
                         aria-label="删除对话"
                         onClick={(e) => onDelete(session.id, e)}
-                        className="rounded p-0.5 text-muted-foreground/40 transition-colors hover:text-destructive"
+                        className="rounded p-0.5 text-muted-foreground transition-colors hover:text-destructive-ink"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -890,7 +911,7 @@ function ChatView({
     <>
       <div className="flex items-center justify-between border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Bot className="size-4 shrink-0 text-primary" />
+          <Bot className="size-4 shrink-0 text-primary-ink" />
           <span className="truncate text-sm font-semibold">
             {activeSession?.title ?? "AI 助教"}
           </span>
@@ -942,7 +963,7 @@ function ChatView({
       >
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3">
-            <Bot className="size-8 text-primary/30" />
+            <Bot className="size-8 text-primary-ink" />
             <p className="text-sm font-medium">有问题随时问我</p>
             <div className="flex flex-wrap justify-center gap-2">
               {SUGGESTED_QUESTIONS.map((question) => (
@@ -988,6 +1009,7 @@ function ChatView({
           <Button
             size="icon"
             variant="default"
+            aria-label="发送"
             className="size-9 shrink-0"
             disabled={text.trim() === "" || status === "streaming"}
             onClick={() => onSend()}
@@ -999,7 +1021,7 @@ function ChatView({
             )}
           </Button>
         </div>
-        <p className="mt-1.5 text-right text-[14.5px] text-muted-foreground/50">
+        <p className="mt-1.5 text-right text-sm text-muted-foreground">
           Enter 发送 · Shift + Enter 换行
         </p>
       </div>
@@ -1631,7 +1653,7 @@ function AgentView({
     <>
       <div className="flex items-center justify-between border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
-          <ShieldCheck className="size-4 shrink-0 text-primary" />
+          <ShieldCheck className="size-4 shrink-0 text-primary-ink" />
           <span className="truncate text-sm font-semibold">验收 Agent</span>
         </div>
         <button
@@ -1658,7 +1680,7 @@ function AgentView({
         {/* ---- 当前模块上下文条 + 唯一选项：一键验收这一模块 ---- */}
         <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-[14.5px] text-muted-foreground">
+            <span className="min-w-0 truncate text-sm text-muted-foreground">
               当前模块：
               <span className="font-medium text-foreground">
                 {PHASES[currentPhase]?.title ?? PHASES[0].title}
@@ -1669,7 +1691,7 @@ function AgentView({
             type="button"
             disabled={busy || pipelineBusy}
             onClick={() => runPhaseVerify(currentPhase)}
-            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md bg-primary-strong px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-strong/90 disabled:opacity-50"
           >
             {busy || pipelineBusy ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden />
@@ -1683,27 +1705,27 @@ function AgentView({
         {/* ---- 核验管线可视化：Agent 执行轨迹实时点亮（非黑盒）---- */}
         {verifySteps.length > 0 ? (
           <div className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-2">
-            <span className="text-[14.5px] font-medium text-primary">
+            <span className="text-sm font-medium text-primary-ink">
               Agent 执行轨迹
             </span>
             <ol className="mt-1 space-y-0.5">
               {verifySteps.map((s, i) => (
-                <li key={i} className="flex items-center gap-1.5 text-[14.5px]">
+                <li key={i} className="flex items-center gap-1.5 text-sm">
                   {s.state === "running" ? (
                     <Loader2
-                      className="size-3 shrink-0 animate-spin text-primary"
+                      className="size-3 shrink-0 animate-spin text-primary-ink"
                       aria-hidden
                     />
                   ) : (
                     <CircleCheck
-                      className="size-3 shrink-0 text-ok"
+                      className="size-3 shrink-0 text-ok-ink"
                       aria-hidden
                     />
                   )}
                   <span
                     className={
                       s.state === "running"
-                        ? "text-primary"
+                        ? "text-primary-ink"
                         : "text-muted-foreground"
                     }
                   >
@@ -1718,15 +1740,15 @@ function AgentView({
         {/* ---- 工具链面板：验收管线的可视轨道（执行时逐步点亮）---- */}
         <div className="rounded-md border border-rule/60 bg-muted/20 px-2.5 py-2">
           <div className="flex items-center justify-between">
-            <span className="text-[14.5px] font-medium text-muted-foreground">
+            <span className="text-sm font-medium text-muted-foreground">
               验收工具链
             </span>
             {pipelineBusy ? (
-              <Loader2 className="size-3 animate-spin text-primary" />
+              <Loader2 className="size-3 animate-spin text-primary-ink" />
             ) : pipelineError ? (
-              <AlertTriangle className="size-3 text-warn" aria-hidden />
+              <AlertTriangle className="size-3 text-warn-ink" aria-hidden />
             ) : pipelineStep === "store" ? (
-              <CircleCheck className="size-3 text-ok" aria-hidden />
+              <CircleCheck className="size-3 text-ok-ink" aria-hidden />
             ) : null}
           </div>
           <ol className="mt-1.5 space-y-1">
@@ -1741,10 +1763,10 @@ function AgentView({
                   <span
                     aria-hidden
                     className={
-                      "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border text-[14.5px] leading-none font-bold " +
+                      "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border text-sm leading-none font-bold " +
                       (done
-                        ? "border-ok/60 bg-ok/10 text-ok"
-                        : "border-rule bg-background text-muted-foreground/50")
+                        ? "border-ok/60 bg-ok/10 text-ok-ink"
+                        : "border-rule bg-background text-muted-foreground")
                     }
                   >
                     {done ? "✓" : i + 1}
@@ -1752,18 +1774,18 @@ function AgentView({
                   <span className="min-w-0">
                     <span
                       className={
-                        "block text-[14.5px] leading-tight " +
+                        "block text-sm leading-tight " +
                         (done
                           ? "font-medium text-foreground"
-                          : "text-muted-foreground/70")
+                          : "text-muted-foreground")
                       }
                     >
                       {step.label}
                     </span>
                     <span
                       className={
-                        "block text-[14.5px] leading-tight " +
-                        (active ? "text-primary" : "text-muted-foreground/40")
+                        "block text-sm leading-tight " +
+                        (active ? "text-primary-ink" : "text-muted-foreground")
                       }
                     >
                       {step.desc}
@@ -1774,13 +1796,13 @@ function AgentView({
             })}
           </ol>
           {pipelineError ? (
-            <p className="mt-1.5 text-[14.5px] text-warn">{pipelineError}</p>
+            <p className="mt-1.5 text-sm text-warn-ink">{pipelineError}</p>
           ) : null}
         </div>
 
         {turns.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-6 text-center">
-            <ShieldCheck className="size-8 text-primary/30" />
+            <ShieldCheck className="size-8 text-primary-ink" />
             <p className="text-sm font-medium">
               把复刻的检验单写好后，直接说验收
             </p>
@@ -1819,7 +1841,7 @@ function AgentView({
                   className={cn(
                     "max-w-[85%] rounded-lg px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap",
                     isStudent
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary-strong text-primary-foreground"
                       : "bg-muted text-foreground",
                   )}
                 >
@@ -1838,7 +1860,7 @@ function AgentView({
         ) : null}
 
         {error ? (
-          <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
+          <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs text-danger-ink">
             {error}
           </p>
         ) : null}
@@ -1865,6 +1887,7 @@ function AgentView({
           <Button
             size="icon"
             variant="default"
+            aria-label="发送"
             className="size-9 shrink-0"
             disabled={text.trim() === "" || busy}
             onClick={handleSend}
@@ -1876,7 +1899,7 @@ function AgentView({
             )}
           </Button>
         </div>
-        <p className="mt-1.5 text-right text-[14.5px] text-muted-foreground/50">
+        <p className="mt-1.5 text-right text-sm text-muted-foreground">
           Enter 发送 · Shift + Enter 换行
         </p>
       </div>
@@ -1892,7 +1915,7 @@ function AgentResultCard({ response }: { response: ValidateResponse }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-background px-3 py-2.5">
       {response.usedFallback ? (
-        <p className="flex items-start gap-1.5 rounded-md bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
+        <p className="flex items-start gap-1.5 rounded-md bg-warn-soft px-2.5 py-1.5 text-xs text-warn-ink">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           这次没能连上点评模型，以下是系统兜底的占位结果，分数仅供参考。
         </p>
@@ -1910,12 +1933,12 @@ function AgentResultCard({ response }: { response: ValidateResponse }) {
           {response.level}
         </span>
         {passed ? (
-          <span className="flex items-center gap-1 text-xs font-medium text-ok">
+          <span className="flex items-center gap-1 text-xs font-medium text-ok-ink">
             <CircleCheck className="size-3.5" aria-hidden />
             通过
           </span>
         ) : (
-          <span className="flex items-center gap-1 text-xs font-medium text-warn">
+          <span className="flex items-center gap-1 text-xs font-medium text-warn-ink">
             <AlertTriangle className="size-3.5" aria-hidden />
             还没通过
           </span>
@@ -1932,7 +1955,7 @@ function AgentResultCard({ response }: { response: ValidateResponse }) {
                 label={`${dimension.name} ${dimension.score} / 100`}
                 className="h-1.5 flex-1"
               />
-              <span className="w-10 shrink-0 text-right text-[14.5px] text-muted-foreground tabular-nums">
+              <span className="w-10 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
                 {dimension.score}
               </span>
             </li>
@@ -1978,7 +2001,7 @@ function TypingIndicator() {
   return (
     <div className="flex gap-3">
       <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10">
-        <Bot className="size-3.5 text-primary" />
+        <Bot className="size-3.5 text-primary-ink" />
       </div>
       <div className="flex items-center gap-1 rounded-lg bg-muted px-3 py-2.5">
         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/50 [animation-delay:0ms]" />
@@ -2064,7 +2087,7 @@ function FloatingMessageItem({ message }: { message: FloatingMessage }) {
         {isStudent ? (
           <span className="text-xs">你</span>
         ) : (
-          <Bot className="size-3.5 text-primary" />
+          <Bot className="size-3.5 text-primary-ink" />
         )}
       </div>
       <div className="min-w-0 flex-1">
@@ -2074,7 +2097,7 @@ function FloatingMessageItem({ message }: { message: FloatingMessage }) {
             isStudent
               ? "bg-secondary text-secondary-foreground"
               : isError
-                ? "bg-destructive/10 text-destructive"
+                ? "bg-destructive/10 text-destructive-ink"
                 : "bg-muted",
             isStreaming && "border-l-2 border-primary/50",
           )}
@@ -2095,14 +2118,17 @@ function FloatingMessageItem({ message }: { message: FloatingMessage }) {
             type="button"
             onClick={handleCopy}
             className={cn(
-              "mt-1 flex items-center gap-1 rounded px-1.5 py-0.5 text-[14.5px] text-muted-foreground/40",
-              "opacity-0 transition-opacity group-hover:opacity-100",
+              "mt-1 flex items-center gap-1 rounded px-1.5 py-0.5 text-sm text-muted-foreground",
+              // 键盘也要看得见：focus-visible（Tab 到按钮本身）与
+              // group-focus-within（焦点落在这一行消息里）都能让它显形，
+              // 只靠 group-hover 的话键盘用户永远看不到复制入口。
+              "opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100",
               "hover:bg-muted hover:text-muted-foreground",
             )}
           >
             {copied ? (
               <>
-                <Check className="size-3 text-ok" />
+                <Check className="size-3 text-ok-ink" />
                 <span>已复制</span>
               </>
             ) : (

@@ -12,7 +12,7 @@ import { AUTH_TOKEN_HEADER } from "@/lib/student-id";
 import { cn } from "@/lib/utils";
 
 const inputClass = cn(
-  "h-11 w-full rounded-xl border border-border bg-muted/40 px-3.5 text-base outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary focus:bg-card",
+  "h-11 w-full rounded-xl border border-border bg-muted/40 px-3.5 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:bg-card",
 );
 
 export default function ChangePasswordPage() {
@@ -76,7 +76,7 @@ export default function ChangePasswordPage() {
 
   return (
     <main className="flex flex-1 flex-col bg-background">
-      <PageContainer className="max-w-[720px] flex-1 py-12 sm:py-16">
+      <PageContainer size="form" className="flex-1 py-12 sm:py-16">
         <div className="flex flex-col gap-6">
           <PageHeader
             eyebrow="Account"
@@ -87,7 +87,7 @@ export default function ChangePasswordPage() {
             <CardContent>
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 {success ? (
-                  <p className="flex items-center gap-1.5 text-sm text-ok">
+                  <p className="flex items-center gap-1.5 text-sm text-ok-ink">
                     密码已更新。
                   </p>
                 ) : null}
@@ -138,7 +138,7 @@ export default function ChangePasswordPage() {
                 {error ? (
                   <p
                     role="alert"
-                    className="text-xs leading-relaxed text-destructive"
+                    className="text-xs leading-relaxed text-destructive-ink"
                   >
                     {error}
                   </p>

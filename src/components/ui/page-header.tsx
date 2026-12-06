@@ -39,7 +39,7 @@ function PageHeader({
     >
       <div className="max-w-3xl min-w-0">
         {eyebrow ? (
-          <p className="text-[0.90625rem] font-medium tracking-[0.2em] text-primary uppercase">
+          <p className="text-[0.90625rem] font-medium tracking-[0.2em] text-primary-ink uppercase">
             {eyebrow}
           </p>
         ) : null}
@@ -58,8 +58,8 @@ function PageHeader({
             className={cn(
               "max-w-[46em] leading-relaxed text-pretty text-muted-foreground",
               compact
-                ? "mt-2 text-[15px] sm:text-base"
-                : "mt-3 text-[15px] sm:text-base",
+                ? "mt-2 text-15 sm:text-base"
+                : "mt-3 text-15 sm:text-base",
             )}
           >
             {description}
@@ -69,7 +69,7 @@ function PageHeader({
           <div
             className={cn(
               "flex flex-wrap items-center gap-x-3 gap-y-1.5 text-muted-foreground",
-              compact ? "mt-2 text-[15px]" : "mt-3 text-sm",
+              compact ? "mt-2 text-15" : "mt-3 text-sm",
             )}
           >
             {meta}

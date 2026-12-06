@@ -198,8 +198,8 @@ export function ErrorBookSection() {
   return (
     <section aria-label="错题本" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h2 className="text-sm font-semibold">错题本</h2>
-        <span className="text-xs text-muted-foreground">
+        <h2 className="text-base font-semibold">错题本</h2>
+        <span className="text-sm text-muted-foreground">
           点评判为不通过时记录，兜底输出不写；按第 1 / 3 / 7 / 14 天排复习
         </span>
         {data !== null && data.dueCount > 0 ? (
@@ -207,7 +207,7 @@ export function ErrorBookSection() {
             type="button"
             variant={dueOnly ? "default" : "outline"}
             size="sm"
-            className="ml-auto h-7 text-xs"
+            className="ml-auto h-7 text-sm"
             aria-pressed={dueOnly}
             onClick={toggleDueOnly}
           >
@@ -221,7 +221,7 @@ export function ErrorBookSection() {
         <div className="flex items-center gap-2">
           <label
             htmlFor="error-book-module"
-            className="shrink-0 text-xs text-muted-foreground"
+            className="shrink-0 text-sm text-muted-foreground"
           >
             模块
           </label>
@@ -229,7 +229,7 @@ export function ErrorBookSection() {
             id="error-book-module"
             value={moduleId ?? "__all__"}
             onChange={(e) => handleModuleChange(e.target.value)}
-            className="h-8 rounded-md border bg-background px-2 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+            className="h-8 rounded-md border bg-background px-2 text-sm focus:ring-1 focus:ring-ring focus:outline-none"
           >
             <option value="__all__">全部模块</option>
             {data.moduleIds.map((id) => (
@@ -239,7 +239,7 @@ export function ErrorBookSection() {
             ))}
           </select>
           {data.total > 0 ? (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               共 {data.total} 条
             </span>
           ) : null}
@@ -248,14 +248,14 @@ export function ErrorBookSection() {
 
       {/* 状态：加载中 / 出错 / 空态 / 有数据 */}
       {loading ? (
-        <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
           <Loader2 className="size-3.5 animate-spin" aria-hidden />
           正在加载错题本…
         </div>
       ) : error ? (
         <div className="flex flex-col gap-2">
-          <p className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs leading-relaxed">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+          <p className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm leading-relaxed">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive-ink" />
             {error}
           </p>
           <Button
@@ -270,7 +270,7 @@ export function ErrorBookSection() {
           </Button>
         </div>
       ) : data === null || data.errors.length === 0 ? (
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           {dueOnly
             ? "现在没有到期该复习的错题 —— 第 1 / 3 / 7 / 14 天的档期到了，这里会自动出现。"
             : moduleId !== null
@@ -283,12 +283,12 @@ export function ErrorBookSection() {
             {data.errors.map((item) => (
               <li
                 key={item.id}
-                className="star-card rounded-lg border border-rule px-3 py-2 text-xs leading-relaxed"
+                className="rounded-lg border border-rule px-3.5 py-3 text-sm leading-relaxed"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/learn/${item.conceptId}`}
-                    className="font-medium underline-offset-2 hover:underline"
+                    className="text-base font-medium underline-offset-2 hover:underline"
                   >
                     {item.conceptId}
                   </Link>
@@ -301,12 +301,12 @@ export function ErrorBookSection() {
                   {isReviewDue(item.nextReviewAt) ? (
                     <Badge variant="levelHigh">该复习了</Badge>
                   ) : null}
-                  <span className="ml-auto text-xs text-muted-foreground">
+                  <span className="ml-auto text-sm text-muted-foreground">
                     {formatTime(item.createdAt)}
                   </span>
                 </div>
 
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-2 text-sm text-muted-foreground">
                   {reviewScheduleText(item)}
                 </p>
 
@@ -320,7 +320,7 @@ export function ErrorBookSection() {
                   <summary className="cursor-pointer text-muted-foreground">
                     当时的提交
                   </summary>
-                  <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs whitespace-pre-wrap">
+                  <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-sm whitespace-pre-wrap">
                     {item.studentAnswer}
                   </pre>
                 </details>
@@ -338,14 +338,14 @@ export function ErrorBookSection() {
                     <summary className="cursor-pointer text-muted-foreground">
                       参考写法
                     </summary>
-                    <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs whitespace-pre-wrap">
+                    <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-sm whitespace-pre-wrap">
                       {item.correctExample}
                     </pre>
                   </details>
                 ) : null}
 
                 {item.relatedAntiPattern ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
+                  <p className="mt-2 text-sm text-muted-foreground">
                     关联反模式：{item.relatedAntiPattern}
                   </p>
                 ) : null}
@@ -398,7 +398,7 @@ export function ErrorBookSection() {
               >
                 <ChevronLeft className="size-4" />
               </Button>
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-sm text-muted-foreground tabular-nums">
                 {page + 1} / {totalPages}
               </span>
               <Button
@@ -500,8 +500,8 @@ export function PromptHistorySection() {
   return (
     <section aria-label="Prompt 历史" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h2 className="text-sm font-semibold">Prompt 历史</h2>
-        <span className="text-xs text-muted-foreground">
+        <h2 className="text-base font-semibold">Prompt 历史</h2>
+        <span className="text-sm text-muted-foreground">
           每次真实点评一条，评分满分 {PROMPT_SCORE_MAX}
         </span>
       </div>
@@ -511,7 +511,7 @@ export function PromptHistorySection() {
         <div className="flex items-center gap-2">
           <label
             htmlFor="prompt-history-module"
-            className="shrink-0 text-xs text-muted-foreground"
+            className="shrink-0 text-sm text-muted-foreground"
           >
             模块
           </label>
@@ -519,7 +519,7 @@ export function PromptHistorySection() {
             id="prompt-history-module"
             value={moduleId ?? "__all__"}
             onChange={(e) => handleModuleChange(e.target.value)}
-            className="h-8 rounded-md border bg-background px-2 text-xs focus:ring-1 focus:ring-ring focus:outline-none"
+            className="h-8 rounded-md border bg-background px-2 text-sm focus:ring-1 focus:ring-ring focus:outline-none"
           >
             <option value="__all__">全部模块</option>
             {data.moduleIds.map((id) => (
@@ -529,7 +529,7 @@ export function PromptHistorySection() {
             ))}
           </select>
           {data.total > 0 ? (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               共 {data.total} 条
             </span>
           ) : null}
@@ -538,14 +538,14 @@ export function PromptHistorySection() {
 
       {/* 状态：加载中 / 出错 / 空态 / 有数据 */}
       {loading ? (
-        <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
           <Loader2 className="size-3.5 animate-spin" aria-hidden />
           正在加载 Prompt 历史…
         </div>
       ) : error ? (
         <div className="flex flex-col gap-2">
-          <p className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs leading-relaxed">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+          <p className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm leading-relaxed">
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive-ink" />
             {error}
           </p>
           <Button
@@ -560,7 +560,7 @@ export function PromptHistorySection() {
           </Button>
         </div>
       ) : data === null || data.history.length === 0 ? (
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           {moduleId !== null
             ? "该模块还没有 Prompt 提交记录。"
             : "还没有 Prompt 提交记录。"}
@@ -571,12 +571,12 @@ export function PromptHistorySection() {
             {data.history.map((item) => (
               <li
                 key={item.id}
-                className="star-card rounded-lg border border-rule px-3 py-2 text-xs leading-relaxed"
+                className="rounded-lg border border-rule px-3.5 py-3 text-sm leading-relaxed"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/learn/${item.moduleId}`}
-                    className="font-medium underline-offset-2 hover:underline"
+                    className="text-base font-medium underline-offset-2 hover:underline"
                   >
                     {item.moduleId}
                   </Link>
@@ -584,14 +584,14 @@ export function PromptHistorySection() {
                   <Badge variant={item.isPassed ? "levelHigh" : "levelMid"}>
                     {item.isPassed ? "通过" : "未通过"}
                   </Badge>
-                  <span className="tabular-nums">
+                  <span className="text-base font-semibold tabular-nums">
                     {item.score}
-                    <span className="text-muted-foreground">
+                    <span className="text-sm font-normal text-muted-foreground">
                       {" "}
                       / {PROMPT_SCORE_MAX}
                     </span>
                   </span>
-                  <span className="ml-auto text-xs text-muted-foreground">
+                  <span className="ml-auto text-sm text-muted-foreground">
                     第 {item.attemptNumber} 次 · {formatTime(item.createdAt)}
                   </span>
                 </div>
@@ -600,7 +600,7 @@ export function PromptHistorySection() {
                   <summary className="cursor-pointer text-muted-foreground">
                     提交的 Prompt
                   </summary>
-                  <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs whitespace-pre-wrap">
+                  <pre className="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-sm whitespace-pre-wrap">
                     {item.content}
                   </pre>
                 </details>
@@ -676,7 +676,7 @@ export function PromptHistorySection() {
               >
                 <ChevronLeft className="size-4" />
               </Button>
-              <span className="text-xs text-muted-foreground tabular-nums">
+              <span className="text-sm text-muted-foreground tabular-nums">
                 {page + 1} / {totalPages}
               </span>
               <Button
@@ -765,7 +765,7 @@ function CorrectForm({
 }) {
   if (state.done) {
     return (
-      <p className="mt-2 flex items-center gap-1 text-xs text-ok">
+      <p className="mt-2 flex items-center gap-1 text-xs text-ok-ink">
         <Check className="size-3.5" />
         已提交，档期已往后推进
       </p>
@@ -790,7 +790,7 @@ function CorrectForm({
         disabled={state.submitting}
       />
       {state.error ? (
-        <p className="text-xs text-destructive">{state.error}</p>
+        <p className="text-xs text-destructive-ink">{state.error}</p>
       ) : null}
       <Button
         type="button"

@@ -169,7 +169,7 @@ export function ValidationReport({
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-rule bg-background px-4 py-3.5">
       {usedFallback ? (
-        <p className="flex items-center gap-1.5 rounded-md bg-warn-soft px-2.5 py-1.5 text-xs text-warn dark:bg-warn-soft dark:text-warn">
+        <p className="flex items-center gap-1.5 rounded-md bg-warn-soft px-2.5 py-1.5 text-xs text-warn-ink dark:bg-warn-soft dark:text-warn-ink">
           <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
           这次没能连上点评模型，以下是系统兜底的占位结果——分数仅供参考，别当真。
         </p>
@@ -187,12 +187,12 @@ export function ValidationReport({
           {result.level}
         </span>
         {passed ? (
-          <span className="flex items-center gap-1.5 text-sm font-medium text-ok dark:text-ok">
+          <span className="flex items-center gap-1.5 text-sm font-medium text-ok-ink dark:text-ok-ink">
             <CircleCheck className="size-4" aria-hidden />
             通过
           </span>
         ) : (
-          <span className="flex items-center gap-1.5 text-sm font-medium text-warn dark:text-warn">
+          <span className="flex items-center gap-1.5 text-sm font-medium text-warn-ink dark:text-warn-ink">
             <AlertTriangle className="size-4" aria-hidden />
             还没通过
           </span>
@@ -259,7 +259,10 @@ export function ValidationReport({
       {counterExample ? (
         <details className="group rounded-md border border-rule bg-muted/20 px-3 py-2">
           <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium">
-            <Lightbulb className="size-3.5 shrink-0 text-primary" aria-hidden />
+            <Lightbulb
+              className="size-3.5 shrink-0 text-primary-ink"
+              aria-hidden
+            />
             进阶加餐：看一个会丢分的反面写法
             <ChevronDown className="ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
           </summary>

@@ -18,21 +18,14 @@ import { visibleTagLabels } from "@/lib/tag-labels";
  * 所以保留一讲一色，收进同一个色相（色相 150，与品牌绿同源），只让明度递减。
  * 第 0 讲最浅、越往后越深：位置本身携带了「进度」的含义，
  * 而页面上不再出现第二种色相。
+ *
+ * 具体色值在 `globals.css` 的 `--module-accent-0..11`（两个主题各一套）——
+ * 写死在组件里的话，深色主题下这 12 条横杠不会跟着变，浅色档会亮成荧光杠。
  */
-const ACCENT_STEPS = [
-  "oklch(0.82 0.035 150)",
-  "oklch(0.78 0.042 150)",
-  "oklch(0.74 0.05 150)",
-  "oklch(0.7 0.058 150)",
-  "oklch(0.66 0.066 150)",
-  "oklch(0.62 0.074 150)",
-  "oklch(0.58 0.082 150)",
-  "oklch(0.54 0.088 150)",
-  "oklch(0.5 0.094 150)",
-  "oklch(0.46 0.098 150)",
-  "oklch(0.42 0.1 150)",
-  "oklch(0.38 0.1 150)",
-];
+const ACCENT_STEPS = Array.from(
+  { length: 12 },
+  (_, index) => `var(--module-accent-${index})`,
+);
 
 /** 取讲次对应的索引色。超出表长时回落到最深一档，不循环 —— 循环会让第 13 讲
  *  和第 1 讲撞色，反而破坏「越深越靠后」这条唯一的可读规律。 */
@@ -47,6 +40,15 @@ function accentFor(order: number): string {
  * 纯展示组件：数据由服务端组件传入（`loadModules()` 读 LLM Wiki），
  * 自己不读文件、不持状态 —— 这样它将来能被放进任何容器里复用，
  * 也不会因为「客户端组件偷偷读 wiki」而构建失败。
+ *
+ * 等高靠结构，不靠写死高度
+ * ------------------------
+ * 卡片是 grid 的直接子项（`learn/page.tsx` 不再包一层 div），`h-full` 吃满
+ * grid 拉伸出来的行高；`CardContent` 用 `flex-1` 吃掉剩余空间，底部的
+ * 前置 / 标签 / 掌握度块用 `mt-auto` 贴底。
+ * ⚠️ 之前页脚那一行**也**带 `mt-auto` —— 同一个 flex 列里两个 auto 外边距会
+ * 把空白平分成两段，卡片中间凭空多出一条缝（走查里的「空洞」）。页脚必须
+ * 直接跟在内容后面，不加 `mt-auto`。
  */
 export function ModuleCard({
   teachingModule,
@@ -95,7 +97,7 @@ export function ModuleCard({
           </p>
         ) : null}
 
-        {/* 进度条放在这一块的**最后**：这一块贴底（mt-auto），底边固定，
+        {/* 掌握度块放在这一块的**最后**：这一块贴底（mt-auto），底边固定，
             所以进度条的位置就不再随「前置」换行、标签多少而上下漂。
             之前它排在最前，前置或标签多一行，进度条就被顶高一整行，
             同一行卡片之间对不齐。 */}
@@ -131,10 +133,10 @@ export function ModuleCard({
         </div>
       </CardContent>
 
-      <div className="mt-auto border-t border-rule px-5 pt-3">
+      <div className="border-t border-rule px-5 pt-3">
         <Link
           href={teachingModule.href}
-          className="flex items-center justify-between text-[15px] font-medium transition-colors group-hover:text-primary"
+          className="flex items-center justify-between text-15 font-medium transition-colors group-hover:text-primary-ink"
         >
           进入本讲
           <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />

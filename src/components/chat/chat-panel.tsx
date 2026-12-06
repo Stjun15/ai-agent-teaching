@@ -117,7 +117,7 @@ export function ChatPanel({
         {moduleMismatch || messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
             <div className="flex size-10 items-center justify-center rounded-full bg-primary/10">
-              <MessageSquare className="size-5 text-primary/60" />
+              <MessageSquare className="size-5 text-primary-ink" />
             </div>
             <p className="text-sm text-muted-foreground">还没有对话</p>
             <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
@@ -137,7 +137,7 @@ export function ChatPanel({
       {error !== null ? (
         <p
           role="alert"
-          className="mx-1 mb-1 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs leading-relaxed text-destructive"
+          className="mx-1 mb-1 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs leading-relaxed text-destructive-ink"
         >
           <span className="font-medium">{error.code}</span>：{error.message}
           {error.recoverable ? "（可以重试）" : "（重试无效，需要改输入）"}

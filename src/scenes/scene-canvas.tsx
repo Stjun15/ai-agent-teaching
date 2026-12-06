@@ -39,16 +39,16 @@ export type SceneTone = "idle" | "active" | "done" | "alert";
 export const TONE_SURFACE: Record<SceneTone, string> = {
   idle: "border-border bg-card text-muted-foreground",
   active: "border-ring bg-accent text-accent-foreground shadow-sm",
-  done: "border-ok/30 bg-ok-soft text-ok",
-  alert: "border-danger/30 bg-danger-soft text-danger",
+  done: "border-ok/30 bg-ok-soft text-ok-ink",
+  alert: "border-danger/30 bg-danger-soft text-danger-ink",
 };
 
 /** 连线类元素的状态色（比卡片淡一档，不与节点抢注意力）。 */
 export const TONE_LINE: Record<SceneTone, string> = {
   idle: "text-border",
   active: "text-ring",
-  done: "text-ok",
-  alert: "text-danger",
+  done: "text-ok-ink",
+  alert: "text-danger-ink",
 };
 
 /**

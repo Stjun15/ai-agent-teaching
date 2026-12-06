@@ -108,7 +108,7 @@ export function SceneRetrieveGenerate({
                 </span>
                 <span className="min-w-0 flex-1">{chunk.text}</span>
                 {chunk.relevant ? null : (
-                  <span className="shrink-0 rounded bg-danger-soft px-1 text-sm text-danger">
+                  <span className="shrink-0 rounded bg-danger-soft px-1 text-sm text-danger-ink">
                     低相关
                   </span>
                 )}

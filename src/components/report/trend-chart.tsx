@@ -1,6 +1,6 @@
 "use client";
 
-import { MASTERY_MAX_SCORE } from "@/lib/scores";
+import { MASTERY_MAX_SCORE, MASTERY_PASS_SCORE } from "@/lib/scores";
 
 /**
  * 掌握度趋势折线（手写 SVG，零新增依赖）
@@ -25,6 +25,16 @@ import { MASTERY_MAX_SCORE } from "@/lib/scores";
  * `buildTrendPoints` 给一串分数，返回每个点在 0~100 坐标里的位置。
  * 「单点会不会除零、越界分数会不会画到框外」这类问题可以在 Node 里断言，
  * 而不是靠肉眼看图（肉眼对 1 像素的偏差是不可靠的）。
+ *
+ * 刻度与量纲（走查整改）
+ * -------------------
+ * 折线本身不自带量纲：只有首尾两个数字时，学生读不出「这条线是从 2 分涨到
+ * 4 分，还是从 60 涨到 80」。所以：
+ * - y 轴按**真实量纲**逐档给刻度：`mastery.score` 是 0~5（`scores.ts`），
+ *   所以刻度是 0、1、2、3、4、5 六档，每档一条 `--rule` 网格线；
+ * - 达标线（`MASTERY_PASS_SCORE`）单独用虚线标出 —— 「过线了没有」是这张图
+ *   唯一真正要回答的问题；
+ * - x 轴标出首 / 中 / 末三个日期；轴标题写明单位与「按记录先后等距」。
  *
  * 为什么要额外给屏幕阅读器一段文字
  * -----------------------------
@@ -79,10 +89,21 @@ export function trendPathD(plotted: readonly PlottedPoint[]): string {
     .join(" ");
 }
 
+/** y 轴刻度：掌握度是 0~5 的整数档，逐档一条刻度 + 一条网格线。 */
+const Y_TICKS: readonly number[] = Array.from(
+  { length: MASTERY_MAX_SCORE + 1 },
+  (_, index) => index,
+);
+
+/** 分数 → 距绘图区顶部的百分比。0 分在底、满分在顶。 */
+function topPercent(score: number): string {
+  return `${(1 - Math.min(Math.max(score / MASTERY_MAX_SCORE, 0), 1)) * 100}%`;
+}
+
 export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
   if (points.length === 0) {
     return (
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-sm leading-relaxed text-muted-foreground">
         还没有掌握度记录。完成一次「校验点评」后这里会出现趋势线。
       </p>
     );
@@ -91,28 +112,56 @@ export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
   const plotted = buildTrendPoints(points);
   const first = points[0];
   const last = points[points.length - 1];
+  // 中间那个日期只在点够多时标：少于 3 个点时首尾已经占满整条轴。
+  const middle =
+    plotted.length >= 3 ? plotted[Math.floor((plotted.length - 1) / 2)] : null;
 
   return (
     <figure className="flex flex-col gap-2">
-      {/* pl-7 留给 y 轴刻度，pb-6 留给首尾日期：绘图区本身只剩折线。 */}
-      <div className="relative h-40 w-full pb-6 pl-7 sm:h-48">
-        <span className="absolute top-0 left-0 w-6 text-right text-xs text-muted-foreground tabular-nums">
-          {MASTERY_MAX_SCORE}
-        </span>
-        <span className="absolute bottom-6 left-0 w-6 text-right text-xs text-muted-foreground tabular-nums">
-          0
-        </span>
+      {/* 轴标题：单位写在图外，图内只留数字 —— 刻度列窄，塞字会挤歪。 */}
+      <p className="text-sm text-muted-foreground">
+        纵轴：掌握度 0 ~ {MASTERY_MAX_SCORE} 分 · 虚线为达标线{" "}
+        {MASTERY_PASS_SCORE} 分
+      </p>
 
-        <div className="relative h-full w-full border-b border-rule">
-          {/* 满分参考线：没有它，折线的高低看不出量纲 */}
-          <div className="absolute inset-x-0 top-0 border-t border-dashed border-border/70" />
+      <div className="flex pt-3">
+        {/* y 轴刻度。flex 默认 stretch，这一列与绘图区等高，百分比定位才对得上。 */}
+        <div className="relative w-8 shrink-0" aria-hidden>
+          {Y_TICKS.map((tick) => (
+            <span
+              key={tick}
+              style={{ top: topPercent(tick) }}
+              className="absolute right-1.5 -translate-y-1/2 text-sm text-muted-foreground tabular-nums"
+            >
+              {tick}
+            </span>
+          ))}
+        </div>
+
+        <div className="relative h-40 flex-1 border-b border-rule sm:h-44">
+          {/* 每档一条网格线（0 档由底边那条 border 承担） */}
+          {Y_TICKS.map((tick) =>
+            tick === 0 ? null : (
+              <div
+                key={tick}
+                style={{ top: topPercent(tick) }}
+                className="absolute inset-x-0 border-t border-rule"
+              />
+            ),
+          )}
+
+          {/* 达标线：整张图唯一要回答的问题是「过线了没有」 */}
+          <div
+            style={{ top: topPercent(MASTERY_PASS_SCORE) }}
+            className="absolute inset-x-0 border-t border-dashed border-ok"
+          />
 
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             role="img"
             aria-label={`掌握度趋势，共 ${points.length} 个数据点，最新 ${last.date} 为 ${last.score} 分（满分 ${MASTERY_MAX_SCORE}）`}
-            className="absolute inset-0 h-full w-full overflow-visible text-primary"
+            className="absolute inset-0 h-full w-full overflow-visible text-primary-ink"
           >
             <path
               d={trendPathD(plotted)}
@@ -125,35 +174,54 @@ export function TrendChart({ points }: { points: readonly TrendPoint[] }) {
             />
           </svg>
 
-          {/* 圆点用 HTML：svg 圆会被横向拉伸成椭圆。 */}
-          {plotted.map((point) => (
+          {/* 圆点用 HTML：svg 圆会被横向拉伸成椭圆。
+              key 带 index：同一天可能有多条记录，只用 date 会 duplicate key。 */}
+          {plotted.map((point, index) => (
             <span
-              key={point.date}
+              key={`${point.date}-${index}`}
               title={`${point.date}：${point.score} 分`}
               className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-card"
               style={{ left: `${point.x}%`, top: `${point.y}%` }}
             />
           ))}
         </div>
+      </div>
 
-        <div className="absolute right-0 bottom-0 left-7 flex justify-between text-xs text-muted-foreground tabular-nums">
-          <span>{first.date}</span>
-          <span>{last.date}</span>
+      {/* x 轴时间标注：首 / 中 / 末。绝对定位在各自的 x 上，与点的位置对齐。 */}
+      <div className="flex">
+        <div className="w-8 shrink-0" />
+        <div className="relative h-6 flex-1 text-sm text-muted-foreground tabular-nums">
+          {plotted.length === 1 ? (
+            <span className="absolute bottom-0 left-0">{first.date}</span>
+          ) : (
+            <>
+              <span className="absolute bottom-0 left-0">{first.date}</span>
+              {middle ? (
+                <span
+                  style={{ left: `${middle.x}%` }}
+                  className="absolute bottom-0 -translate-x-1/2"
+                >
+                  {middle.date}
+                </span>
+              ) : null}
+              <span className="absolute right-0 bottom-0">{last.date}</span>
+            </>
+          )}
         </div>
       </div>
 
       {/* 读屏用：把图上的信息逐条读出来，而不是只给一句「一张图」。 */}
       <ul className="sr-only">
-        {points.map((point) => (
-          <li key={point.date}>
+        {points.map((point, index) => (
+          <li key={`${point.date}-${index}`}>
             {point.date}：{point.score} 分
           </li>
         ))}
       </ul>
 
-      <figcaption className="text-xs text-muted-foreground tabular-nums">
-        共 {points.length} 天有记录 · 最新 {last.date}：{last.score} /{" "}
-        {MASTERY_MAX_SCORE}
+      <figcaption className="text-sm text-muted-foreground tabular-nums">
+        共 {points.length} 个时间点 · 最新 {last.date}：{last.score} /{" "}
+        {MASTERY_MAX_SCORE} · 横轴按记录先后等距排列，不按日期间隔
       </figcaption>
     </figure>
   );

@@ -1,18 +1,27 @@
 "use client";
 
 import { Progress } from "@/components/ui/progress";
-import {
-  levelOfMastery,
-  MASTERY_MAX_SCORE,
-  MASTERY_PASS_SCORE,
-} from "@/lib/scores";
+import { MASTERY_MAX_SCORE, MASTERY_PASS_SCORE } from "@/lib/scores";
 import { selectMastery, useStudentStore } from "@/stores";
 
 /**
- * 模块卡片的学习进度条。
+ * 模块卡片上的掌握度指示。
  *
- * 订阅 StudentStore 取学生在该模块上的掌握度，
- * 在卡片上展示实际学习进度而非静态难度值。
+ * 订阅 StudentStore 取学生在该模块上的真实掌握度（0~5，`scores.ts`）。
+ *
+ * 一张卡只留**一个**进度指示
+ * ------------------------
+ * 改版前这里是「进度条 + 分数 + 一行档位词」三层，12 张卡就是 36 个视觉元素，
+ * 而且档位词用的是自相矛盾的说法：4 分（满分 5）被写成「已精通」。现在只留
+ * 进度条 + 一行文案，档位词按**达标线**（`MASTERY_PASS_SCORE`）说人话：
+ * 「已达标」或「差 N 分达标」—— 学生要判断的是「能不能进下一讲」，不是四档词。
+ *
+ * 没测过画空槽、不写 0
+ * --------------------
+ * 没有掌握度记录时进度条传 `value={null}`（`Progress` 的未测评变体：虚线空槽、
+ * 无填充、`aria-hidden`），文案只写「未测评」。0 分与还没测过是两件事
+ * （同 `AGENTS.md`「不要为看起来完整造兜底」），而且空槽让 12 张卡的版式
+ * 保持一致 —— 早先整条不渲染，测过的卡比没测过的多一行。
  */
 export function ModuleProgress({
   moduleId,
@@ -26,54 +35,47 @@ export function ModuleProgress({
   if (mastery === null) {
     return (
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[14.5px] text-muted-foreground">学习进度</span>
-          <span className="text-[14.5px] text-muted-foreground tabular-nums">
-            0 / {MASTERY_MAX_SCORE}
-          </span>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm text-muted-foreground">掌握度</span>
+          <span className="text-sm text-muted-foreground">未测评</span>
         </div>
         <Progress
-          value={0}
+          value={null}
           max={MASTERY_MAX_SCORE}
-          label={`${moduleName} 的学习进度`}
+          label={`${moduleName} 尚未测评`}
           className="h-1.5"
         />
-        {/* 未开始时也占一行，和有掌握度时的档位标签同高，
-            否则同一行卡片的进度条会差一个行高。 */}
-        <span className="text-[14.5px] text-muted-foreground">未开始</span>
       </div>
     );
   }
 
   const score = mastery.score;
-  const level = levelOfMastery(score);
   const passed = score >= MASTERY_PASS_SCORE;
-
-  const levelLabel: Record<string, string> = {
-    优秀: "已精通",
-    良好: "已达标",
-    及格: "学习中",
-    不及格: "需加强",
-  };
+  const gap = Math.round((MASTERY_PASS_SCORE - score) * 10) / 10;
+  const statusText = passed ? "已达标" : `差 ${gap} 分达标`;
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[14.5px] text-muted-foreground">学习进度</span>
-        <span className="text-[14.5px] text-muted-foreground tabular-nums">
-          {score} / {MASTERY_MAX_SCORE}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <span className="text-sm text-muted-foreground">掌握度</span>
+        <span className="text-sm tabular-nums">
+          <span className="font-semibold text-foreground">{score}</span>
+          <span className="text-muted-foreground">
+            {" "}
+            / {MASTERY_MAX_SCORE} ·{" "}
+          </span>
+          <span className={passed ? "text-ok-ink" : "text-warn-ink"}>
+            {statusText}
+          </span>
         </span>
       </div>
       <Progress
         value={score}
         max={MASTERY_MAX_SCORE}
-        label={`${moduleName} 的学习进度 ${score} / ${MASTERY_MAX_SCORE}`}
+        label={`${moduleName} 掌握度 ${score} / ${MASTERY_MAX_SCORE}，${statusText}`}
         className="h-1.5"
         indicatorClassName={passed ? "bg-ok" : "bg-warn"}
       />
-      <span className={`text-[14.5px] ${passed ? "text-ok" : "text-warn"}`}>
-        {levelLabel[level ?? ""] ?? level}
-      </span>
     </div>
   );
 }

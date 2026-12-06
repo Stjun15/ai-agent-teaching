@@ -291,7 +291,7 @@ export function Composer({
       ) : null}
 
       {imageError !== null ? (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-destructive-ink">
           {imageError}
         </p>
       ) : null}
@@ -317,7 +317,7 @@ export function Composer({
               ? "想对截图说什么？（可选，直接发图也行）"
               : "说说你的思路，或问一个具体的问题…（Enter 发送）"
           }
-          className="min-h-[60px] flex-1 resize-y rounded-md border bg-background p-2.5 text-sm leading-relaxed transition-colors duration-200 outline-none placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="min-h-[60px] flex-1 resize-y rounded-md border bg-background p-2.5 text-sm leading-relaxed transition-colors duration-200 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
 
         <div className="flex flex-col gap-2">
@@ -386,7 +386,7 @@ export function Composer({
         <p
           className={cn(
             "flex items-center gap-1.5 text-xs",
-            elapsed >= 30 ? "text-warn" : "text-muted-foreground",
+            elapsed >= 30 ? "text-warn-ink" : "text-muted-foreground",
           )}
         >
           <Loader2 className="size-3 animate-spin" />

@@ -286,3 +286,23 @@ export const findModule = cache(
 
 /** 难度 1~5 的固定档位数量，用于掌握度条等需要满量程的地方。 */
 export const MAX_DIFFICULTY = 5;
+
+/**
+ * 序言（第 0 讲）。
+ *
+ * 它**不是**一个概念页：`loadModules()` 只收 `type === "concept"` 的页面，
+ * 序言是 `llm-wiki` 里另一类页面，所以它不会出现在模块列表里，编号 0 也是
+ * 首页与学习中心单独给它的固定称呼。
+ *
+ * 但它仍然是「课程里的一行」：首页的课程表把它排进第 0 行，学习中心把它画成
+ * 一张序言卡。两处曾经各写一份 `{ href, name, difficulty }` —— 改名或换地址
+ * 时只改一处，另一处会静默留着旧值，学生点进去就是 404。
+ * 所以这里是唯一的一份，两个页面都从这里取。
+ */
+export const PREFACE = {
+  id: "welcome",
+  href: "/learn/welcome",
+  orderLabel: "0",
+  name: "写在最前面",
+  difficulty: 1,
+} as const;

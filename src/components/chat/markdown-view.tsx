@@ -92,9 +92,11 @@ const HEADING_CLASS: Record<number, string> = {
   1: "text-[clamp(14.5px,2vw,18px)] font-semibold",
   2: "text-[clamp(14.5px,1.8vw,16px)] font-semibold",
   3: "text-[clamp(14.5px,1.6vw,15px)] font-semibold",
-  4: "text-[clamp(14.5px,1.4vw,14px)] font-medium",
-  5: "text-[clamp(14.5px,1.2vw,13px)] font-medium",
-  6: "text-[clamp(14.5px,1.2vw,13px)] font-medium text-muted-foreground",
+  // h4~h6 原本写成 clamp(14.5px, …, 14px / 13px)：上限比下限还小，
+  // 浏览器直接取下限，等于恒定 14.5px。写清楚就是「与正文同号」。
+  4: "text-sm font-medium",
+  5: "text-sm font-medium",
+  6: "text-sm font-medium text-muted-foreground",
 };
 
 const HEADING_TAGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
@@ -169,7 +171,7 @@ function CodeBlock({
     >
       <div className="flex items-center justify-between border-b px-2 py-0.5">
         {language !== null ? (
-          <span className="font-mono text-[14.5px] text-muted-foreground">
+          <span className="font-mono text-sm text-muted-foreground">
             {language}
           </span>
         ) : (
@@ -178,11 +180,11 @@ function CodeBlock({
         <button
           type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[14.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           title={copied ? "已复制" : "复制代码"}
         >
           {copied ? (
-            <Check className="size-3 text-ok" />
+            <Check className="size-3 text-ok-ink" />
           ) : (
             <Copy className="size-3" />
           )}
@@ -271,7 +273,7 @@ function renderBlocks(blocks: MarkdownBlock[], keyPrefix: string): ReactNode[] {
         // 宽表在气泡 / 抽屉里横向滚动，不撑破容器。
         return (
           <div key={key} className="overflow-x-auto rounded-md border">
-            <table className="w-full border-collapse text-[clamp(14.5px,1.7vw,14px)]">
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b bg-muted/50">
                   {block.header.map((cell, column) => (

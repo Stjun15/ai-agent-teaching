@@ -12,6 +12,10 @@ const containerVariants = {
   workspace: "max-w-[1504px] px-4 sm:px-6",
   /** 全站外壳：导航与页脚共用首页的内容轴线。 */
   shell: "max-w-[1248px] px-5 sm:px-6 lg:px-0",
+  /** 长文阅读：序言这类一栏到底的长文，窄一档才不至于行长过长。 */
+  narrow: "max-w-[960px] px-5 sm:px-6",
+  /** 表单：改密码这类只有一个表单的页面，宽度跟着控件走。 */
+  form: "max-w-[720px] px-5 sm:px-6",
 } as const;
 
 function PageContainer({

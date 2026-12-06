@@ -22,14 +22,15 @@ import {
  * 为什么轴上是缩写
  * --------------
  * 「理解 AI 行为模式」这类全名放在顶点外侧会撑破画布，所以轴上用两到四个字的
- * 缩写，图下的图例再给出全名与分数。轴从正上方开始顺时针排列，与图例顺序一致。
+ * 缩写；全名与分数由右栏的子能力列表给出，两者顺序一致。
+ * 轴从正上方开始顺时针排列。
  *
  * 未测评项（`score === null`）的处理
  * ------------------------------
  * 雷达图必须闭合才能连线，所以未测评项按中心点（0 位置）参与闭合，但：
  * - 不画数据点，避免看起来像「测得 0 分」；
  * - 图下明确写「未测评项按中心闭合，不代表 0 分」；
- * - 图例仍写「未测评」，与报告其它地方的口径一致。
+ * - 右栏列表仍逐项写「未测评」，与报告其它地方的口径一致。
  * 全都没测评时只画网格，不画数据多边形。
  */
 export function SubAbilityRadar({
@@ -82,7 +83,7 @@ export function SubAbilityRadar({
             x={RADAR_CENTER}
             y={RADAR_CENTER}
             textAnchor="middle"
-            className="fill-muted-foreground text-[14.5px]"
+            className="fill-muted-foreground text-sm"
           >
             尚无子能力证据
           </text>
@@ -126,7 +127,7 @@ export function SubAbilityRadar({
               y={point.y}
               textAnchor={anchor}
               dominantBaseline="middle"
-              className="fill-foreground text-[14.5px]"
+              className="fill-foreground text-sm"
             >
               {SUB_ABILITY_SHORT_LABELS[ability.key] ?? ability.label}
             </text>
@@ -134,26 +135,12 @@ export function SubAbilityRadar({
         })}
       </svg>
 
+      {/* 图例表（六项全名 + 分数）已删：那份数值表与右栏的子能力列表逐行重复，
+          同一份数据在一页里出现两次。雷达图只负责「形状」，具体分数看右栏。 */}
       <figcaption className="w-full">
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          {abilities.map((ability) => (
-            <li
-              key={ability.key}
-              className="flex min-w-0 items-baseline justify-between gap-2"
-            >
-              <span className="min-w-0 truncate text-foreground">
-                {ability.label}
-              </span>
-              <span className="shrink-0 text-muted-foreground tabular-nums">
-                {ability.score === null
-                  ? "未测评"
-                  : `${ability.score} / ${MASTERY_MAX_SCORE}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          外圈为 {MASTERY_MAX_SCORE} 分，从正上方开始顺时针。
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          外圈为 {MASTERY_MAX_SCORE}{" "}
+          分，从正上方开始顺时针，顺序与右侧列表一致。
           {hasUnmeasured && "未测评项按中心点闭合，只用于连线，不代表 0 分。"}
         </p>
       </figcaption>

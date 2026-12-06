@@ -103,7 +103,7 @@ export function SceneMcpFlow({
         ) : null}
 
         {reached(1) && stalled ? (
-          <p className="flex animate-in items-start gap-1.5 rounded-md border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-sm leading-relaxed text-danger duration-300 fade-in">
+          <p className="flex animate-in items-start gap-1.5 rounded-md border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-sm leading-relaxed text-danger-ink duration-300 fade-in">
             <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
             描述为空，模型只能靠名字猜该不该用它 ——
             这个工具等于不存在。调用链在第二步就断了。

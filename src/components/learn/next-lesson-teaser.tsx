@@ -76,7 +76,7 @@ export function NextLessonTeaser({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Gift className="size-4 text-primary" aria-hidden />
+        <Gift className="size-4 text-primary-ink" aria-hidden />
         <span className="text-sm font-medium">下一讲 · {nextModule.name}</span>
         <Badge variant="muted">难度 {nextModule.difficulty} / 5</Badge>
       </div>
@@ -109,7 +109,7 @@ export function NextLessonTeaser({
           {/* 先想一步：不翻牌也能看到，带着问题往下读。 */}
           <div className="flex items-start gap-2 rounded-md border border-rule bg-muted/30 px-3 py-2">
             <Compass
-              className="mt-0.5 size-4 shrink-0 text-primary"
+              className="mt-0.5 size-4 shrink-0 text-primary-ink"
               aria-hidden
             />
             <p className="text-sm leading-relaxed">
@@ -119,7 +119,7 @@ export function NextLessonTeaser({
           </div>
 
           <div className="flex flex-col gap-2">
-            <p className="text-[14.5px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               挑一枚翻开，先尝一口下一讲：
             </p>
             <div className="flex flex-wrap gap-2">
@@ -133,9 +133,9 @@ export function NextLessonTeaser({
                     aria-pressed={active}
                     onClick={() => setPicked(active ? null : key)}
                     className={cn(
-                      "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[14.5px] transition-colors",
+                      "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors",
                       active
-                        ? "border-primary bg-primary/10 font-medium text-primary"
+                        ? "border-primary bg-accent font-medium text-primary-ink"
                         : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground",
                     )}
                   >
@@ -147,7 +147,7 @@ export function NextLessonTeaser({
             </div>
             <div aria-live="polite">
               {picked === null ? (
-                <p className="text-[14.5px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   三枚都盖着 —— 点一枚才揭晓。
                 </p>
               ) : (

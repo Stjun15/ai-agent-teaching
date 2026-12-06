@@ -87,7 +87,7 @@ export function MasteryCheck({
         </div>
       ) : passed ? (
         <div className="flex flex-col gap-3 rounded-lg border border-ok/30 bg-ok/5 px-4 py-3.5">
-          <p className="flex items-center gap-1.5 text-sm font-medium text-ok dark:text-ok">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-ok-ink dark:text-ok-ink">
             <CircleCheck className="size-4" aria-hidden />
             恭喜，「{teachingModule.name}」判定通过。
           </p>
@@ -103,7 +103,7 @@ export function MasteryCheck({
         </div>
       ) : (
         <div className="flex flex-col gap-3 rounded-lg border border-warn/30 bg-warn/5 px-4 py-3.5">
-          <p className="flex items-center gap-1.5 text-sm font-medium text-warn dark:text-warn">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-warn-ink dark:text-warn-ink">
             <RotateCcw className="size-4" aria-hidden />
             还差一点 —— 判定线是 {MASTERY_PASS_SCORE} / 5，继续练就能过。
           </p>

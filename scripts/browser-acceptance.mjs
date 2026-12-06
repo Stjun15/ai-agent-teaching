@@ -382,7 +382,7 @@ try {
       // 评审账号（v0.5.0 起）自带种子掌握度，讲解页大概率走「真实数据」分支；
       // 诚实空态由 MasteryIndicator 的双分支结构性保证（没有行才显示「尚未测评」）。
       hasMastery: /\\d+ \\/ 100/.test(document.body.innerText),
-      panels: ['本节目标','学习进度','模块信息'].map((t) => document.body.innerText.includes(t)),
+      panels: ['本节目标','掌握度','这个数字怎么算的'].map((t) => document.body.innerText.includes(t)),
     });
   `),
   );
@@ -595,9 +595,7 @@ try {
   );
   console.log(
     "B1 代码编辑区:",
-    editor.visible
-      ? "PASS（textarea 已渲染）"
-      : "FAIL（找不到代码编辑区）",
+    editor.visible ? "PASS（textarea 已渲染）" : "FAIL（找不到代码编辑区）",
     `任务类型按钮=${editor.taskTypeButtons}`,
   );
 

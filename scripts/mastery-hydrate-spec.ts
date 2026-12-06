@@ -130,9 +130,14 @@ async function main() {
       const onLesson = await session.evaluate(
         `return location.pathname === ${JSON.stringify(`/learn/${CONCEPT}`)}`,
       );
-      // 「原始」只出现在已灌入真实掌握度的说明里；导航栏和标题中的
-      // 「掌握度」在 SSR 阶段就有，不能作为 hydrate 完成信号。
-      if (onLesson && text.includes("原始") && !text.includes("尚未测评")) {
+      // hydrate 完成信号：真实百分比出现在页面上。
+      // 早先用「原始」—— 那段口径说明本轮被收进默认折叠的 <details>，
+      // innerText 取不到折叠内容，会白等满 20 秒才进断言（结论不变，只是慢）。
+      if (
+        onLesson &&
+        text.includes(String(expected.percent)) &&
+        !text.includes("尚未测评")
+      ) {
         break;
       }
       await sleep(500);

@@ -422,3 +422,76 @@
 .animate-scene-dash {
   animation: scene-dash-flow 0.6s linear infinite;
 }
+
+/* 北斗七星装饰：一道光沿星链滑到当前步骤星后停住、停留片刻再淡出重来；
+   星点错峰闪烁，当前星扩散涟漪。只在页头/首页七步区作为点缀。 */
+@keyframes dipper-flow {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  70% {
+    stroke-dashoffset: var(--dipper-target, -633px);
+    opacity: 1;
+  }
+  88% {
+    stroke-dashoffset: var(--dipper-target, -633px);
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: var(--dipper-target, -633px);
+    opacity: 0;
+  }
+}
+
+@keyframes dipper-twinkle {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes dipper-ripple {
+  0% {
+    r: 7;
+    opacity: 0.55;
+  }
+  100% {
+    r: 20;
+    opacity: 0;
+  }
+}
+
+.dipper-flow {
+  stroke-dasharray: 14 630;
+  animation: dipper-flow var(--dipper-duration, 5s) linear infinite;
+  filter: drop-shadow(0 0 4px var(--primary));
+}
+
+.dipper-twinkle {
+  animation: dipper-twinkle 4.2s ease-in-out infinite;
+}
+
+.dipper-ripple {
+  animation: dipper-ripple 2.8s ease-out infinite;
+}
+
+.dipper-core {
+  animation: dipper-twinkle 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 7px var(--primary));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dipper-flow,
+  .dipper-twinkle,
+  .dipper-ripple,
+  .dipper-core {
+    animation: none;
+  }
+}

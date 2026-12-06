@@ -55,7 +55,7 @@ export default async function CertificateDetailPage({
       <PageContainer className="py-10 sm:py-14">
         <Link
           href="/certificate"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary-ink"
         >
           <ArrowLeft className="size-4" aria-hidden />
           我的证书

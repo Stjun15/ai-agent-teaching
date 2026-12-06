@@ -3,13 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MessageSquare, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  MessageSquare,
+  Target,
+  X,
+} from "lucide-react";
 
 import { AssignmentCard } from "@/components/learn/assignment-card";
 import { DifficultyBadge } from "@/components/learn/difficulty-badge";
 import { ExplainFullscreen } from "@/components/learn/explain-fullscreen";
 import { KnowledgeCard } from "@/components/learn/knowledge-card";
-import { MasteryCard } from "@/components/learn/mastery-card";
+import { MasteryIndicator } from "@/components/learn/mastery-indicator";
 import { MasteryCheck } from "@/components/learn/mastery-check";
 import { NextLessonTeaser } from "@/components/learn/next-lesson-teaser";
 import { ObservePanel } from "@/components/learn/observe-panel";
@@ -17,7 +23,6 @@ import { PathAdjustmentList } from "@/components/learn/path-adjustment-list";
 import { PracticePanel } from "@/components/learn/practice-panel";
 import { StepNav, StepNavCompact } from "@/components/learn/step-nav";
 import { ChatPanel } from "@/components/chat/chat-panel";
-import { LearnDashboard } from "@/components/chat/learn-dashboard";
 import { TextAnswerArea } from "@/components/learn/text-answer-area";
 import { ValidateSubmit } from "@/components/code/validate-submit";
 import { Composer } from "@/components/chat/composer";
@@ -27,14 +32,22 @@ import { LectureLauncher } from "@/components/chat/lecture-launcher";
 import { lectureOpenerPrompt } from "@/lib/lecture-openers";
 import { VisualizationPanel } from "@/components/chat/visualization-panel";
 import { Badge } from "@/components/ui/badge";
+import { BigDipperMark } from "@/components/ui/big-dipper-mark";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 
 import type { StepType } from "@/lib/db";
-import { useCodeStore, useQaStore } from "@/stores";
+import {
+  selectMastery,
+  useCodeStore,
+  useQaStore,
+  useStudentStore,
+} from "@/stores";
 import { SCENE_LABELS, isSceneId } from "@/lib/agent/scene-ids";
 import { LEARNING_STEPS, stepIndex } from "@/lib/learning-steps";
+import { levelOfMastery, masteryToPercent } from "@/lib/scores";
+import { visibleTagLabels } from "@/lib/tag-labels";
 import type { TeachingModule } from "@/lib/modules";
 
 /**
@@ -105,9 +118,10 @@ function readPersistedWidth(key: string, fallback: number): number {
  *
  * 分栏职责
  * -------
- * - 左：步骤导航 + 掌握度 + 学习路径缩略图
+ * - 左：步骤导航 + 学习路径缩略图
  * - 中：对话区（底部输入区在对话卡片内）+ 代码编辑区 + 可视化区
- * - 右：学习仪表盘（本节目标 / 学习进度 / 模块信息）
+ * - 右：只留两块 —— 掌握度（配「这个数字怎么算的」折叠说明）与本节目标。
+ *   步骤位置合并进页头 eyebrow，难度 / 标签回页头 meta，不在右栏重复。
  *
  * 响应式：`xl`（≥1280px）三栏铺开；`lg` 收右栏到下方；更窄单栏。
  * 文档要求 <1024px 用抽屉、<768px 用底部 Tab —— 属于 Phase 6
@@ -245,6 +259,7 @@ export function ModuleWorkspace({
   const prerequisiteNames = teachingModule.prerequisites.map(
     (id) => allModules.find((m) => m.id === id)?.name ?? id,
   );
+  const tagLabels = visibleTagLabels(teachingModule.tags);
   // 依赖顺序的下一讲（allModules 已按拓扑序排列）。最后一讲为 null。
   const nextModule =
     allModules.find((m) => m.order === teachingModule.order + 1) ?? null;
@@ -252,6 +267,18 @@ export function ModuleWorkspace({
   // find 理论上不会落空；万一落空就不渲染横幅，而不是让页面挂掉。
   const currentStep =
     LEARNING_STEPS.find((step) => step.id === currentStepId) ?? null;
+
+  /**
+   * 本概念的掌握度（0~5），右栏的掌握度卡据此渲染。
+   *
+   * 这里直连 StudentStore：右栏要的是默认折叠的「这个数字怎么算的」，
+   * 而原来的 `MasteryCard` 是一段固定展开的口径文字 —— 同一段解释显示两遍。
+   * `MasteryCard` 与 `LearnDashboard` 已随右栏去重一并删除。
+   * 量纲换算仍由 `lib/scores` 一处提供。
+   */
+  const mastery = useStudentStore((state) =>
+    selectMastery(state, teachingModule.id),
+  );
 
   /**
    * 步骤分屏（2026-09-20 从 llm-api 原型推广到全部 9 讲）。
@@ -282,10 +309,7 @@ export function ModuleWorkspace({
     <div className="relative isolate flex w-full flex-1 flex-col bg-background">
       <PageContainer as="main" size="workspace" className="flex-1 py-6">
         {/* ---------- 面包屑 + 标题 ---------- */}
-        <nav
-          aria-label="面包屑"
-          className="mb-3 text-[14.5px] text-muted-foreground"
-        >
+        <nav aria-label="面包屑" className="mb-3 text-sm text-muted-foreground">
           <ol className="flex items-center gap-1">
             <li>
               <Link
@@ -300,37 +324,51 @@ export function ModuleWorkspace({
           </ol>
         </nav>
 
-        <PageHeader
-          eyebrow="Lesson workspace"
-          title={teachingModule.name}
-          description={teachingModule.summary ?? undefined}
-          meta={
-            <>
-              <DifficultyBadge difficulty={teachingModule.difficulty} />
-              {teachingModule.sceneId !== null ? (
-                <Badge variant="muted">
-                  配套动画：{sceneLabel(teachingModule.sceneId)}
-                </Badge>
-              ) : null}
-              <span>
-                前置：
-                {prerequisiteNames.length > 0
-                  ? prerequisiteNames.join("、")
-                  : "无"}
-              </span>
-            </>
-          }
-          actions={
-            <Card className="w-full max-w-[280px] min-w-[220px] gap-2 py-4 lg:w-auto">
-              <CardContent>
-                <MasteryCard
-                  moduleId={teachingModule.id}
-                  moduleName={teachingModule.name}
-                />
-              </CardContent>
-            </Card>
-          }
-        />
+        <div className="relative">
+          <PageHeader
+            eyebrow={
+              currentStep
+                ? `第 ${stepIndex(currentStep.id) + 1} / ${LEARNING_STEPS.length} 步 · ${currentStep.label}`
+                : "Lesson workspace"
+            }
+            title={teachingModule.name}
+            description={teachingModule.summary ?? undefined}
+            meta={
+              <>
+                <DifficultyBadge difficulty={teachingModule.difficulty} />
+                {teachingModule.sceneId !== null ? (
+                  <Badge variant="muted">
+                    配套动画：{sceneLabel(teachingModule.sceneId)}
+                  </Badge>
+                ) : null}
+                <span>
+                  前置：
+                  {prerequisiteNames.length > 0
+                    ? prerequisiteNames.join("、")
+                    : "无"}
+                </span>
+                {/* 标签原在右栏「模块信息」卡里；右栏收成两块后并进页头 meta，
+                  不让这条唯一只在右栏出现的信息随卡片一起消失。 */}
+                {tagLabels.map((label) => (
+                  <span
+                    key={label}
+                    className="rounded-full bg-muted px-2 py-0.5 text-sm"
+                  >
+                    {label}
+                  </span>
+                ))}
+              </>
+            }
+          />
+          {/* 页头右侧空白处的北斗七星：垂直居中于页头空白。
+              宽度取「右侧空白」的可用宽度（随屏宽自适应，上限 640px），
+              保证左边第一颗星始终落在文字列右边，居中也不会压字。
+              当前步骤对应的星会闪烁；只在 xl 显示。 */}
+          <BigDipperMark
+            activeIndex={stepIndex(currentStepId)}
+            className="pointer-events-none absolute top-1/2 right-0 hidden aspect-[640/124] w-[calc(100vw-800px)] max-w-[720px] -translate-y-1/2 text-primary xl:block"
+          />
+        </div>
 
         {/* ---------- 三栏 ---------- */}
         {/*
@@ -389,18 +427,15 @@ export function ModuleWorkspace({
             />
             {/*
             当前步横幅：七步共用同一工作区，切步只换左栏高亮 —— 零基础
-            走查实测学生感知不到「切步发生了」。在中栏顶部常驻一条横幅，
-            把「我在第几步、这一步要做什么」放进视线主轴。
+            走查实测学生感知不到「切步发生了」。
+            「第 N / 7 步 · 步骤名」已合并进页头 eyebrow（左栏七步列表与窄屏
+            步骤条也都还在），这里只留唯一有信息量的一句：这步要做什么。
           */}
             {currentStep ? (
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-rule bg-muted/40 px-3 py-2">
-                <span className="text-sm font-medium">
-                  第 {stepIndex(currentStep.id) + 1} / {LEARNING_STEPS.length}{" "}
-                  步 · {currentStep.label}
-                </span>
-                <span className="text-[14.5px] text-muted-foreground">
+              <div className="rounded-lg border border-rule bg-muted/40 px-3 py-2">
+                <p className="text-15 leading-relaxed text-foreground">
                   {currentStep.detail}
-                </span>
+                </p>
               </div>
             ) : null}
             {/*
@@ -593,7 +628,7 @@ export function ModuleWorkspace({
                         showTaskTypeFooter={teachingModule.taskType === "code"}
                       />
                       {teachingModule.taskType === "code" ? (
-                        <p className="text-[14.5px] text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           看不懂示范？{" "}
                           <Link
                             href={`/learn/${teachingModule.id}/observe`}
@@ -654,14 +689,14 @@ export function ModuleWorkspace({
                 <button
                   type="button"
                   onClick={toggleRight}
-                  aria-label="展开本节目标"
-                  title="展开本节目标"
+                  aria-label="展开本节信息"
+                  title="展开本节信息"
                   aria-expanded={false}
                   className="flex flex-col items-center gap-3 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ChevronLeft className="size-4" aria-hidden />
-                  <span className="text-[14.5px] [writing-mode:vertical-rl]">
-                    本节目标
+                  <span className="text-sm [writing-mode:vertical-rl]">
+                    本节信息
                   </span>
                 </button>
               </div>
@@ -671,13 +706,77 @@ export function ModuleWorkspace({
               className="flex w-full shrink-0 flex-col gap-4 max-lg:order-3 xl:sticky xl:top-20 xl:w-[var(--col-w)] xl:self-start"
               style={{ "--col-w": `${rightWidth}px` } as CSSProperties}
             >
-              <LearnDashboard
-                teachingModule={teachingModule}
-                currentStepIndex={stepIndex(currentStepId)}
-                totalSteps={LEARNING_STEPS.length}
-                currentStepLabel={currentStep?.label ?? ""}
-                onToggleCollapse={toggleRight}
-              />
+              {/*
+                右栏只留两块：掌握度 + 本节目标。
+                原先的「学习进度」与「模块信息」是重复信息 —— 步骤位置在页头
+                eyebrow 与左栏七步列表里都有；难度与标签已并进页头 meta。
+                （标签原本只在右栏出现，跟着「模块信息」卡一起删会丢信息，
+                所以并进 meta，而不是直接删掉。）
+              */}
+              <Card>
+                <CardContent className="flex flex-col gap-2">
+                  <MasteryIndicator
+                    moduleName={teachingModule.name}
+                    // 0~5 → 0~100；`null` 保持 `null`（「没测过」与「0 分」是两件事）。
+                    mastery={
+                      mastery === null ? null : masteryToPercent(mastery.score)
+                    }
+                    level={
+                      mastery === null
+                        ? undefined
+                        : levelOfMastery(mastery.score)
+                    }
+                  />
+                  {mastery === null ? null : (
+                    <details>
+                      <summary className="cursor-pointer text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline">
+                        这个数字怎么算的
+                      </summary>
+                      <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                        这是「{teachingModule.name}」这一个概念的掌握度（原始{" "}
+                        {mastery.score} / 5
+                        换算成百分制）。报告页的「平均掌握度」
+                        是全部概念的平均，两边口径不同。
+                      </p>
+                    </details>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center gap-2 text-sm">
+                    <Target className="size-4 text-primary-ink" />
+                    本节目标
+                    <button
+                      type="button"
+                      onClick={toggleRight}
+                      aria-label="收起本节信息"
+                      title="收起本节信息"
+                      className="ml-auto hidden text-muted-foreground transition-colors hover:text-foreground xl:block"
+                    >
+                      <ChevronRight className="size-4" aria-hidden />
+                    </button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    {teachingModule.summary}
+                  </p>
+                  {teachingModule.keySteps.length > 0 ? (
+                    <ul className="mt-2 space-y-1">
+                      {teachingModule.keySteps.map((step) => (
+                        <li
+                          key={step}
+                          className="flex items-center gap-1.5 text-sm text-muted-foreground before:block before:size-1 before:shrink-0 before:rounded-full before:bg-primary"
+                        >
+                          {step}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </CardContent>
+              </Card>
             </aside>
           )}
         </div>

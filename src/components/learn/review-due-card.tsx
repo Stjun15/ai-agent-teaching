@@ -45,7 +45,7 @@ export function ReviewDueCard() {
       href="/report?review=1"
       className="group mt-8 flex items-center gap-3 rounded-xl border border-primary/25 bg-accent px-4 py-3.5 text-base transition-colors hover:border-primary/45 hover:bg-primary/10"
     >
-      <CalendarCheck className="size-4 shrink-0 text-primary" />
+      <CalendarCheck className="size-4 shrink-0 text-primary-ink" />
       <span className="flex-1">
         有 <strong className="tabular-nums">{dueCount}</strong>{" "}
         条错题到了复习档期
@@ -53,7 +53,7 @@ export function ReviewDueCard() {
           （按第 1 / 3 / 7 / 14 天排期）
         </span>
       </span>
-      <span className="flex shrink-0 items-center gap-1 font-medium text-primary">
+      <span className="flex shrink-0 items-center gap-1 font-medium text-primary-ink">
         去复习
         <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
       </span>

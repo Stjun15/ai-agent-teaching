@@ -52,7 +52,7 @@ export function TokenCounter() {
         </span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-1 text-[14.5px] text-muted-foreground">
+      <dl className="grid grid-cols-2 gap-1 text-sm text-muted-foreground">
         <div className="flex justify-between gap-2">
           <dt>输入</dt>
           <dd className="text-foreground tabular-nums">{totals.input}</dd>
@@ -64,13 +64,13 @@ export function TokenCounter() {
       </dl>
 
       {total === 0 ? (
-        <p className="text-[14.5px] leading-relaxed text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           完成一轮对话后显示用量。输入量偏大通常意味着上下文给多了。
         </p>
       ) : null}
 
       {invalidFrames > 0 ? (
-        <p className="flex items-start gap-1 text-[14.5px] leading-relaxed text-destructive">
+        <p className="flex items-start gap-1 text-sm leading-relaxed text-destructive-ink">
           <AlertTriangle className="mt-0.5 size-3 shrink-0" />有 {invalidFrames}{" "}
           帧数据未通过协议校验，已丢弃。
         </p>

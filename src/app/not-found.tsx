@@ -12,7 +12,7 @@ export default function NotFound() {
       as="main"
       className="flex flex-1 flex-col items-center justify-center gap-5 bg-background py-24 text-center"
     >
-      <span className="flex size-16 items-center justify-center rounded-2xl bg-accent text-primary">
+      <span className="flex size-16 items-center justify-center rounded-2xl bg-accent text-primary-ink">
         <Compass className="size-8" aria-hidden />
       </span>
       <PageHeader

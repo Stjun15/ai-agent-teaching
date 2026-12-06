@@ -19,7 +19,7 @@ export function VerifyForm({ defaultValue = "" }: { defaultValue?: string }) {
         defaultValue={defaultValue}
         placeholder="证书编号（AIT-2026-XXXXXXXX）或 64 位内容哈希"
         aria-label="证书编号或内容哈希"
-        className="h-11 w-full rounded-xl border border-border bg-muted/40 px-3.5 font-mono text-sm outline-none transition-colors placeholder:font-sans placeholder:text-muted-foreground/60 focus:border-primary focus:bg-card"
+        className="h-11 w-full rounded-xl border border-border bg-muted/40 px-3.5 font-mono text-sm transition-colors outline-none placeholder:font-sans placeholder:text-muted-foreground focus:border-primary focus:bg-card"
       />
       <Button type="submit" className="shrink-0 sm:w-28">
         验证

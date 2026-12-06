@@ -3,7 +3,7 @@
  *
  * 为什么不复用 `trend-chart.tsx`
  * ---------------------------
- * 那一个是「报告主图」：带坐标轴、日期标签、读屏列表，尺寸 320×120。
+ * 那一个是「报告主图」：带 y 轴刻度与网格线、达标线、日期标签、读屏列表。
  * 六项能力各要一条 96×24 的缩略线，塞进同一行列表里 —— 主图的字号与
  * 留白在这个尺寸下会糊成一片。两者共享的只有「0~5 分映射到高度」这一件事，
  * 重复的也只有这几行坐标计算，比抽一套「能同时服务大图与小图」的参数化
@@ -82,7 +82,7 @@ export function SubAbilitySparkline({
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       aria-hidden
       focusable="false"
-      className="h-6 w-24 shrink-0 text-primary"
+      className="h-6 w-24 shrink-0 text-primary-ink"
     >
       <path
         d={sparklinePathD(coords)}

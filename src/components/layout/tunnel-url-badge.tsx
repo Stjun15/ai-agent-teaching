@@ -36,23 +36,23 @@ export function TunnelUrlBadge() {
 
   return (
     <div className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-1.5 text-xs">
-      <Globe className="size-3 text-muted-foreground shrink-0" />
+      <Globe className="size-3 shrink-0 text-muted-foreground" />
       <span className="text-muted-foreground">公网：</span>
       <a
         href={tunnelUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-mono text-primary hover:underline truncate max-w-[280px]"
+        className="max-w-[280px] truncate font-mono text-primary-ink hover:underline"
       >
         {tunnelUrl.replace("https://", "")}
       </a>
       <button
         onClick={handleCopy}
-        className="ml-1 rounded p-0.5 text-muted-foreground hover:text-foreground transition-colors"
+        className="ml-1 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
         title="复制地址"
       >
         {copied ? (
-          <Check className="size-3 text-ok" />
+          <Check className="size-3 text-ok-ink" />
         ) : (
           <Copy className="size-3" />
         )}

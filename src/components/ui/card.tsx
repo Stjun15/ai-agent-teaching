@@ -37,14 +37,18 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"h3">) {
+function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
   return (
-    <h3
+    <h2
       data-slot="card-title"
       className={cn(
         // 卡片标题用无衬线：它是界面操作区的标题（「观察示范」「变式练习」），
-        // 与正文一起被快速扫读；h3 默认衬线在中文小字号下会落到宋体、笔画发虚。
+        // 与正文一起被快速扫读；h2 默认衬线在中文小字号下会落到宋体、笔画发虚。
         // 衬线只留给页面级标题。
+        //
+        // 为什么是 h2 而不是 h3：卡片在页面里几乎总是直接挂在 h1 之下
+        // （学习中心、证书、设置都是「h1 → 卡片」），写 h3 会让标题层级从
+        // 1 直接跳到 3，读屏的标题列表里会凭空少一层。
         "font-sans text-[1.0625rem] leading-snug font-semibold",
         className,
       )}
@@ -57,10 +61,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="card-description"
-      className={cn(
-        "text-[15px] leading-relaxed text-muted-foreground",
-        className,
-      )}
+      className={cn("text-15 leading-relaxed text-muted-foreground", className)}
       {...props}
     />
   );

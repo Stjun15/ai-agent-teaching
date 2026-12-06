@@ -56,7 +56,7 @@ export function ExplainNextButton({ moduleId }: { moduleId: string }) {
   return (
     <button
       onClick={handleClick}
-      className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm font-medium text-primary transition-all hover:border-primary/50 hover:bg-primary/10 hover:shadow-sm"
+      className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm font-medium text-primary-ink transition-all hover:border-primary/60 hover:shadow-sm"
     >
       讲解完毕，进入观察示范
       <ChevronsRight className="size-4" />

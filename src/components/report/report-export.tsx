@@ -127,7 +127,7 @@ export function ReportExport({ report }: { report: ReportResponse }) {
         </Button>
       </div>
       {error === null ? null : (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-ink">
           {error}
         </p>
       )}

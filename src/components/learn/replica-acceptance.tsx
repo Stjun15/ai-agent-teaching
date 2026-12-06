@@ -259,8 +259,8 @@ export function ReplicaAcceptance({
 
       {/* ---- 核验对象：说清核的是什么、不会做什么 ---- */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rule/70 bg-background/60 px-3 py-2">
-        <p className="flex min-w-0 items-start gap-1.5 text-[15px] text-muted-foreground">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+        <p className="flex min-w-0 items-start gap-1.5 text-15 text-muted-foreground">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary-ink" />
           <span>
             核验对象：{phaseTitle}（第 {phaseIndex + 1} 阶段）·
             只读本阶段相关文件， 不执行你的代码
@@ -285,12 +285,12 @@ export function ReplicaAcceptance({
           <div className="flex min-w-0 items-start gap-2.5">
             <FolderOpen className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold">
+              <h3 className="text-15 font-semibold">
                 {check.fileCount > 0
                   ? `已收集 ${check.fileCount} 个文件`
                   : "还没有采集项目代码"}
               </h3>
-              <p className="mt-0.5 text-[14.5px] leading-relaxed break-words text-muted-foreground">
+              <p className="mt-0.5 text-sm leading-relaxed break-words text-muted-foreground">
                 {collecting
                   ? "正在只读扫描你的项目…"
                   : collectError
@@ -336,7 +336,7 @@ export function ReplicaAcceptance({
       </div>
 
       {report?.sparse ? (
-        <div className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2.5 text-[15px] leading-relaxed text-warn">
+        <div className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2.5 text-15 leading-relaxed text-warn-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>
             采集的文件里没有本阶段规则要求的任何路径——可能项目目录选错，或文件超出采集范围。
@@ -354,15 +354,15 @@ export function ReplicaAcceptance({
               className="overflow-hidden rounded-lg border border-rule/70 bg-card"
             >
               <header className="flex items-center justify-between gap-2 border-b border-rule/60 bg-muted/25 px-3 py-1.5">
-                <h3 className="min-w-0 text-[14.5px] font-medium break-words">
+                <h3 className="min-w-0 text-sm font-medium break-words">
                   {group.label}
                 </h3>
                 <span
                   className={
-                    "shrink-0 text-[14.5px] tabular-nums " +
+                    "shrink-0 text-sm tabular-nums " +
                     (group.passed === group.rows.length
-                      ? "text-ok"
-                      : "text-danger")
+                      ? "text-ok-ink"
+                      : "text-danger-ink")
                   }
                 >
                   {group.passed} / {group.rows.length}
@@ -378,18 +378,18 @@ export function ReplicaAcceptance({
                     }
                   >
                     {row.ok ? (
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" />
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok-ink" />
                     ) : (
-                      <XCircle className="mt-0.5 size-4 shrink-0 text-danger" />
+                      <XCircle className="mt-0.5 size-4 shrink-0 text-danger-ink" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-[14.5px] leading-relaxed break-words">
+                      <p className="text-sm leading-relaxed break-words">
                         {row.label}
                       </p>
                       <p
                         className={
-                          "mt-0.5 text-[14.5px] leading-relaxed break-words " +
-                          (row.ok ? "text-muted-foreground" : "text-danger")
+                          "mt-0.5 text-sm leading-relaxed break-words " +
+                          (row.ok ? "text-muted-foreground" : "text-danger-ink")
                         }
                       >
                         {row.ok ? row.detail : `未找到——${row.detail}`}
@@ -403,7 +403,7 @@ export function ReplicaAcceptance({
         </section>
       ) : !report ? (
         <div className="rounded-lg border border-dashed border-rule/70 px-4 py-4 text-center">
-          <p className="text-[15px] text-muted-foreground">
+          <p className="text-15 text-muted-foreground">
             {verified
               ? "这个阶段已记录为通过。本次会话还没采集代码，重新采集可以复核一遍。"
               : "采集一次项目代码，这里会逐条列出本阶段的检查结果与修复指引。"}
@@ -418,8 +418,8 @@ export function ReplicaAcceptance({
           className="rounded-lg border border-warn/40 bg-warn-soft px-3 py-2.5"
         >
           <header className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-[15px] font-semibold text-warn">运行验证</h3>
-            <span className="text-[14.5px] text-warn tabular-nums">
+            <h3 className="text-15 font-semibold text-warn-ink">运行验证</h3>
+            <span className="text-sm text-warn-ink tabular-nums">
               已确认 {runtimeOk} / {runtimeRules.length} ·
               静态检查替代不了这一步
             </span>
@@ -434,13 +434,13 @@ export function ReplicaAcceptance({
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 text-[14.5px] font-medium">
+                      <p className="flex items-center gap-1.5 text-sm font-medium">
                         {confirmed ? (
-                          <CheckCircle2 className="size-3.5 shrink-0 text-ok" />
+                          <CheckCircle2 className="size-3.5 shrink-0 text-ok-ink" />
                         ) : null}
                         <span className="break-words">{item.label}</span>
                       </p>
-                      <p className="mt-0.5 text-[14.5px] leading-relaxed break-words text-muted-foreground">
+                      <p className="mt-0.5 text-sm leading-relaxed break-words text-muted-foreground">
                         {item.steps}
                       </p>
                     </div>
@@ -466,8 +466,8 @@ export function ReplicaAcceptance({
       <section aria-label="验收小结" className="flex flex-col gap-1.5">
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-rule/70 bg-rule/60 sm:grid-cols-3">
           <div className="bg-card px-3 py-2">
-            <dt className="text-[14.5px] text-muted-foreground">静态检查</dt>
-            <dd className="mt-0.5 text-[15px] font-medium tabular-nums">
+            <dt className="text-sm text-muted-foreground">静态检查</dt>
+            <dd className="mt-0.5 text-15 font-medium tabular-nums">
               {report?.sparse
                 ? "路径不匹配"
                 : staticTotal > 0
@@ -476,20 +476,20 @@ export function ReplicaAcceptance({
             </dd>
           </div>
           <div className="bg-card px-3 py-2">
-            <dt className="text-[14.5px] text-muted-foreground">运行验证</dt>
-            <dd className="mt-0.5 text-[15px] font-medium tabular-nums">
+            <dt className="text-sm text-muted-foreground">运行验证</dt>
+            <dd className="mt-0.5 text-15 font-medium tabular-nums">
               {runtimeOk} / {runtimeRules.length}
             </dd>
           </div>
           <div className="bg-card px-3 py-2">
-            <dt className="text-[14.5px] text-muted-foreground">阶段状态</dt>
+            <dt className="text-sm text-muted-foreground">阶段状态</dt>
             <dd
               className={
-                "mt-0.5 text-[15px] font-medium " +
+                "mt-0.5 text-15 font-medium " +
                 (verified
-                  ? "text-ok"
+                  ? "text-ok-ink"
                   : report
-                    ? "text-warn"
+                    ? "text-warn-ink"
                     : "text-muted-foreground")
               }
             >
@@ -497,7 +497,7 @@ export function ReplicaAcceptance({
             </dd>
           </div>
         </dl>
-        <p className="text-[14.5px] text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           验收结果自动保存 · 刷新不丢
           {verified && phaseProgress.verifiedAt
             ? ` · 通过于 ${formatWhen(phaseProgress.verifiedAt)}`
@@ -508,14 +508,12 @@ export function ReplicaAcceptance({
       {/* ---- 验收脚本：本机终端逐条跑 ---- */}
       {acceptanceScript ? (
         <details className="rounded-lg border border-rule/70 bg-card px-3 py-2">
-          <summary className="flex cursor-pointer items-center gap-1.5 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground">
+          <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             <FileText className="size-3.5" />
             本阶段验收命令
-            <span className="text-[14.5px] font-normal">
-              可展开 · 完整版在讲义
-            </span>
+            <span className="text-sm font-normal">可展开 · 完整版在讲义</span>
           </summary>
-          <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-[14.5px] leading-relaxed whitespace-pre">
+          <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-sm leading-relaxed whitespace-pre">
             {acceptanceScript}
           </pre>
         </details>
@@ -526,26 +524,26 @@ export function ReplicaAcceptance({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-[15px] font-semibold">整模块点评</h3>
-              <span className="rounded-full border border-rule bg-muted/40 px-2 py-0.5 text-[14.5px] text-muted-foreground">
+              <h3 className="text-15 font-semibold">整模块点评</h3>
+              <span className="rounded-full border border-rule bg-muted/40 px-2 py-0.5 text-sm text-muted-foreground">
                 计分项
               </span>
-              <span className="inline-flex items-center gap-1 text-[14.5px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
                 <Lock className="size-3" />
                 {moduleVerified} / 6
               </span>
             </div>
-            <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
+            <p className="mt-1 text-15 leading-relaxed text-muted-foreground">
               六个阶段都验收通过后提交。点评 Agent
               会给项目打分，并写入掌握度、学习报告与成长曲线。
             </p>
             {validationStatus === "done" && validationResult ? (
-              <p className="mt-1 text-[15px] text-ok">
+              <p className="mt-1 text-15 text-ok-ink">
                 最新点评 {validationResult.totalScore} / 100 ·{" "}
                 {validationResult.level}
               </p>
             ) : (
-              <p className="mt-1 text-[14.5px] text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 还没有点评结果。
               </p>
             )}

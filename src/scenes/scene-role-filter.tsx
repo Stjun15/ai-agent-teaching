@@ -95,7 +95,7 @@ export function SceneRoleFilter({
                 className={cn(
                   "flex items-center gap-1 rounded-full border px-2 py-1 text-sm",
                   reached(3)
-                    ? "animate-in border-ok/30 bg-ok-soft text-ok duration-500 fade-in slide-in-from-left-2"
+                    ? "animate-in border-ok/30 bg-ok-soft text-ok-ink duration-500 fade-in slide-in-from-left-2"
                     : "border-ring bg-accent text-accent-foreground",
                 )}
               >

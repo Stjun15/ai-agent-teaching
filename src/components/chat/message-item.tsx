@@ -43,6 +43,20 @@ import { cn } from "@/lib/utils";
  * （`bg-secondary`），两色来自全局 CSS 变量，不在组件里写死。光标动画用
  * `animate-pulse` —— taste 禁令允许在关键行动点上使用。
  */
+/**
+ * SSE 事件里的 `agent` 字段是内部 ID（`teaching` / `teacher` / `reviewer` …），
+ * 那是给日志、数据库和 grep 用的。学生眼前只能出现中文称呼 ——
+ * 「teaching」这种词出现在气泡上方，学生既看不懂也无从追问。
+ * 认不出来的 ID 一律退回「导师」，不把内部串原样漏出去。
+ */
+const AGENT_DISPLAY: Record<string, string> = {
+  teaching: "导师",
+  teacher: "讲解",
+  reviewer: "点评",
+  examiner: "出题",
+  assistant: "答疑",
+};
+
 export const MessageItem = memo(
   function MessageItem({ message }: { message: ChatMessage }) {
     const isStudent = message.role === "student";
@@ -79,8 +93,10 @@ export const MessageItem = memo(
           )}
         >
           <div className="flex items-center gap-2">
-            <span className="text-[14.5px] font-medium text-muted-foreground">
-              {isStudent ? "我" : (message.agent ?? "导师")}
+            <span className="text-sm font-medium text-muted-foreground">
+              {isStudent
+                ? "我"
+                : (AGENT_DISPLAY[message.agent ?? ""] ?? "导师")}
             </span>
             {isStreaming ? <Badge variant="muted">输出中</Badge> : null}
             {isError ? (
@@ -169,7 +185,7 @@ export const MessageItem = memo(
 
           {message.citations.length > 0 ? (
             <details className="group w-full rounded-md border px-2 py-1.5">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[14.5px] text-muted-foreground">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-muted-foreground">
                 <ChevronRight className="size-3 shrink-0 transition-transform group-open:rotate-90" />
                 <span className="font-medium">
                   引用了 {message.citations.length} 个知识来源
@@ -243,7 +259,7 @@ function ThinkingChain({ steps }: { steps: readonly ThinkingStep[] }) {
 
   return (
     <details className="group" open>
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 py-1 text-[14.5px] text-muted-foreground hover:bg-accent/60">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-muted-foreground hover:bg-accent/60">
         <ChevronRight className="size-3 shrink-0 transition-transform group-open:rotate-90" />
         <Brain className="size-3.5 shrink-0" />
         <span className="font-medium">思考过程</span>
@@ -258,7 +274,7 @@ function ThinkingChain({ steps }: { steps: readonly ThinkingStep[] }) {
           </span>
         )}
       </summary>
-      <pre className="mt-1 max-h-80 overflow-auto rounded-md bg-muted/60 px-2 py-1.5 text-[14.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+      <pre className="mt-1 max-h-80 overflow-auto rounded-md bg-muted/60 px-2 py-1.5 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
         {steps.map((s) => s.content).join("")}
       </pre>
     </details>

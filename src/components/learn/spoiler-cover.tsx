@@ -48,22 +48,20 @@ export function SpoilerCover({
       {!showConfirm ? (
         <button
           type="button"
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-muted-foreground/30 bg-card/60 backdrop-blur-[2px] transition-all hover:border-primary/40 hover:bg-card/40 cursor-pointer"
+          className="absolute inset-0 z-10 flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-muted-foreground/80 bg-card/60 backdrop-blur-[2px] transition-all hover:border-primary hover:bg-card/40"
           onClick={() => setShowConfirm(true)}
         >
           <div className="flex flex-col items-center gap-2">
-            <EyeOff className="size-6 text-muted-foreground/60" />
-            <span className="text-sm font-medium text-muted-foreground/80">
+            <EyeOff className="size-6 text-muted-foreground" />
+            <span className="text-sm font-medium text-muted-foreground">
               非必要不看
             </span>
-            <span className="text-xs text-muted-foreground/50">
-              点击打开
-            </span>
+            <span className="text-xs text-muted-foreground">点击打开</span>
           </div>
         </button>
       ) : null}
 
-      <div className="select-none overflow-hidden opacity-20 blur-[3px] pointer-events-none">
+      <div className="pointer-events-none overflow-hidden opacity-20 blur-[3px] select-none">
         {children}
       </div>
     </div>

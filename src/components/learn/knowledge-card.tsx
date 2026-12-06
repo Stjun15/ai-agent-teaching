@@ -254,12 +254,12 @@ export function KnowledgeCard({
     return (
       <CardShell>
         <div className="mb-3 flex items-center gap-2">
-          <Lightbulb className="size-4 shrink-0 text-primary" aria-hidden />
+          <Lightbulb className="size-4 shrink-0 text-primary-ink" aria-hidden />
           <span className="text-sm font-medium">
             技术要点卡 —— {moduleName}
           </span>
         </div>
-        <p className="mb-4 text-[14.5px] leading-relaxed text-muted-foreground">
+        <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
           学完这一讲，用你自己的话把关键技术要点写下来。
           后面做平台复刻时，这些卡片就是生成教材的原材料。
           实在想不出来时，可以先用「填参考答案」兜底，再改写成自己的话。
@@ -275,7 +275,7 @@ export function KnowledgeCard({
             return (
               <div key={def.key}>
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <label className="flex items-center gap-1.5 text-[14.5px] font-medium">
+                  <label className="flex items-center gap-1.5 text-sm font-medium">
                     <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                     {def.label}
                   </label>
@@ -285,19 +285,19 @@ export function KnowledgeCard({
                       onClick={() => fillFromReference(def.key)}
                       aria-label={`用参考答案填充「${def.label}」`}
                       title="用参考答案兜底，填完可以再改写成自己的话"
-                      className="inline-flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-primary-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <Lightbulb className="size-3.5" aria-hidden />
                       没思路？填参考答案
                     </button>
                   ) : isAutoFilled ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-primary">
+                    <span className="inline-flex items-center gap-1 text-xs text-primary-ink">
                       <Lightbulb className="size-3.5" aria-hidden />
                       已填入参考答案 · 建议改写
                     </span>
                   ) : null}
                 </div>
-                <p className="mb-1.5 text-[14.5px] leading-relaxed text-muted-foreground">
+                <p className="mb-1.5 text-sm leading-relaxed text-muted-foreground">
                   {def.hint}
                 </p>
 
@@ -306,7 +306,7 @@ export function KnowledgeCard({
                     "w-full resize-y rounded-md border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:outline-none" +
                     (isFocused || answers[def.key]
                       ? ""
-                      : " text-muted-foreground/50")
+                      : " text-muted-foreground")
                   }
                   rows={def.rows}
                   value={
@@ -323,7 +323,7 @@ export function KnowledgeCard({
         </div>
 
         <div className="mt-4 flex items-center justify-between">
-          <span className="text-[14.5px] text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {isComplete ? "已填写完整" : "还有空白项未填"}
           </span>
           <Button size="sm" onClick={handleSubmit} disabled={!isComplete}>
@@ -341,7 +341,7 @@ export function KnowledgeCard({
   return (
     <CardShell>
       <div className="mb-3 flex items-center gap-2">
-        <CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden />
+        <CheckCircle2 className="size-4 shrink-0 text-ok-ink" aria-hidden />
         <span className="text-sm font-medium">参考答案 —— {moduleName}</span>
         <Button
           variant="outline"
@@ -387,7 +387,7 @@ export function KnowledgeCard({
 
         {/* Parts */}
         <div>
-          <div className="mb-1.5 flex items-center gap-1.5 text-[14.5px] font-medium">
+          <div className="mb-1.5 flex items-center gap-1.5 text-sm font-medium">
             <BookOpen className="size-3.5 shrink-0 text-muted-foreground" />
             关键零件
           </div>
@@ -396,26 +396,24 @@ export function KnowledgeCard({
               <p className="mb-1 text-xs font-medium text-muted-foreground">
                 你的回答
                 {autoFilled.has("parts") && (
-                  <span className="ml-1 text-primary">（自动填充）</span>
+                  <span className="ml-1 text-primary-ink">（自动填充）</span>
                 )}
               </p>
               {studentParts.length > 0 ? (
-                <ul className="list-inside list-disc space-y-1 text-[14.5px] leading-relaxed">
+                <ul className="list-inside list-disc space-y-1 text-sm leading-relaxed">
                   {studentParts.map((p, i) => (
                     <li key={i}>{p}</li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-[14.5px] text-muted-foreground italic">
-                  未填写
-                </p>
+                <p className="text-sm text-muted-foreground italic">未填写</p>
               )}
             </div>
             <div className="rounded-md border bg-ok-soft px-3 py-2 dark:bg-ok-soft">
-              <p className="mb-1 text-xs font-medium text-ok dark:text-ok">
+              <p className="mb-1 text-xs font-medium text-ok-ink dark:text-ok-ink">
                 参考答案
               </p>
-              <ul className="list-inside list-disc space-y-1 text-[14.5px] leading-relaxed">
+              <ul className="list-inside list-disc space-y-1 text-sm leading-relaxed">
                 {refParts.map((p, i) => (
                   <li key={i}>{p}</li>
                 ))}
@@ -428,7 +426,7 @@ export function KnowledgeCard({
           />
           {expandedExplanations.parts && (
             <div className="mt-2 rounded-md border bg-muted/30 px-3 py-2">
-              <p className="text-[14.5px] leading-relaxed text-muted-foreground">
+              <p className="text-sm leading-relaxed text-muted-foreground">
                 {ref.explanations.parts.map((e, i) => (
                   <span key={i}>
                     {i > 0 && <br />}
@@ -468,7 +466,7 @@ export function KnowledgeCard({
         />
       </div>
 
-      <p className="mt-4 text-[14.5px] text-muted-foreground">
+      <p className="mt-4 text-sm text-muted-foreground">
         你的答案已保存。完成所有模块后，这些卡片可以在平台复刻阶段用来生成教学文档。
       </p>
     </CardShell>
@@ -503,7 +501,7 @@ function CompareBlock({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center gap-1.5 text-[14.5px] font-medium">
+      <div className="mb-1.5 flex items-center gap-1.5 text-sm font-medium">
         <Icon className="size-3.5 shrink-0 text-muted-foreground" />
         {label}
       </div>
@@ -512,26 +510,26 @@ function CompareBlock({
           <p className="mb-1 text-xs font-medium text-muted-foreground">
             你的回答
             {autoFilled && (
-              <span className="ml-1 text-primary">（自动填充）</span>
+              <span className="ml-1 text-primary-ink">（自动填充）</span>
             )}
           </p>
-          <p className="text-[14.5px] leading-relaxed whitespace-pre-wrap">
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">
             {student || (
               <span className="text-muted-foreground italic">未填写</span>
             )}
           </p>
         </div>
         <div className="rounded-md border bg-ok-soft px-3 py-2 dark:bg-ok-soft">
-          <p className="mb-1 text-xs font-medium text-ok dark:text-ok">
+          <p className="mb-1 text-xs font-medium text-ok-ink dark:text-ok-ink">
             参考答案
           </p>
-          <p className="text-[14.5px] leading-relaxed">{reference}</p>
+          <p className="text-sm leading-relaxed">{reference}</p>
         </div>
       </div>
       <ExplanationToggle expanded={expanded} onToggle={onToggle} />
       {expanded && (
         <div className="mt-2 rounded-md border bg-muted/30 px-3 py-2">
-          <p className="text-[14.5px] leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {explanation}
           </p>
         </div>

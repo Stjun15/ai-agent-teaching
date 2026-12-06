@@ -68,7 +68,7 @@ export function ReportView() {
     return (
       <div className="flex max-w-xl flex-col gap-3">
         <p className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-danger-soft px-4 py-3 text-sm leading-relaxed">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive-ink" />
           <span>
             {error.message}
             <span className="ml-1 text-muted-foreground">（{error.code}）</span>
@@ -126,7 +126,9 @@ export function ReportView() {
         <details className="group rounded-lg border border-rule bg-card/60 px-4 py-3 open:bg-card">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
             <span>
-              <span className="block text-sm font-semibold">错题本与订正</span>
+              <span className="block text-base font-semibold">
+                错题本与订正
+              </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
                 查看真实错题、复习档期与订正记录
               </span>
@@ -141,7 +143,7 @@ export function ReportView() {
         <details className="group rounded-lg border border-rule bg-card/60 px-4 py-3 open:bg-card">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
             <span>
-              <span className="block text-sm font-semibold">Prompt 历史</span>
+              <span className="block text-base font-semibold">Prompt 历史</span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
                 按模块查看每一次真实点评与得分
               </span>

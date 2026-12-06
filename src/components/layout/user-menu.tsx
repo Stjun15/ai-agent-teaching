@@ -152,8 +152,8 @@ export function UserMenu({ className, compact = false }: Props) {
           className={cn(
             "flex items-center justify-center rounded-full",
             compact
-              ? "size-9 bg-accent text-primary"
-              : "size-5 bg-muted text-[14.5px] leading-none",
+              ? "size-9 bg-accent text-primary-ink"
+              : "size-5 bg-muted text-sm leading-none",
           )}
         >
           {compact ? <UserIcon className="size-5" /> : username.slice(0, 1)}
@@ -193,7 +193,7 @@ export function UserMenu({ className, compact = false }: Props) {
               onClick={handleLogout}
               className={cn(
                 menuItem,
-                "text-destructive hover:text-destructive",
+                "text-destructive-ink hover:text-destructive-ink",
               )}
             >
               <LogOut className="size-4" aria-hidden />

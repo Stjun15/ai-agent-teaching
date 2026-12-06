@@ -219,7 +219,7 @@ export function ToolCard({
       <p
         className={cn(
           "mt-0.5 text-sm leading-relaxed",
-          trouble ? "text-danger" : "text-muted-foreground",
+          trouble ? "text-danger-ink" : "text-muted-foreground",
         )}
       >
         {description}

@@ -77,12 +77,12 @@ export function PracticeQuestionCard({
         </span>
         {graded && grade !== undefined ? (
           grade.isCorrect ? (
-            <span className="flex items-center gap-1 text-sm font-medium text-ok dark:text-ok">
+            <span className="flex items-center gap-1 text-sm font-medium text-ok-ink dark:text-ok-ink">
               <CircleCheck className="size-4" aria-hidden />
               答对 · {grade.score} 分
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-sm font-medium text-warn dark:text-warn">
+            <span className="flex items-center gap-1 text-sm font-medium text-warn-ink dark:text-warn-ink">
               <XCircle className="size-4" aria-hidden />
               还没对 · {grade.score} 分
             </span>

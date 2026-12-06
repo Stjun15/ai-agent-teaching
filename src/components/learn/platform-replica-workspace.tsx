@@ -162,14 +162,10 @@ export function PlatformReplicaWorkspace({
   return (
     // 项目复刻工作台与普通模块共用全局暖纸背景，阶段导航保留清晰的时间线。
     <div className="relative flex w-full flex-1 flex-col bg-background">
-      <PageContainer
-        as="main"
-        size="workspace"
-        className="max-w-[1320px] flex-1 py-5"
-      >
+      <PageContainer as="main" size="workspace" className="flex-1 py-5">
         <nav
           aria-label="面包屑"
-          className="mb-2.5 text-[14.5px] text-muted-foreground"
+          className="mb-2.5 text-sm text-muted-foreground"
         >
           <ol className="flex items-center gap-1">
             <li>
@@ -208,13 +204,14 @@ export function PlatformReplicaWorkspace({
 
         {/* ---- 移动端横向站点条：< md 时从双栏的左栏提出来，sticky 才有
             整页文档作滑动余地（左栏高度只等于自身内容，sticky 在里面滚不走）。
-            md+ 这条不渲染，竖排星轨在双栏左栏里原样保留。 ---- */}
+            md+ 这条不渲染，竖排星轨在双栏左栏里原样保留。
+            吸顶偏移取 --nav-h（顶栏高度 token），不再写量出来的 73px。 ---- */}
         <nav
           aria-label="搭建阶段"
-          className="sticky top-[73px] z-10 -mx-4 border-b border-rule/60 bg-background/95 px-4 py-2 backdrop-blur md:hidden"
+          className="sticky top-[var(--nav-h)] z-10 -mx-4 border-b border-rule/60 bg-background/95 px-4 py-2 backdrop-blur md:hidden"
         >
           <div className="mx-auto max-w-md">
-            <div className="flex items-baseline justify-between gap-2 text-[14.5px] text-muted-foreground tabular-nums">
+            <div className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground tabular-nums">
               <span>
                 {String(activePhaseIndex + 1).padStart(2, "0")} /{" "}
                 {String(REPLICA_PHASES.length).padStart(2, "0")} · 阶段进度
@@ -223,7 +220,7 @@ export function PlatformReplicaWorkspace({
                 已验收 {verifiedCount} / {REPLICA_PHASES.length} 阶段
               </span>
             </div>
-            <p className="mt-0.5 line-clamp-2 text-[15px] font-semibold text-foreground">
+            <p className="mt-0.5 line-clamp-2 text-15 font-semibold text-foreground">
               {phase?.title ?? "阶段"}
             </p>
             <ol className="mt-1.5 flex items-center justify-between gap-1.5">
@@ -239,11 +236,11 @@ export function PlatformReplicaWorkspace({
                       aria-current={isActive ? "step" : undefined}
                       aria-label={`${p.title}${isVerified ? "，已验收" : isActive ? "，进行中" : "，未开始"}`}
                       className={
-                        "flex size-8 items-center justify-center rounded-full border text-[14.5px] font-medium tabular-nums transition-colors " +
+                        "flex size-8 items-center justify-center rounded-full border text-sm font-medium tabular-nums transition-colors " +
                         (isVerified
                           ? "border-ok bg-ok text-primary-foreground"
                           : isActive
-                            ? "border-primary bg-primary/10 text-primary ring-2 ring-ring/40"
+                            ? "border-primary bg-accent text-primary-ink ring-2 ring-ring/40"
                             : "border-rule bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground")
                       }
                     >
@@ -265,8 +262,8 @@ export function PlatformReplicaWorkspace({
               className="relative flex flex-col md:sticky md:top-20 md:z-10 md:rounded-lg md:bg-background/80 md:py-2 md:backdrop-blur-sm"
             >
               <div className="flex items-baseline justify-between gap-2 px-2">
-                <span className="text-[14.5px] font-medium">阶段进度</span>
-                <span className="text-[14.5px] text-muted-foreground tabular-nums">
+                <span className="text-sm font-medium">阶段进度</span>
+                <span className="text-sm text-muted-foreground tabular-nums">
                   {verifiedCount} / {REPLICA_PHASES.length}
                 </span>
               </div>
@@ -311,11 +308,11 @@ export function PlatformReplicaWorkspace({
                       >
                         <span
                           className={
-                            "relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-[14.5px] font-medium tabular-nums " +
+                            "relative z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border text-sm font-medium tabular-nums " +
                             (isVerified
                               ? "border-ok bg-ok text-primary-foreground"
                               : isActive
-                                ? "border-primary bg-primary/10 font-bold text-primary"
+                                ? "border-primary bg-accent font-bold text-primary-ink"
                                 : "border-rule bg-background text-muted-foreground")
                           }
                         >
@@ -325,7 +322,7 @@ export function PlatformReplicaWorkspace({
                           <span className="flex items-start justify-between gap-2">
                             <span
                               className={
-                                "text-[14.5px] leading-snug text-pretty " +
+                                "text-sm leading-snug text-pretty " +
                                 (isActive ? "font-semibold " : "font-medium ") +
                                 (isVerified || isActive
                                   ? "text-foreground"
@@ -336,18 +333,18 @@ export function PlatformReplicaWorkspace({
                             </span>
                             <span
                               className={
-                                "shrink-0 text-[14.5px] " +
+                                "shrink-0 text-sm " +
                                 (isVerified
-                                  ? "text-ok"
+                                  ? "text-ok-ink"
                                   : isActive
-                                    ? "text-warn"
-                                    : "text-muted-foreground/80")
+                                    ? "text-warn-ink"
+                                    : "text-muted-foreground")
                               }
                             >
                               {status}
                             </span>
                           </span>
-                          <span className="mt-0.5 line-clamp-2 text-[14.5px] leading-relaxed text-muted-foreground">
+                          <span className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                             {p.goal}
                           </span>
                         </span>
@@ -356,7 +353,7 @@ export function PlatformReplicaWorkspace({
                   );
                 })}
               </ol>
-              <p className="mt-2.5 px-2 text-[14.5px] text-muted-foreground">
+              <p className="mt-2.5 px-2 text-sm text-muted-foreground">
                 验收逐阶段保存 · 刷新不丢
               </p>
             </nav>
@@ -366,9 +363,7 @@ export function PlatformReplicaWorkspace({
             会把这一列撑到 570px，窄屏就横向溢出（实测 196px）。 */}
           <div className="flex min-w-0 flex-col gap-4">
             {!phase ? (
-              <p className="text-[14.5px] text-muted-foreground">
-                阶段数据缺失
-              </p>
+              <p className="text-sm text-muted-foreground">阶段数据缺失</p>
             ) : (
               <>
                 <div id="replica-phase" className="scroll-mt-24">
@@ -390,12 +385,20 @@ export function PlatformReplicaWorkspace({
                   </PhaseDetailCard>
                 </div>
 
-                <WorkspaceActionBar className="justify-end pr-20 sm:justify-between">
-                  <div className="hidden items-center gap-2 text-[14.5px] text-muted-foreground sm:flex">
+                {/*
+                  右侧留白是给悬浮导师球让位：球是 `fixed right-6 bottom-6`（56px），
+                  视口右缘往左 24~80px 是它的地盘。
+                  ⚠️ 必须写成 `sm:pr-20` 而不是 `pr-20` —— 组件基类带 `sm:px-4`，
+                  同一断点下 `sm:px-4` 会盖掉无前缀的 `pr-20`（实测 desktop
+                  padding-right 只有 16px），按钮直接被球压住；而窄屏球已经抬到
+                  `max-md:bottom-24`、不与操作条同高，留白纯属浪费。
+                */}
+                <WorkspaceActionBar className="justify-end sm:justify-between sm:pr-20 sm:pl-4">
+                  <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
                     {phaseVerified ? (
-                      <CheckCircle2 className="hidden size-4 text-ok sm:block" />
+                      <CheckCircle2 className="hidden size-4 text-ok-ink sm:block" />
                     ) : (
-                      <ShieldCheck className="hidden size-4 text-primary sm:block" />
+                      <ShieldCheck className="hidden size-4 text-primary-ink sm:block" />
                     )}
                     <span className="hidden sm:inline">
                       {phaseVerified
@@ -514,17 +517,10 @@ function PhaseDetailCard({
 
   return (
     <section className="replica-card replica-phase-in relative overflow-hidden rounded-2xl border border-rule/70 bg-card">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -top-5 right-2 hidden text-[6rem] leading-none font-semibold tracking-tighter text-foreground/[0.035] select-none sm:block"
-      >
-        0{phase.index + 1}
-      </span>
-
       <header className="relative border-b border-rule/60 px-4 py-4 lg:px-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[14.5px] tracking-[0.12em] text-muted-foreground">
+            <p className="text-sm tracking-[0.12em] text-muted-foreground">
               PHASE 0{phase.index + 1} / 06
             </p>
             <h2 className="mt-0.5 text-lg font-semibold tracking-tight">
@@ -534,10 +530,10 @@ function PhaseDetailCard({
           <div className="flex shrink-0 items-center gap-2">
             <span
               className={
-                "rounded-full border px-2.5 py-0.5 text-[14.5px] " +
+                "rounded-full border px-2.5 py-0.5 text-sm " +
                 (verified
-                  ? "border-ok/40 bg-ok-soft text-ok"
-                  : "border-warn/40 bg-warn-soft text-warn")
+                  ? "border-ok/40 bg-ok-soft text-ok-ink"
+                  : "border-warn/40 bg-warn-soft text-warn-ink")
               }
             >
               {verified ? "已通过" : "进行中"}
@@ -545,17 +541,17 @@ function PhaseDetailCard({
             <button
               type="button"
               onClick={onOpenLesson}
-              className="inline-flex items-center gap-1 rounded-md border border-rule bg-card px-2.5 py-1.5 text-[14.5px] text-muted-foreground transition-colors hover:text-foreground lg:hidden"
+              className="inline-flex items-center gap-1 rounded-md border border-rule bg-card px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground lg:hidden"
             >
               <BookOpen className="size-3.5" />
               讲义
             </button>
           </div>
         </div>
-        <p className="mt-1.5 max-w-[85%] text-[15px] leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 max-w-[85%] text-15 leading-relaxed text-muted-foreground">
           {phase.goal}
         </p>
-        <p className="mt-1.5 text-[14.5px] text-muted-foreground tabular-nums">
+        <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
           {phase.tasks.length} 个任务 · {staticCount} 项静态检查 ·{" "}
           {runtimeCount} 项运行验证
         </p>
@@ -574,14 +570,14 @@ function PhaseDetailCard({
           aria-controls="replica-tabpanel"
           onClick={() => onViewChange("tasks")}
           className={
-            "-mb-px inline-flex min-h-10 items-center gap-1.5 border-b-2 px-2.5 text-[14.5px] transition-colors " +
+            "-mb-px inline-flex min-h-10 items-center gap-1.5 border-b-2 px-2.5 text-sm transition-colors " +
             (view === "tasks"
               ? "border-primary font-medium text-foreground"
               : "border-transparent text-muted-foreground hover:text-foreground")
           }
         >
           任务清单
-          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[14.5px] text-muted-foreground tabular-nums">
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-sm text-muted-foreground tabular-nums">
             {phase.tasks.length}
           </span>
         </button>
@@ -593,7 +589,7 @@ function PhaseDetailCard({
           aria-controls="replica-tabpanel"
           onClick={() => onViewChange("accept")}
           className={
-            "-mb-px inline-flex min-h-10 items-center gap-1.5 border-b-2 px-2.5 text-[14.5px] transition-colors " +
+            "-mb-px inline-flex min-h-10 items-center gap-1.5 border-b-2 px-2.5 text-sm transition-colors " +
             (view === "accept"
               ? "border-primary font-medium text-foreground"
               : "border-transparent text-muted-foreground hover:text-foreground")
@@ -602,9 +598,9 @@ function PhaseDetailCard({
           本阶段验收
           <span
             className={
-              "rounded-full px-1.5 py-0.5 text-[14.5px] tabular-nums " +
+              "rounded-full px-1.5 py-0.5 text-sm tabular-nums " +
               (verified
-                ? "bg-ok-soft text-ok"
+                ? "bg-ok-soft text-ok-ink"
                 : "bg-muted text-muted-foreground")
             }
           >
@@ -639,9 +635,9 @@ function PhaseDetailCard({
                     <div key={i} className="relative pl-7">
                       <span
                         className={
-                          "absolute top-3 left-0 z-10 flex size-5 items-center justify-center rounded-full border text-[14.5px] font-medium " +
+                          "absolute top-3 left-0 z-10 flex size-5 items-center justify-center rounded-full border text-sm font-medium " +
                           (open
-                            ? "border-primary bg-primary text-primary-foreground"
+                            ? "border-primary-strong bg-primary-strong text-primary-foreground"
                             : "border-rule bg-background text-muted-foreground")
                         }
                       >
@@ -654,11 +650,11 @@ function PhaseDetailCard({
                         className="flex w-full items-start gap-2 border-b border-rule/50 py-2.5 text-left"
                       >
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] font-medium">
+                          <span className="block text-15 font-medium">
                             {task.label}
                           </span>
                           {task.file ? (
-                            <span className="mt-0.5 flex items-center gap-1 truncate font-mono text-[14.5px] text-muted-foreground">
+                            <span className="mt-0.5 flex items-center gap-1 truncate font-mono text-sm text-muted-foreground">
                               <FileText className="size-3 shrink-0" />
                               {task.file}
                             </span>
@@ -677,7 +673,7 @@ function PhaseDetailCard({
                           {task.moduleRef ? (
                             <Link
                               href={"/learn/" + task.moduleRef}
-                              className="inline-flex items-center gap-1 text-[14.5px] text-primary underline-offset-4 hover:underline"
+                              className="inline-flex items-center gap-1 text-sm text-primary-ink underline-offset-4 hover:underline"
                             >
                               <FolderOpen className="size-3" />
                               用到的模块：{task.moduleRef}
@@ -685,7 +681,7 @@ function PhaseDetailCard({
                           ) : null}
 
                           {task.detail ? (
-                            <p className="text-[15px] leading-relaxed whitespace-pre-line text-muted-foreground">
+                            <p className="text-15 leading-relaxed whitespace-pre-line text-muted-foreground">
                               <InlineMarkdown source={task.detail} />
                             </p>
                           ) : null}
@@ -693,10 +689,10 @@ function PhaseDetailCard({
                           <div className="grid gap-1.5 sm:grid-cols-2">
                             {task.why ? (
                               <details className="rounded-md bg-primary/5 px-2.5 py-1.5">
-                                <summary className="cursor-pointer text-[15px] font-medium text-primary">
+                                <summary className="cursor-pointer text-15 font-medium text-primary-ink">
                                   为什么有这步
                                 </summary>
-                                <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">
+                                <p className="mt-1.5 text-15 leading-relaxed text-muted-foreground">
                                   <InlineMarkdown source={task.why} />
                                 </p>
                               </details>
@@ -704,11 +700,11 @@ function PhaseDetailCard({
 
                             {task.askAI ? (
                               <details className="rounded-md border border-primary/25 bg-primary/5 px-2.5 py-1.5">
-                                <summary className="flex cursor-pointer items-center gap-1 text-[15px] font-medium text-primary">
+                                <summary className="flex cursor-pointer items-center gap-1 text-15 font-medium text-primary-ink">
                                   <MessageSquare className="size-3.5" />
                                   先问 AI
                                 </summary>
-                                <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">
+                                <p className="mt-1.5 text-15 leading-relaxed text-muted-foreground">
                                   <InlineMarkdown source={task.askAI} />
                                 </p>
                               </details>
@@ -716,11 +712,11 @@ function PhaseDetailCard({
 
                             {task.stuckPrompt ? (
                               <details className="rounded-md border border-warn bg-warn-soft px-2.5 py-1.5">
-                                <summary className="flex cursor-pointer items-center gap-1 text-[14.5px] font-medium text-warn">
+                                <summary className="flex cursor-pointer items-center gap-1 text-sm font-medium text-warn-ink">
                                   <AlertTriangle className="size-3" />
                                   卡住了？
                                 </summary>
-                                <p className="mt-1.5 text-[14.5px] leading-relaxed text-warn">
+                                <p className="mt-1.5 text-sm leading-relaxed text-warn-ink">
                                   {task.stuckPrompt}
                                 </p>
                               </details>
@@ -728,7 +724,7 @@ function PhaseDetailCard({
 
                             {task.pitfalls && task.pitfalls.length > 0 ? (
                               <details className="rounded-md border border-warn bg-warn-soft px-2.5 py-1.5">
-                                <summary className="flex cursor-pointer items-center gap-1 text-[14.5px] font-medium text-warn">
+                                <summary className="flex cursor-pointer items-center gap-1 text-sm font-medium text-warn-ink">
                                   <AlertTriangle className="size-3" />
                                   常见坑（{task.pitfalls.length}）
                                 </summary>
@@ -736,7 +732,7 @@ function PhaseDetailCard({
                                   {task.pitfalls.map((p, j) => (
                                     <li
                                       key={j}
-                                      className="text-[14.5px] leading-relaxed text-warn"
+                                      className="text-sm leading-relaxed text-warn-ink"
                                     >
                                       {p}
                                     </li>
@@ -753,7 +749,7 @@ function PhaseDetailCard({
               </div>
             ) : (
               <div className="overflow-x-auto rounded-lg border">
-                <table className="w-full text-[14.5px]">
+                <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b bg-muted/50">
                       <th className="px-3 py-2 text-left font-medium text-muted-foreground">
@@ -781,7 +777,7 @@ function PhaseDetailCard({
                           {task.moduleRef ? (
                             <Link
                               href={"/learn/" + task.moduleRef}
-                              className="text-primary underline-offset-4 hover:underline"
+                              className="text-primary-ink underline-offset-4 hover:underline"
                             >
                               {task.moduleRef}
                             </Link>
@@ -789,7 +785,7 @@ function PhaseDetailCard({
                             <span className="text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="hidden px-3 py-2 font-mono text-[14.5px] text-muted-foreground sm:table-cell">
+                        <td className="hidden px-3 py-2 font-mono text-sm text-muted-foreground sm:table-cell">
                           {task.file ?? "—"}
                         </td>
                       </tr>
@@ -818,22 +814,22 @@ function PreKnowledgeSection({ entries }: { entries: PreKnowledgeEntry[] }) {
         onClick={() => setExpanded((v) => !v)}
         className="flex w-full items-center justify-between px-3 py-2 text-left"
       >
-        <div className="flex min-w-0 items-center gap-2 text-[15px] font-medium text-primary">
+        <div className="flex min-w-0 items-center gap-2 text-15 font-medium text-primary-ink">
           <BookOpen className="size-4 shrink-0" />
           <span className="shrink-0">前置知识速查</span>
-          <span className="hidden text-[14.5px] font-normal text-muted-foreground sm:inline">
+          <span className="hidden text-sm font-normal text-muted-foreground sm:inline">
             （{entries.length} 个词条，遇到不认识的先看这里）
           </span>
         </div>
         <ChevronRight
-          className={`size-4 text-primary transition-transform ${expanded ? "rotate-90" : ""}`}
+          className={`size-4 text-primary-ink transition-transform ${expanded ? "rotate-90" : ""}`}
         />
       </button>
       {expanded ? (
         <div className="border-t border-primary/15 px-3 py-2">
           <ul className="space-y-1.5">
             {entries.map((e, i) => (
-              <li key={i} className="text-[15px] leading-relaxed">
+              <li key={i} className="text-15 leading-relaxed">
                 <span className="font-medium text-foreground">{e.term}</span>
                 <span className="text-muted-foreground">
                   {" —— "}
@@ -842,7 +838,7 @@ function PreKnowledgeSection({ entries }: { entries: PreKnowledgeEntry[] }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[15px] text-muted-foreground">
+          <p className="mt-2 text-15 text-muted-foreground">
             还有词不懂？在下方对话里直接问导师：「xxx 是什么意思？」
           </p>
         </div>

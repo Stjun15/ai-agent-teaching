@@ -130,7 +130,7 @@ export function SceneToolChain({
         </div>
 
         {blocked ? (
-          <p className="animate-in rounded-md border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-sm leading-relaxed text-danger duration-300 fade-in">
+          <p className="animate-in rounded-md border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-sm leading-relaxed text-danger-ink duration-300 fade-in">
             getWeather 的描述是空的 —— Agent
             判断不了「什么时候该用它」，调用链断在
             第一环，后面的换算也不会发生。

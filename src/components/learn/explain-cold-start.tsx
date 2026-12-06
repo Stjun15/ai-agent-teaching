@@ -134,7 +134,7 @@ export function ExplainColdStart({
           <CardContent>
             {/* 头部 */}
             <div className="mb-4 flex items-start gap-3">
-              <Axe className="mt-0.5 size-5 shrink-0 text-warn" />
+              <Axe className="mt-0.5 size-5 shrink-0 text-warn-ink" />
               <div>
                 <h2 className="text-lg font-semibold">
                   怎么造：三板斧 + 一条龙骨
@@ -198,7 +198,7 @@ export function ExplainColdStart({
             {/* 开始按钮 */}
             <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border-2 border-primary/20 bg-primary/5 px-6 py-5">
               <p className="text-sm font-medium">准备开始了吗？</p>
-              <p className="text-[14.5px] text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 阅读完结构后，点击下方按钮启动 AI 导师进行互动教学
               </p>
               <Button

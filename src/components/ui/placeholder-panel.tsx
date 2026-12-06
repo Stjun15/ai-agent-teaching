@@ -27,7 +27,7 @@ function PlaceholderPanel({
     <div
       data-slot="placeholder-panel"
       className={cn(
-        "flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/25 p-6 text-center text-muted-foreground",
+        "flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-muted-foreground/80 p-6 text-center text-muted-foreground",
         className,
       )}
     >

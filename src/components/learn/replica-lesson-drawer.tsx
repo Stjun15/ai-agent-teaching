@@ -116,7 +116,14 @@ export function ReplicaLessonDrawer({
 
   return (
     <>
-      {/* 书脊把手：lg+ 常驻，任何滚动位置都能翻开讲义。 */}
+      {/* 书脊把手：lg+ 常驻，任何滚动位置都能翻开讲义。
+          定位：顶栏是 `sticky top-0`、高度即 --nav-h，把手从 --nav-h 往下
+          1.5rem 起算 —— 原来是量出来的 `top-[30%]`，随视口高度漂移，短屏会
+          贴到顶栏上、长屏又掉到正文中间。窄屏（< lg）把手不渲染，讲义从阶段卡
+          标题行的「讲义」按钮打开，落成底部抽屉（见文件头注释）。
+          z 层级（自低到高）：页内 sticky 10 → 吸底操作条 20 → 顶栏 / 本把手 30
+          → 悬浮球与悬浮面板 50 → 讲义抽屉 60。把手与顶栏同为 30，但起点在
+          --nav-h 之下、两者不可能相交；与吸底操作条也不相交（右缘上部 vs 底部）。 */}
       <button
         ref={spineRef}
         type="button"
@@ -124,7 +131,7 @@ export function ReplicaLessonDrawer({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="打开本阶段讲义"
-        className="fixed top-[30%] right-0 z-30 hidden flex-col items-center rounded-l-lg border border-r-0 border-rule bg-card/90 px-1.5 py-3 text-[14.5px] text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-foreground lg:flex"
+        className="fixed top-[calc(var(--nav-h)+1.5rem)] right-0 z-30 hidden flex-col items-center rounded-l-lg border border-r-0 border-rule bg-card/90 px-1.5 py-3 text-sm text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-foreground lg:flex"
       >
         <FileText className="size-3" aria-hidden />
         <span className="mt-1 flex flex-col leading-4">
@@ -153,7 +160,7 @@ export function ReplicaLessonDrawer({
                 <p className="truncate text-base font-semibold">
                   本阶段详细讲义
                 </p>
-                <p className="truncate text-[14.5px] text-muted-foreground">
+                <p className="truncate text-sm text-muted-foreground">
                   {phaseTitle}
                   {content
                     ? ` · 约 ${(content.length / 10000).toFixed(1)} 万字`
@@ -181,7 +188,7 @@ export function ReplicaLessonDrawer({
                     key={`${i}-${item.slug}`}
                     type="button"
                     onClick={() => scrollToHeading(item.slug)}
-                    className="shrink-0 rounded-full border border-rule bg-background px-2.5 py-1 text-[14.5px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                    className="shrink-0 rounded-full border border-rule bg-background px-2.5 py-1 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                   >
                     {item.text}
                   </button>
@@ -190,12 +197,12 @@ export function ReplicaLessonDrawer({
             ) : null}
 
             {loading ? (
-              <div className="flex flex-1 items-center justify-center gap-2 text-[14.5px] text-muted-foreground">
+              <div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
                 <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 正在加载讲义…
               </div>
             ) : error ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-[14.5px] text-danger">
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-sm text-danger-ink">
                 <span className="flex items-center gap-2">
                   <AlertTriangle className="size-4" />
                   讲义加载失败：{error}
@@ -207,7 +214,7 @@ export function ReplicaLessonDrawer({
             ) : content ? (
               <div
                 ref={bodyRef}
-                className="prose prose-sm dark:prose-invert min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5 max-md:px-4 [&_h2]:text-[1.15rem] [&_h2]:font-semibold [&_h3]:text-[1.02rem] [&_h3]:font-semibold [&_li]:text-[clamp(14.5px,1.6vw,15.5px)] [&_p]:text-[clamp(14.5px,1.6vw,15.5px)] [&_pre]:text-[clamp(14.5px,1.6vw,14px)] [&_table]:text-[clamp(14.5px,1.6vw,14px)]"
+                className="prose prose-sm dark:prose-invert min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3.5 max-md:px-4 [&_h2]:text-[1.15rem] [&_h2]:font-semibold [&_h3]:text-[1.02rem] [&_h3]:font-semibold [&_li]:text-[clamp(14.5px,1.6vw,15.5px)] [&_p]:text-[clamp(14.5px,1.6vw,15.5px)] [&_pre]:text-sm [&_table]:text-sm"
               >
                 <MarkdownView source={content} />
               </div>

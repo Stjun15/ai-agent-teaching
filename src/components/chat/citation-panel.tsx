@@ -25,7 +25,7 @@ export function CitationPanel() {
 
   if (citations.length === 0) {
     return (
-      <p className="text-[14.5px] leading-relaxed text-muted-foreground">
+      <p className="text-sm leading-relaxed text-muted-foreground">
         这条回答没有引用参考资料。等导师开始查资料答题后，引用出处会列在这里。
       </p>
     );
@@ -76,7 +76,7 @@ export function CitationList({
           key={`${citation.source}-${index}`}
           className="rounded-md border px-2 py-1.5"
         >
-          <div className="flex items-start gap-1.5 text-[14.5px]">
+          <div className="flex items-start gap-1.5 text-sm">
             <BookMarked className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               {/* 学生要看的是「哪篇文章」，路径只在有标题时作为副标题出现。 */}
@@ -84,7 +84,7 @@ export function CitationList({
                 {citation.title ?? citation.source}
               </span>
               {citation.title !== undefined ? (
-                <span className="block truncate text-[14.5px] text-muted-foreground">
+                <span className="block truncate text-sm text-muted-foreground">
                   {citation.source}
                 </span>
               ) : null}
@@ -96,7 +96,7 @@ export function CitationList({
             ) : null}
           </div>
 
-          <p className="mt-1 text-[14.5px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {plainSnippet(citation.snippet)}
           </p>
 
@@ -116,7 +116,7 @@ export function CitationList({
                 }}
               />
             </div>
-            <span className="text-[14.5px] text-muted-foreground tabular-nums">
+            <span className="text-sm text-muted-foreground tabular-nums">
               {Math.round(citation.relevance * 100)}%
             </span>
           </div>

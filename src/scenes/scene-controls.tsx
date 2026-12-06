@@ -74,7 +74,7 @@ export function ParamText({
         className={cn(
           FIELD,
           "resize-y font-mono text-sm leading-relaxed",
-          readOnly && "cursor-default border-muted-foreground/30 bg-muted/50",
+          readOnly && "cursor-default border-muted-foreground/80 bg-muted/50",
         )}
       />
       {hint === undefined ? null : (

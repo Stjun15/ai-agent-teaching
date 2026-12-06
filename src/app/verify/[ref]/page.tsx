@@ -21,7 +21,8 @@ export async function generateMetadata({
   const { ref } = await params;
   return {
     title: `验证 ${ref}`,
-    description: "AI Native 编程教学证书验证：内容哈希、账本块与账本链核对结果。",
+    description:
+      "AI Native 编程教学证书验证：内容哈希、账本块与账本链核对结果。",
   };
 }
 
@@ -36,7 +37,7 @@ export default async function VerifyReferencePage({
       <PageContainer className="py-10 sm:py-14">
         <Link
           href="/verify"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary-ink"
         >
           <ArrowLeft className="size-4" aria-hidden />
           重新验证

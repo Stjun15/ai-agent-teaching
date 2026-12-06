@@ -19,8 +19,9 @@
  * 提交动作由外部注入
  * ----------------
  * 校验请求要带学生身份与会话 id，属于接线层的事，不属于编辑器。
- * `onSubmit` 不传时按钮禁用并说明原因 —— 与可视化面板「场景待交付」
- * 同一种做法：明确说还没接，好过给一个点了没反应的按钮。
+ * `onSubmit` 是必填的：唯一的调用方 `validate-submit.tsx` 一直传，
+ * 早先留着「不传就禁用并说明原因」的分支，代价是产品里出现一句
+ * 「点评功能还没接好」—— 而它其实永远不会渲染。宁可把必填写进类型。
  *
  * 为什么是纯文本 textarea
  * ---------------------
@@ -45,7 +46,7 @@ const HINT_BY_TASK: Record<string, string> = {
 };
 
 export interface CodeEditorProps {
-  onSubmit?: () => void;
+  onSubmit: () => void;
   submitting?: boolean;
 }
 
@@ -59,10 +60,12 @@ export function CodeEditor({ onSubmit, submitting = false }: CodeEditorProps) {
   const [focused, setFocused] = useState(false);
 
   const empty = code.trim() === "";
-  const canSubmit = onSubmit !== undefined && !submitting && !empty;
+  const canSubmit = !submitting && !empty;
 
   const displayedValue =
-    focused || code !== "" ? code : HINT_BY_TASK[taskType] ?? HINT_BY_TASK.code;
+    focused || code !== ""
+      ? code
+      : (HINT_BY_TASK[taskType] ?? HINT_BY_TASK.code);
 
   return (
     <div className="flex flex-col gap-3">
@@ -88,8 +91,8 @@ export function CodeEditor({ onSubmit, submitting = false }: CodeEditorProps) {
           spellCheck={false}
           aria-label="代码编辑区"
           className={
-            "h-full w-full resize-none bg-transparent p-3 font-mono text-[14.5px] leading-relaxed outline-none" +
-            (focused || code !== "" ? "" : " text-muted-foreground/50")
+            "h-full w-full resize-none bg-transparent p-3 font-mono text-sm leading-relaxed outline-none" +
+            (focused || code !== "" ? "" : " text-muted-foreground")
           }
         />
       </div>
@@ -100,7 +103,6 @@ export function CodeEditor({ onSubmit, submitting = false }: CodeEditorProps) {
           size="sm"
           onClick={onSubmit}
           disabled={!canSubmit}
-          title={onSubmit === undefined ? "点评功能还没接好" : undefined}
         >
           {submitting ? (
             <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -111,11 +113,9 @@ export function CodeEditor({ onSubmit, submitting = false }: CodeEditorProps) {
         </Button>
 
         <span className="text-xs text-muted-foreground">
-          {onSubmit === undefined
-            ? "点评功能还没接好，先自由练习。"
-            : empty
-              ? "先写下点什么，再提交点评。"
-              : "提交后点评 Agent 按评分维度逐项给分，并给出改进建议。"}
+          {empty
+            ? "先写下点什么，再提交点评。"
+            : "提交后点评 Agent 按评分维度逐项给分，并给出改进建议。"}
         </span>
       </div>
     </div>

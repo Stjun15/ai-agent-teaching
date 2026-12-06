@@ -10,7 +10,7 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground",
+        default: "border-transparent bg-primary-strong text-primary-foreground",
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         outline: "border-rule text-muted-foreground",
         muted: "border-transparent bg-muted text-muted-foreground",
@@ -21,10 +21,13 @@ const badgeVariants = cva(
          * 而不是「等级高低」，用在难度徽标上会出现「难度越高颜色越浅」这种
          * 与直觉相反的情况。这里复用低饱和状态色，让「通过 / 留意 / 风险」
          * 与页面其它位置保持同一套含义。
+         *
+         * 文字用各自的 `-ink` 档：--ok/--warn/--danger 在 soft 底上只有
+         * 3.45 / 2.42 / 3.80:1，徽标里是 14.5px 的字，够不到 AA。
          */
-        levelLow: "border-transparent bg-ok-soft text-ok",
-        levelMid: "border-transparent bg-warn-soft text-warn",
-        levelHigh: "border-transparent bg-danger-soft text-danger",
+        levelLow: "border-transparent bg-ok-soft text-ok-ink",
+        levelMid: "border-transparent bg-warn-soft text-warn-ink",
+        levelHigh: "border-transparent bg-danger-soft text-danger-ink",
       },
     },
     defaultVariants: {

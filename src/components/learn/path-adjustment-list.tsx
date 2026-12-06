@@ -28,16 +28,20 @@ import type { PathAdjustment } from "@/lib/db";
 function pickIcon(reason: string) {
   if (reason.includes("连续") && reason.includes("校验")) {
     return (
-      <AlertTriangle className="size-3.5 shrink-0 text-warn" aria-hidden />
+      <AlertTriangle className="size-3.5 shrink-0 text-warn-ink" aria-hidden />
     );
   }
   if (reason.includes("错题")) {
-    return <Lightbulb className="size-3.5 shrink-0 text-primary" aria-hidden />;
+    return (
+      <Lightbulb className="size-3.5 shrink-0 text-primary-ink" aria-hidden />
+    );
   }
   if (reason.includes("下降")) {
-    return <RotateCcw className="size-3.5 shrink-0 text-danger" aria-hidden />;
+    return (
+      <RotateCcw className="size-3.5 shrink-0 text-danger-ink" aria-hidden />
+    );
   }
-  return <ArrowRight className="size-3.5 shrink-0 text-ok" aria-hidden />;
+  return <ArrowRight className="size-3.5 shrink-0 text-ok-ink" aria-hidden />;
 }
 
 function formatDate(iso: string): string {
@@ -47,12 +51,12 @@ function formatDate(iso: string): string {
 
 function AdjustmentCard({ adjustment }: { adjustment: PathAdjustment }) {
   return (
-    <div className="flex gap-2 rounded-xl border border-rule bg-surface px-3 py-2.5 text-[14.5px] leading-relaxed">
+    <div className="flex gap-2 rounded-xl border border-rule bg-surface px-3 py-2.5 text-sm leading-relaxed">
       <span className="mt-0.5">{pickIcon(adjustment.reason)}</span>
       <div className="min-w-0 flex-1">
         <p className="font-medium text-foreground">{adjustment.reason}</p>
         <p className="mt-0.5 text-muted-foreground">{adjustment.action}</p>
-        <p className="mt-1 text-[14.5px] text-muted-foreground/60">
+        <p className="mt-1 text-sm text-muted-foreground">
           {formatDate(adjustment.date)}
         </p>
       </div>
@@ -72,7 +76,7 @@ export function PathAdjustmentList() {
 
   return (
     <section aria-label="路径调整" className="flex flex-col gap-2">
-      <h2 className="text-[14.5px] font-medium tracking-wide text-muted-foreground uppercase">
+      <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
         路径调整
       </h2>
       <div className="flex flex-col gap-2">

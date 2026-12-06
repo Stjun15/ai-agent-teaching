@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { difficultyLevelLabel } from "@/components/learn/difficulty-badge";
+import { BigDipperMark } from "@/components/ui/big-dipper-mark";
 import { PageContainer } from "@/components/ui/page-container";
 import {
   HeroActions,
@@ -22,29 +23,28 @@ import {
   StudyProgress,
   StudyProgressSkeleton,
 } from "@/components/home/study-progress";
-import { loadModules } from "@/lib/modules";
+import { LEARNING_STEPS } from "@/lib/learning-steps";
+import { PREFACE, loadModules } from "@/lib/modules";
 
-const HOME_CONTAINER = "mx-auto max-w-[1248px] px-5 sm:px-6 lg:px-0";
-
-// 设计图把「校验点评 / 可视化」合并为一个可见节点；无障碍文本仍完整读出七步。
-const TEACHING_FLOW = [
-  { step: "1", title: "概念讲解" },
-  { step: "2", title: "观察示范" },
-  { step: "3", title: "动手模仿" },
-  { step: "4", title: "校验点评", groupedStep: "可视化" },
-  { step: "6", title: "变式练习" },
-  { step: "7", title: "掌握判定" },
-] as const;
+// 七步就是七步：早先把「校验点评 / 可视化」压成一个可见节点、编号从 4 直接跳到 6，
+// 换来的是首屏少一列，代价是文案写着「七步」、图上只有六步、编号还缺一个。
+//
+// 标题与序号都从 `LEARNING_STEPS` 推出来，不再在这里抄第二份：抄一份的后果是
+// 改了一步的中文名，首页这张图还写着旧名字，而两处都编译得过、没人会收到提醒。
+const TEACHING_FLOW = LEARNING_STEPS.map((step, index) => ({
+  step: String(index + 1),
+  title: step.label,
+}));
 
 /** 首页：按已确认的浅色设计图复刻，不使用星云或纸张纹理。 */
 export default function HomePage() {
   return (
-    <main className="home-surface min-h-screen w-full overflow-x-clip bg-background">
+    <main className="min-h-screen w-full overflow-x-clip bg-background">
       <Hero />
       <Suspense
         fallback={
           <section aria-label="继续学习">
-            <PageContainer className={HOME_CONTAINER}>
+            <PageContainer>
               <StudyProgressSkeleton />
             </PageContainer>
           </section>
@@ -65,11 +65,9 @@ export default function HomePage() {
 function Hero() {
   return (
     <section>
-      <PageContainer
-        className={`${HOME_CONTAINER} relative grid items-center gap-8 pt-16 pb-14 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-12`}
-      >
+      <PageContainer className="relative grid items-center gap-8 pt-16 pb-14 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-12">
         <div>
-          <p className="text-base font-medium tracking-[0.08em] text-primary">
+          <p className="text-base font-medium tracking-[0.08em] text-primary-ink">
             你的 AI 学习操作系统
           </p>
           <h1 className="mt-3 max-w-[15em] font-sans text-[2.375rem] leading-[1.12] font-bold tracking-[-0.045em] text-balance text-foreground sm:text-[3.25rem]">
@@ -179,10 +177,10 @@ async function AbilityOrbit() {
             className="absolute flex w-24 -translate-x-1/2 -translate-y-7 flex-col items-center text-center sm:-translate-y-9"
             style={{ left: x, top: y }}
           >
-            <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card text-ok shadow-[0_5px_16px_-12px_rgba(32,60,40,0.35)] sm:size-14">
+            <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card text-ok-ink shadow-[0_5px_16px_-12px_rgba(32,60,40,0.35)] sm:size-14">
               <node.icon className="strokeWidth={1.7} size-[22px] sm:size-7" />
             </span>
-            <span className="mt-2 text-[15px] font-medium whitespace-nowrap text-muted-foreground sm:text-base">
+            <span className="mt-2 text-15 font-medium whitespace-nowrap text-muted-foreground sm:text-base">
               {node.name}
             </span>
           </div>
@@ -209,27 +207,27 @@ function NextActions() {
       icon: AlertTriangle,
       title: "先修复当前卡点",
       detail: "根据掌握度和错题记录，找到需要先补强的地方。",
-      tone: "bg-warn-soft text-warn",
+      tone: "bg-warn-soft text-warn-ink",
     },
     {
       href: "/learn/platform-replica",
       icon: FolderCode,
       title: "完成项目实战",
       detail: "完成本阶段最终项目，应用所学解决真实问题。",
-      tone: "bg-[#edf4fb] text-[#5685ad] dark:bg-[#17242e] dark:text-[#8fb6d6]",
+      tone: "bg-surface text-surface-foreground",
     },
     {
       href: "/report",
       icon: TrendingUp,
       title: "看看能力变化",
       detail: "对比历史数据，了解你在各维度的能力成长。",
-      tone: "bg-ok-soft text-ok",
+      tone: "bg-ok-soft text-ok-ink",
     },
   ] as const;
 
   return (
     <section aria-label="推荐下一步" className="mt-5">
-      <PageContainer className={HOME_CONTAINER}>
+      <PageContainer>
         <div className="grid gap-5 md:grid-cols-3">
           {actions.map((action) => (
             <Link
@@ -246,11 +244,11 @@ function NextActions() {
                 <span className="block text-lg font-semibold text-foreground">
                   {action.title}
                 </span>
-                <span className="mt-1.5 block text-[15px] leading-[1.6] text-muted-foreground">
+                <span className="mt-1.5 block text-15 leading-[1.6] text-muted-foreground">
                   {action.detail}
                 </span>
               </span>
-              <ArrowRight className="absolute top-6 right-5 size-4 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+              <ArrowRight className="absolute top-6 right-5 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-ink" />
             </Link>
           ))}
         </div>
@@ -259,72 +257,73 @@ function NextActions() {
   );
 }
 
-/** 横向流程：可见节点按设计图合并，七步口径保留在无障碍文本中。 */
+/** 横向流程：七个节点全部可见，编号与标题一一对应。 */
 function Flow() {
   return (
     <section aria-label="七步学习流程示意" className="mt-1">
-      <PageContainer className={HOME_CONTAINER}>
-        <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
-          七步，走完一次真实交付
-        </h2>
+      <PageContainer>
+        <div className="relative">
+          {/* 北斗七星：只做七步流程区的背景点缀，落在标题右侧空白处，
+              绝对定位不参与布局，小屏隐藏，避免压住标题与节点标签。 */}
+          <BigDipperMark
+            activeIndex={4}
+            className="pointer-events-none absolute top-0 right-0 hidden aspect-[640/124] w-[300px] text-primary lg:block xl:w-[380px]"
+          />
+          <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
+            七步，走完一次真实交付
+          </h2>
 
-        <div className="mt-3 sm:overflow-x-auto sm:pb-2">
-          <ol className="grid grid-cols-3 gap-x-2 gap-y-6 sm:min-w-[760px] sm:grid-cols-6 sm:gap-0 lg:w-full">
-            {TEACHING_FLOW.map((item, index) => {
-              const done = index < 4;
-              const active = index === 4;
-              const groupedLabel =
-                "groupedStep" in item
-                  ? `${item.title}、${item.groupedStep}`
-                  : item.title;
-              return (
-                <li
-                  key={item.step}
-                  data-flow-node
-                  data-label={item.title}
-                  aria-label={groupedLabel}
-                  className="relative flex flex-col items-center text-center"
-                >
-                  {index < TEACHING_FLOW.length - 1 ? (
-                    <span
-                      aria-hidden
-                      className="absolute top-14 left-1/2 hidden h-px w-full bg-border sm:block"
-                    />
-                  ) : null}
+          <div className="mt-3 sm:overflow-x-auto sm:pb-2">
+            <ol className="grid grid-cols-3 gap-x-2 gap-y-6 sm:min-w-[860px] sm:grid-cols-7 sm:gap-0 lg:w-full">
+              {TEACHING_FLOW.map((item, index) => {
+                const done = index < 4;
+                const active = index === 4;
+                return (
+                  <li
+                    key={item.step}
+                    data-flow-node
+                    data-label={item.title}
+                    aria-label={item.title}
+                    className="relative flex flex-col items-center text-center last:justify-self-center"
+                  >
+                    {index < TEACHING_FLOW.length - 1 ? (
+                      <span
+                        aria-hidden
+                        className="absolute top-14 left-1/2 hidden h-px w-full bg-border sm:block"
+                      />
+                    ) : null}
 
-                  {active ? (
-                    <span className="relative z-10 flex size-20 items-center justify-center rounded-full border-2 border-ok bg-card text-sm font-semibold text-ok shadow-[0_0_0_5px_var(--ok-soft)] sm:size-28 sm:text-base">
-                      {item.title}
-                    </span>
-                  ) : (
+                    {active ? (
+                      <span className="relative z-10 flex size-20 items-center justify-center rounded-full border-2 border-ok bg-card text-sm font-semibold text-ok-ink shadow-[0_0_0_5px_var(--ok-soft)] sm:size-28 sm:text-base">
+                        {item.title}
+                      </span>
+                    ) : (
+                      <span
+                        className={`relative z-10 mt-3 flex size-10 items-center justify-center rounded-full border sm:mt-8 sm:size-12 ${
+                          done
+                            ? "border-ok bg-card text-ok-ink"
+                            : "border-border bg-card text-muted-foreground"
+                        }`}
+                      >
+                        {done ? (
+                          <Check className="size-5" strokeWidth={2} />
+                        ) : (
+                          <X className="size-4" strokeWidth={1.7} />
+                        )}
+                      </span>
+                    )}
                     <span
-                      className={`relative z-10 mt-3 flex size-10 items-center justify-center rounded-full border sm:mt-8 sm:size-12 ${
-                        done
-                          ? "border-ok bg-card text-ok"
-                          : "border-border bg-card text-muted-foreground/60"
+                      className={`mt-2 text-sm sm:mt-3 sm:text-base ${
+                        active ? "sr-only" : "text-muted-foreground"
                       }`}
                     >
-                      {done ? (
-                        <Check className="size-5" strokeWidth={2} />
-                      ) : (
-                        <X className="size-4" strokeWidth={1.7} />
-                      )}
+                      {item.title}
                     </span>
-                  )}
-                  <span
-                    className={`mt-2 text-sm sm:mt-3 sm:text-base ${
-                      active ? "sr-only" : "text-muted-foreground"
-                    }`}
-                  >
-                    {item.title}
-                    {"groupedStep" in item ? (
-                      <span className="sr-only">、{item.groupedStep}</span>
-                    ) : null}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
         </div>
       </PageContainer>
     </section>
@@ -353,7 +352,7 @@ async function HomeStudyPlan() {
 
   return (
     <section aria-label="继续学习">
-      <PageContainer className={HOME_CONTAINER}>
+      <PageContainer>
         <StudyProgress
           lessons={modules.map((teachingModule) => ({
             id: teachingModule.id,
@@ -377,7 +376,7 @@ async function HomeFacts() {
   const facts = [
     { label: "个教学模块", value: modules.length },
     { label: "个可视化场景", value: sceneCount },
-    { label: "步掌握式学习", value: 7 },
+    { label: "步掌握式学习", value: LEARNING_STEPS.length },
   ];
 
   return (
@@ -385,11 +384,11 @@ async function HomeFacts() {
       {facts.map((fact, index) => (
         <div key={fact.label} className="flex items-center gap-2">
           {index > 0 ? (
-            <span aria-hidden className="mr-1 text-muted-foreground/50">
+            <span aria-hidden className="mr-1 text-muted-foreground">
               ·
             </span>
           ) : null}
-          <dt className="order-2 text-[15px] text-muted-foreground">
+          <dt className="order-2 text-15 text-muted-foreground">
             {fact.label}
           </dt>
           <dd className="order-1 text-xl leading-none font-semibold text-foreground tabular-nums">
@@ -417,7 +416,7 @@ function FactsPlaceholder() {
 function CurriculumSkeleton() {
   return (
     <section className="mt-24">
-      <PageContainer className={HOME_CONTAINER}>
+      <PageContainer>
         <div className="h-8 w-80 animate-pulse rounded bg-muted" />
         <div className="mt-8 h-12 animate-pulse rounded bg-muted" />
       </PageContainer>
@@ -428,21 +427,12 @@ function CurriculumSkeleton() {
 /** 设计图下方的课程内容继续保留，但不再叠加任何纹理。 */
 async function HomeCurriculum() {
   const modules = await loadModules();
-  const rows = [
-    {
-      id: "welcome",
-      href: "/learn/welcome",
-      orderLabel: "0",
-      name: "写在最前面",
-      difficulty: 1,
-    },
-    ...modules,
-  ];
+  const rows = [PREFACE, ...modules];
   const firstId = modules[0]?.id ?? null;
 
   return (
     <section id="modules" className="mt-20 scroll-mt-24">
-      <PageContainer className={HOME_CONTAINER}>
+      <PageContainer>
         <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
           {modules.length} 讲加一篇序言，按依赖顺序排好
         </h2>
@@ -458,7 +448,7 @@ async function HomeCurriculum() {
                 href={row.href}
                 className="group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-4 py-3.5 text-sm transition-colors hover:bg-card/70"
               >
-                <span className="font-mono text-[15px] text-primary tabular-nums">
+                <span className="font-mono text-15 text-primary-ink tabular-nums">
                   {row.orderLabel}
                 </span>
                 <span className="flex min-w-0 items-center gap-2">
@@ -466,7 +456,7 @@ async function HomeCurriculum() {
                     {row.name}
                   </span>
                   {row.id === firstId ? (
-                    <span className="shrink-0 rounded-md bg-accent px-2 py-0.5 text-[15px] font-medium text-primary">
+                    <span className="shrink-0 rounded-md bg-accent px-2 py-0.5 text-15 font-medium text-primary-ink">
                       从这里开始
                     </span>
                   ) : null}
@@ -474,11 +464,11 @@ async function HomeCurriculum() {
                 <span className="flex shrink-0 items-center gap-4">
                   <span
                     aria-label={`难度：${difficultyLevelLabel(row.difficulty)}`}
-                    className="hidden text-[15px] text-muted-foreground sm:inline"
+                    className="hidden text-15 text-muted-foreground sm:inline"
                   >
                     {difficultyLevelLabel(row.difficulty)}
                   </span>
-                  <ArrowRight className="size-3.5 text-primary/60 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="size-3.5 text-primary-ink transition-transform group-hover:translate-x-0.5" />
                 </span>
               </Link>
             </li>

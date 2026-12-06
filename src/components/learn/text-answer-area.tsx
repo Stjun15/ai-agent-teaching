@@ -19,18 +19,11 @@ import { currentStudentId } from "@/lib/client-identity";
 import { useQaStore } from "@/stores/qa";
 import { useElapsed } from "@/hooks/use-elapsed";
 
-export function TextAnswerArea({
-  moduleId,
-}: {
-  moduleId: string;
-}) {
+export function TextAnswerArea({ moduleId }: { moduleId: string }) {
   const answer = useQaStore((s) => s.submittedAnswer);
-  const setAnswer = useCallback(
-    (value: string) => {
-      useQaStore.setState({ submittedAnswer: value });
-    },
-    [],
-  );
+  const setAnswer = useCallback((value: string) => {
+    useQaStore.setState({ submittedAnswer: value });
+  }, []);
   const validationStatus = useQaStore((s) => s.validationStatus);
   const result = useQaStore((s) => s.result);
   const error = useQaStore((s) => s.error);
@@ -89,7 +82,14 @@ export function TextAnswerArea({
         err instanceof ApiError ? err.message : "网络异常，请重试。";
       failValidation(message);
     }
-  }, [answer, moduleId, validationStatus, beginValidation, resolveValidation, failValidation]);
+  }, [
+    answer,
+    moduleId,
+    validationStatus,
+    beginValidation,
+    resolveValidation,
+    failValidation,
+  ]);
 
   /** 包装一层：点击时先写 store 再跳到 validate 页，API 后台跑 */
   const handleSubmit = useCallback(() => {
@@ -98,7 +98,14 @@ export function TextAnswerArea({
     router.push(`/learn/${moduleId}/validate`);
     // API 在后台异步跑，validate 页从 store 读结果
     handleSubmitAndRedirect();
-  }, [answer, moduleId, validationStatus, router, beginValidation, handleSubmitAndRedirect]);
+  }, [
+    answer,
+    moduleId,
+    validationStatus,
+    router,
+    beginValidation,
+    handleSubmitAndRedirect,
+  ]);
 
   const elapsed = useElapsed(validationStatus === "validating");
 
@@ -111,7 +118,7 @@ export function TextAnswerArea({
         onChange={(e) => setAnswer(e.target.value)}
         rows={8}
         disabled={validationStatus === "validating"}
-        className="min-h-[160px] w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-[160px] w-full resize-y rounded-md border border-input bg-background px-3 py-2 font-mono text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
       />
 
       <div className="flex items-center gap-3">
@@ -165,21 +172,23 @@ export function TextAnswerArea({
                 / 100
               </span>
             </span>
-            <span className="text-sm text-muted-foreground">{result.level}</span>
+            <span className="text-sm text-muted-foreground">
+              {result.level}
+            </span>
             {result.totalScore >= 75 ? (
-              <span className="flex items-center gap-1.5 text-sm font-medium text-ok dark:text-ok">
+              <span className="flex items-center gap-1.5 text-sm font-medium text-ok-ink dark:text-ok-ink">
                 <CircleCheck className="size-4" aria-hidden />
                 通过
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-sm font-medium text-warn dark:text-warn">
+              <span className="flex items-center gap-1.5 text-sm font-medium text-warn-ink dark:text-warn-ink">
                 <AlertTriangle className="size-4" aria-hidden />
                 还没通过
               </span>
             )}
           </div>
           {result.feedback !== "" ? (
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">
+            <p className="mt-3 text-sm leading-relaxed whitespace-pre-wrap">
               {result.feedback}
             </p>
           ) : null}

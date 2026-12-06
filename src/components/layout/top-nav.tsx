@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Award, Compass, Home, LineChart, Settings } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { PageContainer } from "@/components/ui/page-container";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -14,15 +13,14 @@ interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  status: "ready" | "planned";
 }
 
 const NAV_ITEMS: readonly NavItem[] = [
-  { href: "/", label: "首页", icon: Home, status: "ready" },
-  { href: "/learn", label: "学习中心", icon: Compass, status: "ready" },
-  { href: "/report", label: "学习报告", icon: LineChart, status: "ready" },
-  { href: "/certificate", label: "证书", icon: Award, status: "ready" },
-  { href: "/settings", label: "设置", icon: Settings, status: "ready" },
+  { href: "/", label: "首页", icon: Home },
+  { href: "/learn", label: "学习中心", icon: Compass },
+  { href: "/report", label: "学习报告", icon: LineChart },
+  { href: "/certificate", label: "证书", icon: Award },
+  { href: "/settings", label: "设置", icon: Settings },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -37,7 +35,7 @@ export function TopNav() {
     <header className="sticky top-0 z-30 border-b border-border bg-background">
       <PageContainer
         size="shell"
-        className="flex h-[72px] items-center gap-3 sm:gap-6"
+        className="flex h-[var(--nav-h)] items-center gap-3 sm:gap-6"
       >
         <Link
           href="/"
@@ -52,33 +50,19 @@ export function TopNav() {
           </span>
         </Link>
 
+        {/*
+          导航在品牌与用户入口之间的剩余空间里居中。
+          早先写的是 `lg:ml-96`（384px 的魔法偏移，用来「大概居中」）：品牌字宽度
+          一变就偏，且 320px 视口下五个图标项 + 头像会把顶栏撑出横向滚动。
+          现在靠 flex-1 + justify-center 居中，窄屏再收一档内边距。
+        */}
         <nav
           aria-label="主导航"
-          className="relative flex flex-1 items-center gap-0.5 sm:gap-1 lg:ml-96"
+          className="flex min-w-0 flex-1 items-center justify-center gap-0 sm:gap-1"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.status === "ready" && isActive(pathname, item.href);
-
-            if (item.status === "planned") {
-              return (
-                <span
-                  key={item.href}
-                  className="flex cursor-not-allowed items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground/70 sm:px-2.5"
-                  title="该页面在后续阶段实现"
-                >
-                  <Icon className="size-[18px] shrink-0" />
-                  <span className="hidden sm:inline">{item.label}</span>
-                  <Badge
-                    variant="muted"
-                    className="ml-0.5 hidden sm:inline-flex"
-                  >
-                    规划中
-                  </Badge>
-                </span>
-              );
-            }
+            const active = isActive(pathname, item.href);
 
             return (
               <Link
@@ -88,10 +72,10 @@ export function TopNav() {
                 aria-current={active ? "page" : undefined}
                 title={item.label}
                 className={cn(
-                  "relative flex h-10 items-center justify-center gap-2 rounded-md px-3 text-[15px] transition-colors sm:justify-start",
+                  "relative flex h-10 items-center justify-center gap-2 rounded-md px-2 text-15 transition-colors sm:justify-start sm:px-3",
                   active
-                    ? "font-medium text-primary"
-                    : "text-muted-foreground hover:text-primary",
+                    ? "font-medium text-primary-ink"
+                    : "text-muted-foreground hover:text-primary-ink",
                 )}
               >
                 <Icon className="size-[18px] shrink-0" />
