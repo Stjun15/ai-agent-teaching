@@ -3,7 +3,6 @@ import { Suspense } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  Check,
   FileText,
   FolderCode,
   ListTree,
@@ -11,11 +10,10 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   TrendingUp,
-  X,
 } from "lucide-react";
 
 import { difficultyLevelLabel } from "@/components/learn/difficulty-badge";
-import { BigDipperMark } from "@/components/ui/big-dipper-mark";
+import { DIPPER_PATH, DIPPER_STARS } from "@/components/ui/big-dipper-mark";
 import { PageContainer } from "@/components/ui/page-container";
 import {
   HeroActions,
@@ -257,73 +255,83 @@ function NextActions() {
   );
 }
 
-/** 横向流程：七个节点全部可见，编号与标题一一对应。 */
+/** 一颗“星”：步骤名写在圈里，四字拆两行、三字一行。 */
+function StepStar({ title }: { title: string }) {
+  const lines =
+    title.length > 3 ? [title.slice(0, 2), title.slice(2)] : [title];
+
+  return (
+    <span className="relative flex size-16 items-center justify-center rounded-full border border-primary/30 bg-card text-center text-[11px] font-semibold text-muted-foreground shadow-[0_0_18px_-10px_var(--primary)] sm:size-14 sm:text-[10px] md:size-16 md:text-[11px] lg:size-20 lg:text-xs">
+      <span className="px-1 leading-[1.25]">
+        {lines.map((line) => (
+          <span key={line} className="block">
+            {line}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** 七步流程：桌面按北斗七星排布，手机退回三列网格。 */
 function Flow() {
   return (
     <section aria-label="七步学习流程示意" className="mt-1">
       <PageContainer>
-        <div className="relative">
-          {/* 北斗七星：只做七步流程区的背景点缀，落在标题右侧空白处，
-              绝对定位不参与布局，小屏隐藏，避免压住标题与节点标签。 */}
-          <BigDipperMark
-            activeIndex={4}
-            className="pointer-events-none absolute top-0 right-0 hidden aspect-[640/124] w-[300px] text-primary lg:block xl:w-[380px]"
-          />
-          <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
-            七步，走完一次真实交付
-          </h2>
+        <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
+          七步，走完一次真实交付
+        </h2>
 
-          <div className="mt-3 sm:overflow-x-auto sm:pb-2">
-            <ol className="grid grid-cols-3 gap-x-2 gap-y-6 sm:min-w-[860px] sm:grid-cols-7 sm:gap-0 lg:w-full">
-              {TEACHING_FLOW.map((item, index) => {
-                const done = index < 4;
-                const active = index === 4;
-                return (
-                  <li
-                    key={item.step}
-                    data-flow-node
-                    data-label={item.title}
-                    aria-label={item.title}
-                    className="relative flex flex-col items-center text-center last:justify-self-center"
-                  >
-                    {index < TEACHING_FLOW.length - 1 ? (
-                      <span
-                        aria-hidden
-                        className="absolute top-14 left-1/2 hidden h-px w-full bg-border sm:block"
-                      />
-                    ) : null}
+        {/* 手机：三列网格，避免星阵过密 */}
+        <ol className="mt-4 grid grid-cols-3 gap-x-2 gap-y-6 sm:hidden">
+          {TEACHING_FLOW.map((item) => (
+            <li
+              key={item.step}
+              data-flow-node
+              data-label={item.title}
+              aria-label={item.title}
+              className="flex justify-center last:col-span-3"
+            >
+              <StepStar title={item.title} />
+            </li>
+          ))}
+        </ol>
 
-                    {active ? (
-                      <span className="relative z-10 flex size-20 items-center justify-center rounded-full border-2 border-ok bg-card text-sm font-semibold text-ok-ink shadow-[0_0_0_5px_var(--ok-soft)] sm:size-28 sm:text-base">
-                        {item.title}
-                      </span>
-                    ) : (
-                      <span
-                        className={`relative z-10 mt-3 flex size-10 items-center justify-center rounded-full border sm:mt-8 sm:size-12 ${
-                          done
-                            ? "border-ok bg-card text-ok-ink"
-                            : "border-border bg-card text-muted-foreground"
-                        }`}
-                      >
-                        {done ? (
-                          <Check className="size-5" strokeWidth={2} />
-                        ) : (
-                          <X className="size-4" strokeWidth={1.7} />
-                        )}
-                      </span>
-                    )}
-                    <span
-                      className={`mt-2 text-sm sm:mt-3 sm:text-base ${
-                        active ? "sr-only" : "text-muted-foreground"
-                      }`}
-                    >
-                      {item.title}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
+        {/* sm 以上：七颗星按北斗七星排布，步骤名写在星圈里 */}
+        <div className="relative mt-5 hidden aspect-[640/124] w-full sm:block">
+          <svg
+            aria-hidden
+            viewBox="0 0 640 124"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeLinecap="round"
+            strokeDasharray="4 6"
+            className="absolute inset-0 size-full text-border"
+          >
+            <path d={DIPPER_PATH} />
+            <path d="M20 60 L266 48" opacity=".6" />
+          </svg>
+          <ol>
+            {TEACHING_FLOW.map((item, index) => {
+              const [x, y] = DIPPER_STARS[index] ?? [0, 0];
+              return (
+                <li
+                  key={item.step}
+                  data-flow-node
+                  data-label={item.title}
+                  aria-label={item.title}
+                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  style={{
+                    left: `${(x / 640) * 100}%`,
+                    top: `${(y / 124) * 100}%`,
+                  }}
+                >
+                  <StepStar title={item.title} />
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </PageContainer>
     </section>

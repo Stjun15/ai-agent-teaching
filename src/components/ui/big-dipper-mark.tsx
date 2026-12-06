@@ -10,8 +10,8 @@
 
 import type { CSSProperties } from "react";
 
-/** 七颗星的位置（与七步一一对应）。 */
-const STARS = [
+/** 七颗星的位置（与七步一一对应），导出给首页复用的星阵排布。 */
+export const DIPPER_STARS = [
   [20, 60],
   [118, 98],
   [232, 102],
@@ -21,11 +21,12 @@ const STARS = [
   [612, 38],
 ] as const;
 
-/** 每颗星在连线路径上的累计长度（用户单位，与 STARS 对应）。 */
+/** 每颗星在连线路径上的累计长度（用户单位，与 DIPPER_STARS 对应）。 */
 const STAR_DISTANCES = [0, 105, 219, 283, 380, 510, 640];
 
 /** 斗魁四星 + 斗柄三星的连线。 */
-const PATH = "M20 60 L118 98 L232 102 L266 48 L356 84 L484 58 L612 38";
+export const DIPPER_PATH =
+  "M20 60 L118 98 L232 102 L266 48 L356 84 L484 58 L612 38";
 
 export function BigDipperMark({
   className,
@@ -34,7 +35,7 @@ export function BigDipperMark({
   className?: string;
   activeIndex?: number;
 }) {
-  const active = STARS[activeIndex];
+  const active = DIPPER_STARS[activeIndex];
 
   // 光点终点：让 14 单位长的亮段正好停在当前星的中心。
   // 一轮里前 70% 用于滑行，剩余时间停在星上，随后淡出并重新开始。
@@ -53,13 +54,13 @@ export function BigDipperMark({
       strokeLinejoin="round"
     >
       {/* 底盘连线 */}
-      <path d={PATH} strokeWidth="1.4" opacity=".26" />
+      <path d={DIPPER_PATH} strokeWidth="1.4" opacity=".26" />
       <path d="M20 60 L266 48" strokeWidth="1.2" opacity=".16" />
 
       {/* 沿星链滑向当前星的光点：到达后停留、淡出，再循环 */}
       <path
         key={`flow-${activeIndex}`}
-        d={PATH}
+        d={DIPPER_PATH}
         strokeWidth="2.2"
         className="dipper-flow"
         style={
@@ -73,7 +74,7 @@ export function BigDipperMark({
 
       {/* 未点亮的星：错峰闪烁 */}
       <g fill="currentColor" stroke="none">
-        {STARS.map(([cx, cy], index) =>
+        {DIPPER_STARS.map(([cx, cy], index) =>
           index === activeIndex ? null : (
             <circle
               key={index}
