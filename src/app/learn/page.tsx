@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BarChart3, Sparkles } from "lucide-react";
 
+import { ForumBackdrop } from "@/components/forum/forum-backdrop";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,7 @@ export default async function LearnPage() {
 
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <ForumBackdrop />
       <PageContainer className="py-10 sm:py-14">
         <RefreshOnMount />
         <PageHeader

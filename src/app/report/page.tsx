@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { ForumBackdrop } from "@/components/forum/forum-backdrop";
 import { ReportView } from "@/components/report/report-view";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-container";
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 export default async function ReportPage() {
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <ForumBackdrop />
       <PageContainer className="py-10 sm:py-14">
         <PageHeader
           eyebrow="Learning report"

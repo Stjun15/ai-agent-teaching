@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ForumBackdrop } from "@/components/forum/forum-backdrop";
 import { SettingsView } from "@/components/settings/settings-view";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 export default function SettingsPage() {
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <ForumBackdrop />
       <PageContainer className="py-10 sm:py-14">
         <PageHeader
           eyebrow="Preferences"
