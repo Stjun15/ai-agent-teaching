@@ -167,3 +167,43 @@ export async function apiPut<T>(
 ): Promise<T> {
   return (await request<T>("PUT", path, body, signal)).data;
 }
+
+/**
+ * 上传表单数据（目前用于论坛图片）。
+ *
+ * 不能走 `apiPost`：那会把 body 用 JSON.stringify 包起来并写死
+ * content-type: application/json，multipart 的边界信息会因此丢失。
+ * 身份头仍由 authHeaders() 统一提供，错误封套也与 JSON 请求一致。
+ */
+export async function apiUpload<T>(
+  path: string,
+  form: FormData,
+  signal?: AbortSignal,
+): Promise<T> {
+  const headers = authHeaders();
+  const startedAt = performance.now();
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers,
+      body: form,
+      signal,
+      cache: "no-store",
+    });
+  } catch (error) {
+    if (isAbortError(error)) throw error;
+    throw new ApiError(
+      0,
+      NETWORK_ERROR_CODE,
+      error instanceof Error ? error.message : String(error),
+      true,
+      Math.round(performance.now() - startedAt),
+    );
+  }
+
+  if (!response.ok)
+    throw await toApiError(response, Math.round(performance.now() - startedAt));
+  return (await response.json()) as T;
+}

@@ -32,6 +32,8 @@ export { validationResultDb } from "./validation-results";
 export { questionDb } from "./questions";
 // 论坛（2026-12-07）：问题 / 回答 / 赞同三张表，知乎式问答的最小闭环。
 export { forumDb } from "./forum";
+// 论坛图片（2026-12-07）：BLOB 存库，写入随帖子同事务，读取只放行已绑定图片。
+export { forumImageDb, ForumImageError } from "./forum-images";
 export type {
   ForumAnswerSeed,
   ForumListOptions,

@@ -12,6 +12,21 @@
 
 import { z } from "zod";
 
+import {
+  FORUM_IMAGE_MAX_PER_POST,
+  type ForumImageMime,
+} from "@/lib/forum-images";
+
+/** 图片附件 id 的形状：服务端生成 uuid，客户端只回传已上传的 id。 */
+const ForumImageIdsSchema = z
+  .array(z.string().uuid("图片 id 不合法"))
+  .max(FORUM_IMAGE_MAX_PER_POST, "最多附带 3 张图片")
+  .default([]);
+
+/** 列表筛选口径：综合讨论（全站）或课程讨论（按讲分组）。 */
+export const ForumScopeSchema = z.enum(["general", "course"]).catch("general");
+export type ForumScope = z.infer<typeof ForumScopeSchema>;
+
 /** 创建新问题。标题与正文都设下限：只写「help」的问题无法被回答。 */
 export const CreateForumQuestionSchema = z.object({
   title: z
@@ -36,6 +51,8 @@ export const CreateForumQuestionSchema = z.object({
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "讲次 id 不合法")
     .nullish(),
+  /** 已上传到论坛、尚未挂载的图片 id；写入时由服务端校验归属与数量。 */
+  imageIds: ForumImageIdsSchema,
 });
 
 /**
@@ -50,6 +67,7 @@ export const CreateForumAnswerSchema = z.object({
     .trim()
     .min(1, "回答至少 1 个字")
     .max(300, "回答最多 300 个字"),
+  imageIds: ForumImageIdsSchema,
 });
 
 export type CreateForumQuestionInput = z.infer<
@@ -59,6 +77,13 @@ export type CreateForumAnswerInput = z.infer<typeof CreateForumAnswerSchema>;
 
 /** 「最新 / 热榜」排序；标签与关键词筛选都在服务端完成。 */
 export const ForumSortSchema = z.enum(["new", "hot"]).catch("new");
+
+/** 图片的展示信息。bytes 不进 JSON，只能经 /api/forum/images/[id] 取。 */
+export interface ForumImageMeta {
+  id: string;
+  mime: ForumImageMime;
+  byteSize: number;
+}
 
 export interface ForumQuestionSummary {
   id: string;
@@ -74,6 +99,8 @@ export interface ForumQuestionSummary {
   isSeed: boolean;
   /** 所属讲次；null = 全站通用讨论。每一讲有一个 moduleId 等于其 id 的专属帖。 */
   moduleId: string | null;
+  /** 图片数量。列表只显示缩略图数量，不把二进制塞进列表响应。 */
+  imageCount: number;
 }
 
 export interface ForumTagStat {
@@ -91,6 +118,7 @@ export interface ForumAnswer {
   id: string;
   authorName: string;
   body: string;
+  images: ForumImageMeta[];
   upvotes: number;
   /** 当前登录学生是否已赞。 */
   voted: boolean;
@@ -99,9 +127,10 @@ export interface ForumAnswer {
 
 export interface ForumQuestionDetail extends Omit<
   ForumQuestionSummary,
-  "excerpt"
+  "excerpt" | "imageCount"
 > {
   body: string;
+  images: ForumImageMeta[];
   answers: ForumAnswer[];
 }
 

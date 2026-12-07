@@ -13,6 +13,7 @@
  */
 
 import { forumHotScore, forumLessonPostId } from "@/lib/forum-view";
+import { forumImageDb } from "./forum-images";
 import type {
   ForumAnswer,
   ForumListResponse,
@@ -47,12 +48,14 @@ interface QuestionRow extends Row {
   updated_at: string;
   answer_count: number;
   total_upvotes: number;
+  image_count: number;
 }
 
 const QUESTION_SELECT = `
   SELECT q.*,
          (SELECT COUNT(*) FROM forum_answers a WHERE a.question_id = q.id) AS answer_count,
-         (SELECT COALESCE(SUM(a.upvotes), 0) FROM forum_answers a WHERE a.question_id = q.id) AS total_upvotes
+         (SELECT COALESCE(SUM(a.upvotes), 0) FROM forum_answers a WHERE a.question_id = q.id) AS total_upvotes,
+         (SELECT COUNT(*) FROM forum_images i WHERE i.question_id = q.id) AS image_count
   FROM forum_questions q
 `;
 
@@ -69,6 +72,7 @@ function mapSummary(row: QuestionRow): ForumQuestionSummary {
     views: asNumber(row.view_count),
     isSeed: asBool(row.is_seed),
     moduleId: row.module_id == null ? null : asString(row.module_id),
+    imageCount: asNumber(row.image_count),
   };
 }
 
@@ -77,6 +81,7 @@ function mapAnswer(row: Row): ForumAnswer {
     id: asString(row.id),
     authorName: asString(row.author_name),
     body: asString(row.body),
+    images: [],
     upvotes: asNumber(row.upvotes),
     voted: asBool(row.voted),
     createdAt: asString(row.created_at),
@@ -89,6 +94,8 @@ export interface ForumListOptions {
   query?: string;
   /** 只看某一讲的讨论；不传 = 全站。 */
   moduleId?: string;
+  /** general = 综合讨论（不带讲次）；course = 课程讨论（按讲分组）。 */
+  scope?: "general" | "course";
 }
 
 export interface ForumQuestionSeed {
@@ -98,6 +105,7 @@ export interface ForumQuestionSeed {
   body: string;
   tags: string[];
   moduleId?: string | null;
+  imageIds?: readonly string[];
 }
 
 export interface ForumAnswerSeed {
@@ -105,6 +113,7 @@ export interface ForumAnswerSeed {
   authorName: string;
   questionId: string;
   body: string;
+  imageIds?: readonly string[];
 }
 
 export const forumDb = {
@@ -121,6 +130,10 @@ export const forumDb = {
     const query = options.query?.trim().toLocaleLowerCase();
     const filtered = all.filter((question) => {
       if (options.moduleId && question.moduleId !== options.moduleId)
+        return false;
+      if (options.scope === "general" && question.moduleId !== null)
+        return false;
+      if (options.scope === "course" && question.moduleId === null)
         return false;
       if (tag && !question.tags.includes(tag)) return false;
       if (!query) return true;
@@ -182,10 +195,28 @@ export const forumDb = {
       )
       .all(viewerId, id) as Row[];
 
+    const answerImages = forumImageDb.listByAnswers(
+      answers.map((answer) => asString(answer.id)),
+    );
+    const detail = mapSummary(row);
+
     return {
-      ...mapSummary(row),
+      id: detail.id,
+      title: detail.title,
+      tags: detail.tags,
+      authorName: detail.authorName,
+      createdAt: detail.createdAt,
+      answerCount: detail.answerCount,
+      upvotes: detail.upvotes,
+      views: detail.views,
+      isSeed: detail.isSeed,
+      moduleId: detail.moduleId,
       body: asString(row.body),
-      answers: answers.map(mapAnswer),
+      images: forumImageDb.listByQuestion(id),
+      answers: answers.map((answer) => ({
+        ...mapAnswer(answer),
+        images: answerImages.get(asString(answer.id)) ?? [],
+      })),
     };
   },
 
@@ -199,15 +230,19 @@ export const forumDb = {
   },
 
   async createQuestion(seed: ForumQuestionSeed): Promise<ForumQuestionSummary> {
+    const db = getDb();
     const id = newId();
     const now = new Date().toISOString();
-    getDb()
-      .prepare(
+
+    // 帖子行与图片绑定必须同生共死：图片校验失败时回滚，否则会留下
+    // 「问题存在但附件消失」这种用户无法自己修复的半成品。
+    db.exec("BEGIN");
+    try {
+      db.prepare(
         `INSERT INTO forum_questions
            (id, author_id, author_name, title, body, tags, view_count, is_seed, module_id, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)`,
-      )
-      .run(
+      ).run(
         id,
         seed.studentId,
         seed.authorName,
@@ -218,6 +253,14 @@ export const forumDb = {
         now,
         now,
       );
+      forumImageDb.attach(seed.imageIds ?? [], seed.studentId, {
+        questionId: id,
+      });
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
 
     return {
       id,
@@ -231,24 +274,26 @@ export const forumDb = {
       views: 0,
       isSeed: false,
       moduleId: seed.moduleId ?? null,
+      imageCount: (seed.imageIds ?? []).length,
     };
   },
 
   async createAnswer(seed: ForumAnswerSeed): Promise<ForumAnswer> {
-    const question = getDb()
+    const db = getDb();
+    const question = db
       .prepare("SELECT id FROM forum_questions WHERE id = ?")
       .get(seed.questionId);
     if (!question) throw new Error("问题不存在或已被删除。");
 
     const id = newId();
     const now = new Date().toISOString();
-    getDb()
-      .prepare(
+    db.exec("BEGIN");
+    try {
+      db.prepare(
         `INSERT INTO forum_answers
            (id, question_id, author_id, author_name, body, upvotes, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
-      )
-      .run(
+      ).run(
         id,
         seed.questionId,
         seed.studentId,
@@ -257,11 +302,21 @@ export const forumDb = {
         now,
         now,
       );
+      forumImageDb.attach(seed.imageIds ?? [], seed.studentId, {
+        answerId: id,
+      });
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
 
+    const images = forumImageDb.listByAnswers([id]).get(id) ?? [];
     return {
       id,
       authorName: seed.authorName,
       body: seed.body,
+      images,
       upvotes: 0,
       voted: false,
       createdAt: now,
