@@ -30,6 +30,13 @@ export { projectDb } from "./projects";
 export { questionResultDb } from "./question-results";
 export { validationResultDb } from "./validation-results";
 export { questionDb } from "./questions";
+// 论坛（2026-12-07）：问题 / 回答 / 赞同三张表，知乎式问答的最小闭环。
+export { forumDb } from "./forum";
+export type {
+  ForumAnswerSeed,
+  ForumListOptions,
+  ForumQuestionSeed,
+} from "./forum";
 // 通关证书（2026-12-02）：链上只锚定 payload_hash，本表保留发证记录与锚定状态。
 export { certificateDb } from "./certificates";
 export type {

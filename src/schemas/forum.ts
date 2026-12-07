@@ -1,0 +1,112 @@
+/**
+ * 论坛的 HTTP 契约
+ *
+ * 输入用 Zod 在路由边界校验（铁律 2 的输入侧）；响应是普通 TS 接口，
+ * 服务端 repository 与客户端组件共用同一份形状，字段改名会在编译期暴露。
+ *
+ * 为什么不在 schemas/api.ts 里追加
+ * ------------------------------
+ * 那份文件逐字实现设计文档的 7 个 schema，改动它会让「文档 ↔ 代码」
+ * 的对应关系失真。论坛是本轮新增功能，单独成文件，再从 index 出口统一导出。
+ */
+
+import { z } from "zod";
+
+/** 创建新问题。标题与正文都设下限：只写「help」的问题无法被回答。 */
+export const CreateForumQuestionSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(6, "标题至少 6 个字")
+    .max(120, "标题最多 120 个字"),
+  body: z
+    .string()
+    .trim()
+    .min(10, "描述至少 10 个字")
+    .max(4000, "描述最多 4000 个字"),
+  tags: z
+    .array(z.string().trim().min(1).max(16))
+    .max(5, "最多 5 个标签")
+    .default([]),
+  /**
+   * 讲页发起的提问归属到该讲。形状校验只挡乱写；「讲次是否真的存在」
+   * 由路由用 wiki 的模块表确认，避免把问题塞进一个不存在的讨论区。
+   */
+  moduleId: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "讲次 id 不合法")
+    .nullish(),
+});
+
+/**
+ * 写回答：1~300 字。
+ *
+ * 上限 300 是产品决定 —— 一屏能读完的回答才适合这个站点；下限只挡空串，
+ * 「同上」「+1」这类灌水交给赞同按钮表达，不再用 10 字门槛逼学生凑字数。
+ */
+export const CreateForumAnswerSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "回答至少 1 个字")
+    .max(300, "回答最多 300 个字"),
+});
+
+export type CreateForumQuestionInput = z.infer<
+  typeof CreateForumQuestionSchema
+>;
+export type CreateForumAnswerInput = z.infer<typeof CreateForumAnswerSchema>;
+
+/** 「最新 / 热榜」排序；标签与关键词筛选都在服务端完成。 */
+export const ForumSortSchema = z.enum(["new", "hot"]).catch("new");
+
+export interface ForumQuestionSummary {
+  id: string;
+  title: string;
+  excerpt: string;
+  tags: string[];
+  authorName: string;
+  createdAt: string;
+  answerCount: number;
+  upvotes: number;
+  views: number;
+  /** true = 初始化时种入的示例讨论，界面上要标出来。 */
+  isSeed: boolean;
+  /** 所属讲次；null = 全站通用讨论。每一讲有一个 moduleId 等于其 id 的专属帖。 */
+  moduleId: string | null;
+}
+
+export interface ForumTagStat {
+  name: string;
+  count: number;
+}
+
+export interface ForumListResponse {
+  questions: ForumQuestionSummary[];
+  tags: ForumTagStat[];
+  total: number;
+}
+
+export interface ForumAnswer {
+  id: string;
+  authorName: string;
+  body: string;
+  upvotes: number;
+  /** 当前登录学生是否已赞。 */
+  voted: boolean;
+  createdAt: string;
+}
+
+export interface ForumQuestionDetail extends Omit<
+  ForumQuestionSummary,
+  "excerpt"
+> {
+  body: string;
+  answers: ForumAnswer[];
+}
+
+export interface ForumVoteResult {
+  answerId: string;
+  upvotes: number;
+  voted: boolean;
+}
