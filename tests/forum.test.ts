@@ -4,13 +4,17 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
+  detectForumImageMime,
+  FORUM_IMAGE_MAX_BYTES,
+} from "@/lib/forum-images";
+import {
   forumDisplayTitle,
   forumExcerpt,
   forumHotScore,
   forumLessonPostId,
   forumRelativeTime,
 } from "@/lib/forum-view";
-import { CreateForumAnswerSchema } from "@/schemas";
+import { CreateForumAnswerSchema, CreateForumQuestionSchema } from "@/schemas";
 
 describe("论坛展示规则", () => {
   it("摘要压平换行并在上限处截断", () => {
@@ -92,17 +96,80 @@ describe("回答字数契约", () => {
   });
 });
 
+describe("论坛图片契约与校验", () => {
+  it("按文件头识别四种位图，拒绝伪装成图片的 HTML/SVG", () => {
+    expect(
+      detectForumImageMime(
+        new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      ),
+    ).toBe("image/png");
+    expect(detectForumImageMime(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe(
+      "image/jpeg",
+    );
+    expect(
+      detectForumImageMime(
+        new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]),
+      ),
+    ).toBe("image/gif");
+    expect(
+      detectForumImageMime(
+        new Uint8Array([
+          0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50,
+        ]),
+      ),
+    ).toBe("image/webp");
+    expect(
+      detectForumImageMime(new TextEncoder().encode("<svg onload=alert(1)>")),
+    ).toBeNull();
+    expect(detectForumImageMime(new Uint8Array([0x89, 0x50]))).toBeNull();
+  });
+
+  it("单张上限 2MB，提问与回答都最多带 3 张且 id 必须是 uuid", () => {
+    expect(FORUM_IMAGE_MAX_BYTES).toBe(2 * 1024 * 1024);
+    const base = {
+      title: "一个合法的问题标题",
+      body: "这是一段足够长的问题描述。",
+    };
+    expect(
+      CreateForumQuestionSchema.safeParse({
+        ...base,
+        imageIds: ["00000000-0000-4000-8000-000000000001"],
+      }).success,
+    ).toBe(true);
+    expect(
+      CreateForumQuestionSchema.safeParse({
+        ...base,
+        imageIds: ["../etc/passwd"],
+      }).success,
+    ).toBe(false);
+    expect(
+      CreateForumQuestionSchema.safeParse({
+        ...base,
+        imageIds: Array(4).fill("00000000-0000-4000-8000-000000000001"),
+      }).success,
+    ).toBe(false);
+    expect(
+      CreateForumAnswerSchema.safeParse({ body: "回答", imageIds: [] }).success,
+    ).toBe(true);
+  });
+});
+
 describe("论坛数据层（临时库）", () => {
   const dbPath = path.join(tmpdir(), `ai-forum-test-${process.pid}.db`);
   const previousUrl = process.env.DATABASE_URL;
   let forumDb: typeof import("@/lib/db/forum").forumDb;
+  let forumImageDb: typeof import("@/lib/db/forum-images").forumImageDb;
   let closeDb: typeof import("@/lib/db/sqlite").closeDb;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = `file:${dbPath}`;
     const { DatabaseSync } = await import("node:sqlite");
     const db = new DatabaseSync(dbPath);
-    for (const name of ["011_forum.sql", "012_forum_lesson_posts.sql"]) {
+    for (const name of [
+      "011_forum.sql",
+      "012_forum_lesson_posts.sql",
+      "013_forum_images.sql",
+    ]) {
       db.exec(
         readFileSync(
           path.resolve(process.cwd(), `src/lib/db/migrations/${name}`),
@@ -112,6 +179,7 @@ describe("论坛数据层（临时库）", () => {
     }
     db.close();
     forumDb = (await import("@/lib/db/forum")).forumDb;
+    forumImageDb = (await import("@/lib/db/forum-images")).forumImageDb;
     closeDb = (await import("@/lib/db/sqlite")).closeDb;
   });
 
@@ -196,5 +264,80 @@ describe("论坛数据层（临时库）", () => {
     ]);
     const other = await forumDb.list({ moduleId: "rag" });
     expect(other.questions.some((item) => item.id === question.id)).toBe(false);
+  });
+
+  it("综合 / 课程两个 Tab 的筛选互斥：课程讨论只含带讲次的帖子", async () => {
+    const general = await forumDb.list({ scope: "general" });
+    const course = await forumDb.list({ scope: "course" });
+    expect(general.questions.length).toBeGreaterThan(0);
+    expect(course.questions.length).toBeGreaterThan(0);
+    expect(general.questions.every((item) => item.moduleId === null)).toBe(
+      true,
+    );
+    expect(course.questions.every((item) => item.moduleId !== null)).toBe(true);
+  });
+
+  it("图片先上传为待绑定；发帖同事务绑定，未绑定时读不到", async () => {
+    const studentId = "00000000-0000-4000-8000-000000000003";
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3,
+    ]);
+    const image = forumImageDb.create(studentId, png);
+    expect(image.mime).toBe("image/png");
+    expect(forumImageDb.getBound(image.id)).toBeNull();
+
+    const question = await forumDb.createQuestion({
+      studentId,
+      authorName: "图片学生",
+      title: "这张截图应该随问题一起保存",
+      body: "把报错截图附上，验证图片与正文同事务落库。",
+      tags: [],
+      imageIds: [image.id],
+    });
+    expect(question.imageCount).toBe(1);
+    expect(forumImageDb.getBound(image.id)?.bytes.length).toBe(png.length);
+
+    const detail = await forumDb.getDetail(question.id, studentId);
+    expect(detail?.images.map((item) => item.id)).toEqual([image.id]);
+
+    // 同一张图不能被第二次提问复用：事务回滚，问题也不该留下。
+    const title = "这条问题应当因图片被占用而回滚";
+    await expect(
+      forumDb.createQuestion({
+        studentId,
+        authorName: "图片学生",
+        title,
+        body: "复用已经绑定的图片 id，期望整条写入回滚。",
+        tags: [],
+        imageIds: [image.id],
+      }),
+    ).rejects.toThrow();
+    const after = await forumDb.list({ query: title });
+    expect(after.questions).toHaveLength(0);
+  });
+
+  it("回答附图随回答落库，并在详情里返回给读者", async () => {
+    const studentId = "00000000-0000-4000-8000-000000000004";
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 1]);
+    const image = forumImageDb.create(studentId, jpeg);
+    const question = await forumDb.createQuestion({
+      studentId,
+      authorName: "回答学生",
+      title: "回答里的截图是否能正确显示？",
+      body: "我想在回答里附一张图，验证详情接口的图片字段。",
+      tags: [],
+    });
+    const answer = await forumDb.createAnswer({
+      questionId: question.id,
+      studentId,
+      authorName: "回答学生",
+      body: "按控制台截图一步步看，确实能定位到渲染异常。",
+      imageIds: [image.id],
+    });
+    expect(answer.images.map((item) => item.id)).toEqual([image.id]);
+    const detail = await forumDb.getDetail(question.id, studentId);
+    expect(detail?.answers[0].images.map((item) => item.id)).toEqual([
+      image.id,
+    ]);
   });
 });
