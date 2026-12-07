@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ForumBackdrop } from "@/components/forum/forum-backdrop";
 import { QuestionDetail } from "@/components/forum/question-detail";
 import { PageContainer } from "@/components/ui/page-container";
 import { loadModules } from "@/lib/modules";
@@ -26,7 +27,8 @@ export default async function ForumQuestionPage({
   );
 
   return (
-    <main className="flex w-full flex-1 flex-col bg-background">
+    <main className="relative isolate flex w-full flex-1 flex-col bg-background">
+      <ForumBackdrop />
       <PageContainer className="py-8 sm:py-12">
         <QuestionDetail id={id} moduleNames={moduleNames} />
       </PageContainer>

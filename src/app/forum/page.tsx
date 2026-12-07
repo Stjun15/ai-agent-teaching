@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ForumBackdrop } from "@/components/forum/forum-backdrop";
 import { ForumHome } from "@/components/forum/forum-home";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
@@ -32,7 +33,8 @@ export default async function ForumPage({ searchParams }: ForumPageProps) {
     : ForumScopeSchema.parse(rawScope ?? "general");
 
   return (
-    <main className="flex w-full flex-1 flex-col bg-background">
+    <main className="relative isolate flex w-full flex-1 flex-col bg-background">
+      <ForumBackdrop />
       <PageContainer className="py-10 sm:py-14">
         <PageHeader
           eyebrow="Forum"
