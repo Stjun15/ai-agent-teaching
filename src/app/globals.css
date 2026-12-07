@@ -495,3 +495,31 @@
     animation: none;
   }
 }
+
+/* 论坛背景：暖纸之上极淡的「星图笔记」层。
+   颜色一律从 var 派生，浅色档是淡灰点与绿雾，深色档自动翻成淡白点与暗绿雾，
+   不需要为两个主题各写一套。两层的高度都收在首屏内并向下渐隐 —— 论坛是长文
+   阅读页，点阵若铺满整页，滚动时会和正文抢注意力。 */
+.forum-dot-grid {
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in oklch, var(--foreground) 15%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 26%,
+    transparent 76%
+  );
+  mask-image: linear-gradient(to bottom, #000 0%, #000 26%, transparent 76%);
+}
+
+.forum-soft-glow {
+  background: radial-gradient(
+    62% 100% at 84% 0%,
+    color-mix(in oklch, var(--primary) 10%, transparent) 0%,
+    transparent 72%
+  );
+}
