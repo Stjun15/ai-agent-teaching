@@ -9,11 +9,12 @@
 import { resolveStudent } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-error";
 import { isForumModuleId, parseForumBody } from "@/lib/forum-api";
-import { forumDb } from "@/lib/db";
+import { forumDb, ForumImageError } from "@/lib/db";
 import { findModule } from "@/lib/modules";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import {
   CreateForumQuestionSchema,
+  ForumScopeSchema,
   ForumSortSchema,
   type ForumListResponse,
   type ForumQuestionSummary,
@@ -38,6 +39,9 @@ export async function GET(request: Request): Promise<Response> {
   const moduleId = isForumModuleId(requestedModule)
     ? requestedModule
     : undefined;
+  const scope = ForumScopeSchema.parse(
+    url.searchParams.get("scope") ?? "general",
+  );
 
   try {
     const payload: ForumListResponse = await forumDb.list({
@@ -45,6 +49,7 @@ export async function GET(request: Request): Promise<Response> {
       tag,
       query,
       moduleId,
+      scope,
     });
     return Response.json(payload, {
       headers: { "Cache-Control": "no-store" },
@@ -78,9 +83,12 @@ export async function POST(request: Request): Promise<Response> {
       body: parsed.data.body,
       tags: parsed.data.tags,
       moduleId,
+      imageIds: parsed.data.imageIds,
     });
     return Response.json({ question }, { status: 201 });
   } catch (error) {
+    if (error instanceof ForumImageError)
+      return jsonError("INVALID_INPUT", error.message);
     return jsonError("DB_ERROR", errorMessage(error));
   }
 }

@@ -8,7 +8,7 @@
 import { resolveStudent } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-error";
 import { parseForumBody, validForumId } from "@/lib/forum-api";
-import { forumDb } from "@/lib/db";
+import { forumDb, ForumImageError } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { CreateForumAnswerSchema } from "@/schemas";
 
@@ -39,11 +39,14 @@ export async function POST(
       studentId: auth.student.id,
       authorName: auth.student.nickname,
       body: parsed.data.body,
+      imageIds: parsed.data.imageIds,
     });
     const detail = await forumDb.getDetail(id, auth.student.id);
     return Response.json({ answer, detail }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    if (error instanceof ForumImageError)
+      return jsonError("INVALID_INPUT", message);
     return jsonError(
       message.includes("问题不存在") ? "NOT_FOUND" : "DB_ERROR",
       message,
