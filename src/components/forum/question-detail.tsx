@@ -30,6 +30,9 @@ import type {
   ForumVoteResult,
 } from "@/schemas";
 
+import { ImageGallery } from "./image-gallery";
+import { ImagePicker } from "./image-picker";
+
 type DetailState =
   | { status: "loading" }
   | { status: "ready"; data: ForumQuestionDetail }
@@ -53,6 +56,7 @@ export function QuestionDetail({
   const trackedView = React.useRef(false);
 
   const [draft, setDraft] = React.useState("");
+  const [imageIds, setImageIds] = React.useState<string[]>([]);
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState("");
   const [votingId, setVotingId] = React.useState<string | null>(null);
@@ -95,9 +99,10 @@ export function QuestionDetail({
     try {
       const result = await apiPost<{ answer: ForumAnswer }>(
         `/api/forum/${id}/answers`,
-        { body: draft },
+        { body: draft, imageIds },
       );
       setDraft("");
+      setImageIds([]);
       setState((current) =>
         current.status === "ready"
           ? {
@@ -157,7 +162,7 @@ export function QuestionDetail({
         href={
           state.status === "ready" && state.data.moduleId
             ? `/forum?module=${state.data.moduleId}`
-            : "/forum"
+            : "/forum?scope=general"
         }
         className="inline-flex items-center gap-1.5 text-15 text-muted-foreground hover:text-primary-ink"
       >
@@ -215,6 +220,7 @@ export function QuestionDetail({
               <p className="mt-5 text-base leading-[1.9] whitespace-pre-wrap text-foreground">
                 {state.data.body}
               </p>
+              <ImageGallery images={state.data.images} />
               {state.data.tags.length ? (
                 <div className="mt-5 flex flex-wrap gap-2">
                   {state.data.tags.map((tag) => (
@@ -223,7 +229,7 @@ export function QuestionDetail({
                       href={
                         state.data.moduleId
                           ? `/forum?module=${state.data.moduleId}`
-                          : "/forum"
+                          : "/forum?scope=general"
                       }
                       className="rounded-md bg-muted px-2 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                     >
@@ -263,6 +269,7 @@ export function QuestionDetail({
                       <p className="mt-3 text-base leading-[1.9] whitespace-pre-wrap text-foreground">
                         {answer.body}
                       </p>
+                      <ImageGallery images={answer.images} />
                       <div className="mt-4">
                         <button
                           type="button"
@@ -308,11 +315,17 @@ export function QuestionDetail({
                   className="w-full rounded-md border border-input bg-background px-3 py-3 text-base leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
                 />
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <span>回答限 1~300 字</span>
+                  <span>回答限 1~300 字，可附最多 3 张图片</span>
                   <span className="tabular-nums" aria-live="polite">
                     {draft.length} / 300
                   </span>
                 </div>
+                <ImagePicker
+                  images={imageIds}
+                  onChange={setImageIds}
+                  onError={setFormError}
+                  disabled={submitting}
+                />
                 {formError ? (
                   <p className="flex items-start gap-2 text-15 text-destructive-ink">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />

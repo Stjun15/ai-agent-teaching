@@ -1,20 +1,22 @@
 "use client";
 
 /**
- * 论坛首页：问题流 + 标签云 + 提问入口
+ * 论坛首页：两个 Tab（综合讨论 / 课程讨论）+ 问题流 + 标签云 + 提问入口
  *
  * 交互口径参照知乎但保持本站的克制排版：问题是一行行的「标题 + 摘要 +
  * 数据」，不是一排卡片；排序只有「最新 / 热榜」两档，不做关注流 ——
  * 这个站点没有关注关系，硬做一个空壳反而是假功能。
  *
- * 所有内容用 React 文本渲染，不走 dangerouslySetInnerHTML：学生可以
- * 自由输入标题与正文，任何 HTML 都只会以字面量出现。
+ * 所有正文用 React 文本渲染，不走 dangerouslySetInnerHTML：学生可以
+ * 自由输入标题与正文，任何 HTML 都只会以字面量出现。图片只按 upload
+ * 返回的 UUID 渲染，不接受用户填的 URL。
  */
 
 import * as React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Image as ImageIcon,
   MessageCircle,
   RefreshCw,
   Search,
@@ -31,7 +33,13 @@ import {
 } from "@/lib/forum-view";
 import { isAbortError } from "@/lib/sse";
 import { cn } from "@/lib/utils";
-import type { ForumListResponse, ForumQuestionSummary } from "@/schemas";
+import type {
+  ForumListResponse,
+  ForumQuestionSummary,
+  ForumScope,
+} from "@/schemas";
+
+import { ImagePicker } from "./image-picker";
 
 type ListState =
   | { status: "loading" }
@@ -44,16 +52,28 @@ function toApiError(cause: unknown): ApiError {
     : new ApiError(0, "NETWORK_ERROR", String(cause), true);
 }
 
+interface ModuleOption {
+  id: string;
+  name: string;
+  order: number;
+}
+
 export interface ForumHomeProps {
+  /** 综合讨论 / 课程讨论；课程讨论按讲分组。 */
+  scope: ForumScope;
   /** 从 /forum?module=<id> 进来时，只展示这一讲的讨论并让新提问归属该讲。 */
   activeModuleId?: string | null;
   /** 讲次 id → 讲名，由服务端从 wiki现读；专属帖的显示标题在这里拼。 */
   moduleNames?: Readonly<Record<string, string>>;
+  /** 按 wiki 依赖顺序排列的讲次，课程讨论分组按这个顺序展示。 */
+  modules?: readonly ModuleOption[];
 }
 
 export function ForumHome({
+  scope,
   activeModuleId = null,
   moduleNames = {},
+  modules = [],
 }: ForumHomeProps) {
   const [sort, setSort] = React.useState<"new" | "hot">("new");
   const [tag, setTag] = React.useState("");
@@ -63,14 +83,20 @@ export function ForumHome({
   const [attempt, setAttempt] = React.useState(0);
 
   const [composing, setComposing] = React.useState(false);
-  const [draft, setDraft] = React.useState({ title: "", body: "", tags: "" });
+  const [draft, setDraft] = React.useState({
+    title: "",
+    body: "",
+    tags: "",
+    moduleId: activeModuleId ?? "",
+  });
+  const [imageIds, setImageIds] = React.useState<string[]>([]);
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState("");
   const [notice, setNotice] = React.useState("");
 
   const load = React.useCallback(
     (signal: AbortSignal): Promise<void> => {
-      const params = new URLSearchParams({ sort });
+      const params = new URLSearchParams({ sort, scope });
       if (activeModuleId) params.set("module", activeModuleId);
       if (tag) params.set("tag", tag);
       if (query) params.set("q", query);
@@ -85,7 +111,7 @@ export function ForumHome({
         },
       );
     },
-    [sort, tag, query, activeModuleId],
+    [sort, scope, tag, query, activeModuleId],
   );
 
   React.useEffect(() => {
@@ -104,6 +130,15 @@ export function ForumHome({
       .filter(Boolean)
       .slice(0, 5);
 
+    // 课程讨论里的提问必须归属某一讲：否则它会掉进综合讨论，
+    // 学生以为发在本讲、实际在另一个 Tab 里找不到。
+    const moduleId =
+      activeModuleId || (scope === "course" ? draft.moduleId : "");
+    if (scope === "course" && !moduleId) {
+      setFormError("请选择这一讲，再发布提问。");
+      return;
+    }
+
     setSubmitting(true);
     try {
       const result = await apiPost<{ question: ForumQuestionSummary }>(
@@ -112,10 +147,17 @@ export function ForumHome({
           title: draft.title,
           body: draft.body,
           tags,
-          moduleId: activeModuleId,
+          moduleId: moduleId || null,
+          imageIds,
         },
       );
-      setDraft({ title: "", body: "", tags: "" });
+      setDraft({
+        title: "",
+        body: "",
+        tags: "",
+        moduleId: activeModuleId ?? "",
+      });
+      setImageIds([]);
       setComposing(false);
       setNotice("提问已发布，回答会出现在问题详情里。");
       setSort("new");
@@ -141,15 +183,150 @@ export function ForumHome({
     }
   };
 
+  const questionRow = (question: ForumQuestionSummary) => (
+    <article
+      key={question.id}
+      className="border-b border-rule py-5 first:border-t"
+    >
+      <Link
+        href={`/forum/${question.id}`}
+        className="text-[1.0625rem] leading-snug font-semibold text-foreground hover:text-primary-ink"
+      >
+        {forumDisplayTitle(question, moduleNames)}
+      </Link>
+      <p className="mt-2 line-clamp-2 text-15 leading-relaxed text-muted-foreground">
+        {forumExcerpt(question.excerpt)}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+        <span>{question.authorName}</span>
+        <span>{forumRelativeTime(question.createdAt)}</span>
+        <span className="inline-flex items-center gap-1">
+          <MessageCircle className="size-3.5" />
+          {question.answerCount} 回答
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <ThumbsUp className="size-3.5" />
+          {question.upvotes}
+        </span>
+        {question.imageCount > 0 ? (
+          <span className="inline-flex items-center gap-1">
+            <ImageIcon className="size-3.5" />
+            {question.imageCount} 图
+          </span>
+        ) : null}
+        <span>{question.views} 浏览</span>
+        {question.isSeed ? (
+          <span className="rounded border border-rule px-1.5 py-0.5 text-xs">
+            示例
+          </span>
+        ) : null}
+      </div>
+      {question.tags.length ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {question.tags.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setTag(item)}
+              className="rounded-md bg-muted px-2 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </article>
+  );
+
+  const groupedQuestions = () => {
+    if (state.status !== "ready") return null;
+    const byModule = new Map<string, ForumQuestionSummary[]>();
+    for (const question of state.data.questions) {
+      const key = question.moduleId ?? "";
+      const list = byModule.get(key) ?? [];
+      list.push(question);
+      byModule.set(key, list);
+    }
+    const ordered = [...modules].sort((a, b) => a.order - b.order);
+    const rest = [...byModule.keys()]
+      .filter((id) => id && !modules.some((module) => module.id === id))
+      .sort();
+
+    return (
+      <>
+        {ordered
+          .filter((module) => (byModule.get(module.id)?.length ?? 0) > 0)
+          .map((module) => (
+            <section key={module.id} className="mt-7 first:mt-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-2">
+                <h3 className="text-base font-semibold">{module.name}</h3>
+                <Link
+                  href={`/forum?module=${module.id}`}
+                  className="text-sm text-muted-foreground hover:text-primary-ink"
+                >
+                  进入本节讨论区 →
+                </Link>
+              </div>
+              {(byModule.get(module.id) ?? []).map(questionRow)}
+            </section>
+          ))}
+        {rest.map((id) => (
+          <section key={id} className="mt-7 first:mt-0">
+            <h3 className="border-b border-rule pb-2 text-base font-semibold">
+              {moduleNames[id] ?? id}
+            </h3>
+            {(byModule.get(id) ?? []).map(questionRow)}
+          </section>
+        ))}
+      </>
+    );
+  };
+
   return (
     <>
+      {/* 两个 Tab 是页面级的视图切换：链接保留 URL 语义，浏览器可前进后退。 */}
+      <div
+        className="mb-5 flex items-center gap-1 border-b border-rule"
+        role="tablist"
+        aria-label="讨论范围"
+      >
+        <Link
+          href="/forum?scope=general"
+          role="tab"
+          aria-selected={scope === "general" && !activeModuleId}
+          scroll={false}
+          className={cn(
+            "-mb-px border-b-2 px-4 py-2.5 text-15 transition-colors",
+            scope === "general" && !activeModuleId
+              ? "border-primary font-medium text-primary-ink"
+              : "border-transparent text-muted-foreground hover:text-foreground",
+          )}
+        >
+          综合讨论
+        </Link>
+        <Link
+          href="/forum?scope=course"
+          role="tab"
+          aria-selected={scope === "course"}
+          scroll={false}
+          className={cn(
+            "-mb-px border-b-2 px-4 py-2.5 text-15 transition-colors",
+            scope === "course"
+              ? "border-primary font-medium text-primary-ink"
+              : "border-transparent text-muted-foreground hover:text-foreground",
+          )}
+        >
+          课程讨论
+        </Link>
+      </div>
+
       {activeModuleId ? (
         <div className="mb-4">
           <Link
-            href="/forum"
+            href="/forum?scope=course"
             className="inline-flex items-center gap-1.5 text-15 text-muted-foreground hover:text-primary-ink"
           >
-            ← 返回全部讨论
+            ← 返回课程讨论
           </Link>
         </div>
       ) : null}
@@ -281,6 +458,35 @@ export function ForumHome({
                   className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-15 leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
                 />
               </div>
+              {scope === "course" && !activeModuleId ? (
+                <div>
+                  <label
+                    htmlFor="forum-module"
+                    className="block text-15 font-medium"
+                  >
+                    归属讲次
+                  </label>
+                  <select
+                    id="forum-module"
+                    value={draft.moduleId}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        moduleId: event.target.value,
+                      }))
+                    }
+                    required
+                    className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-15 outline-none focus-visible:border-ring"
+                  >
+                    <option value="">请选择这一讲</option>
+                    {modules.map((module) => (
+                      <option key={module.id} value={module.id}>
+                        {module.order}. {module.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
               <div>
                 <label
                   htmlFor="forum-tags"
@@ -299,6 +505,15 @@ export function ForumHome({
                   }
                   placeholder="提示词, Agent, 排错"
                   className="mt-2"
+                />
+              </div>
+              <div>
+                <p className="mb-2 text-15 font-medium">附图（可选）</p>
+                <ImagePicker
+                  images={imageIds}
+                  onChange={setImageIds}
+                  onError={setFormError}
+                  disabled={submitting}
                 />
               </div>
               {formError ? (
@@ -364,54 +579,9 @@ export function ForumHome({
             ) : null}
 
             {state.status === "ready"
-              ? state.data.questions.map((question) => (
-                  <article
-                    key={question.id}
-                    className="border-b border-rule py-5 first:border-t"
-                  >
-                    <Link
-                      href={`/forum/${question.id}`}
-                      className="text-[1.0625rem] leading-snug font-semibold text-foreground hover:text-primary-ink"
-                    >
-                      {forumDisplayTitle(question, moduleNames)}
-                    </Link>
-                    <p className="mt-2 line-clamp-2 text-15 leading-relaxed text-muted-foreground">
-                      {forumExcerpt(question.excerpt)}
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-                      <span>{question.authorName}</span>
-                      <span>{forumRelativeTime(question.createdAt)}</span>
-                      <span className="inline-flex items-center gap-1">
-                        <MessageCircle className="size-3.5" />
-                        {question.answerCount} 回答
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <ThumbsUp className="size-3.5" />
-                        {question.upvotes}
-                      </span>
-                      <span>{question.views} 浏览</span>
-                      {question.isSeed ? (
-                        <span className="rounded border border-rule px-1.5 py-0.5 text-xs">
-                          示例
-                        </span>
-                      ) : null}
-                    </div>
-                    {question.tags.length ? (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {question.tags.map((item) => (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => setTag(item)}
-                            className="rounded-md bg-muted px-2 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                          >
-                            {item}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </article>
-                ))
+              ? scope === "course" && !activeModuleId
+                ? groupedQuestions()
+                : state.data.questions.map(questionRow)
               : null}
           </div>
         </div>
@@ -446,9 +616,9 @@ export function ForumHome({
             <p className="text-15 font-semibold text-foreground">提问须知</p>
             <ul className="mt-3 flex list-disc flex-col gap-2 pl-4">
               <li>标题写清具体症状，别只写「求助」。</li>
-              <li>描述里附上你试过的步骤和报错信息。</li>
+              <li>描述里附上你试过的步骤和报错信息，可加最多 3 张截图。</li>
               <li>回答限 1~300 字，先给结论，再给可复现的步骤。</li>
-              <li>你的提问与回答会真实保存；标「示例」的是初始化内容。</li>
+              <li>课程讨论按讲分组；你的提问与回答会真实保存。</li>
             </ul>
           </div>
         </aside>
