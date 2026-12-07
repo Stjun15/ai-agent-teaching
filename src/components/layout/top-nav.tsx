@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, Compass, Home, LineChart, Settings } from "lucide-react";
+import {
+  Award,
+  Compass,
+  Home,
+  LineChart,
+  MessagesSquare,
+  Settings,
+} from "lucide-react";
 
 import { PageContainer } from "@/components/ui/page-container";
 import { siteConfig } from "@/lib/site";
@@ -18,6 +25,8 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "首页", icon: Home },
   { href: "/learn", label: "学习中心", icon: Compass },
+  // 论坛放在学习中心与报告之间：先学 → 讨论 → 看结果，符合学习动线。
+  { href: "/forum", label: "论坛", icon: MessagesSquare },
   { href: "/report", label: "学习报告", icon: LineChart },
   { href: "/certificate", label: "证书", icon: Award },
   { href: "/settings", label: "设置", icon: Settings },
@@ -53,7 +62,7 @@ export function TopNav() {
         {/*
           导航在品牌与用户入口之间的剩余空间里居中。
           早先写的是 `lg:ml-96`（384px 的魔法偏移，用来「大概居中」）：品牌字宽度
-          一变就偏，且 320px 视口下五个图标项 + 头像会把顶栏撑出横向滚动。
+          一变就偏，且窄视口下六个图标项 + 头像会把顶栏撑出横向滚动。
           现在靠 flex-1 + justify-center 居中，窄屏再收一档内边距。
         */}
         <nav

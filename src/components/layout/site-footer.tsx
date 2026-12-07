@@ -42,6 +42,12 @@ export function SiteFooter() {
               学习中心
             </Link>
             <Link
+              href="/forum"
+              className="text-foreground/80 transition-colors hover:text-primary-ink"
+            >
+              论坛
+            </Link>
+            <Link
               href="/report"
               className="text-foreground/80 transition-colors hover:text-primary-ink"
             >
