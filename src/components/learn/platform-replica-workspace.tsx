@@ -202,6 +202,17 @@ export function PlatformReplicaWorkspace({
           }
         />
 
+        {/* 复刻这一讲也有专属讨论帖：项目制的坑往往最值得留在论坛里。 */}
+        <div className="mt-3">
+          <Link
+            href="/forum?module=platform-replica"
+            className="inline-flex items-center gap-1.5 text-15 text-muted-foreground underline-offset-4 transition-colors hover:text-primary-ink hover:underline"
+          >
+            <MessageSquare className="size-4" aria-hidden />
+            本节论坛 · 卡住就在这里提问和回答
+          </Link>
+        </div>
+
         {/* ---- 移动端横向站点条：< md 时从双栏的左栏提出来，sticky 才有
             整页文档作滑动余地（左栏高度只等于自身内容，sticky 在里面滚不走）。
             md+ 这条不渲染，竖排星轨在双栏左栏里原样保留。

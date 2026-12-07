@@ -777,6 +777,29 @@ export function ModuleWorkspace({
                   ) : null}
                 </CardContent>
               </Card>
+
+              <Card>
+                <CardContent className="py-3">
+                  <Link
+                    href={`/forum?module=${teachingModule.id}`}
+                    className="group flex items-center gap-2 text-sm"
+                  >
+                    <MessageSquare
+                      className="size-4 shrink-0 text-primary-ink"
+                      aria-hidden
+                    />
+                    <span className="font-medium text-foreground transition-colors group-hover:text-primary-ink">
+                      本节论坛
+                    </span>
+                    <span className="ml-auto text-muted-foreground">
+                      提问 · 回答 →
+                    </span>
+                  </Link>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                    这一讲有专属讨论帖，卡住时来这里提问或补一条踩坑记录。
+                  </p>
+                </CardContent>
+              </Card>
             </aside>
           )}
         </div>
