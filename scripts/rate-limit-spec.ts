@@ -226,6 +226,8 @@ test("规则表覆盖全部受限端点，且额度与窗口为正", () => {
     // 认证端点按客户端 IP 计数，防口令爆破（2026-10-23 补）。
     "auth-login",
     "auth-register",
+    // 论坛写入（提问 / 回答 / 赞同），2026-12-07 补。
+    "forum-write",
   ];
   assert.deepEqual(
     Object.keys(RATE_LIMIT_RULES).sort(),

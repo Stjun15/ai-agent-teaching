@@ -56,6 +56,9 @@ export const RATE_LIMIT_RULES = {
   // 对脚本字典攻击足够慢；注册更紧（20 次/小时），挡住批量造号。
   "auth-login": { limit: 10, windowMs: 60_000 },
   "auth-register": { limit: 20, windowMs: 60 * 60_000 },
+  // 论坛写入：发帖/回答/赞同都不消耗模型 token，但仍要挡住脚本刷屏。
+  // 真人在一分钟内连发 10 条以上讨论并不常见，10 次足够宽。
+  "forum-write": { limit: 10, windowMs: 60_000 },
 } satisfies Record<string, RateLimitRule>;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_RULES;
