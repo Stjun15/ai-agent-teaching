@@ -14,8 +14,9 @@ import { findModule } from "@/lib/modules";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import {
   CreateForumQuestionSchema,
-  ForumScopeSchema,
+  ForumAreaSchema,
   ForumSortSchema,
+  type ForumArea,
   type ForumListResponse,
   type ForumQuestionSummary,
 } from "@/schemas";
@@ -25,6 +26,14 @@ export const dynamic = "force-dynamic";
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** 单讲视图永远是课程讨论区；其余按 URL 上的 area，缺省课程讨论。 */
+function activeArea(
+  rawArea: string | null,
+  moduleId: string | undefined,
+): ForumArea {
+  return moduleId ? "course" : ForumAreaSchema.parse(rawArea ?? "course");
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -39,9 +48,7 @@ export async function GET(request: Request): Promise<Response> {
   const moduleId = isForumModuleId(requestedModule)
     ? requestedModule
     : undefined;
-  const scope = ForumScopeSchema.parse(
-    url.searchParams.get("scope") ?? "general",
-  );
+  const area = activeArea(url.searchParams.get("area"), moduleId);
 
   try {
     const payload: ForumListResponse = await forumDb.list({
@@ -49,7 +56,7 @@ export async function GET(request: Request): Promise<Response> {
       tag,
       query,
       moduleId,
-      scope,
+      area,
     });
     return Response.json(payload, {
       headers: { "Cache-Control": "no-store" },
@@ -74,6 +81,12 @@ export async function POST(request: Request): Promise<Response> {
   if (moduleId && !(await findModule(moduleId))) {
     return jsonError("INVALID_INPUT", "讲次不存在，无法把问题归入这一讲。");
   }
+  if (moduleId && parsed.data.area !== "course") {
+    return jsonError(
+      "INVALID_INPUT",
+      "讲次只属于课程讨论区，请改到课程讨论区发布。",
+    );
+  }
 
   try {
     const question: ForumQuestionSummary = await forumDb.createQuestion({
@@ -83,6 +96,7 @@ export async function POST(request: Request): Promise<Response> {
       body: parsed.data.body,
       tags: parsed.data.tags,
       moduleId,
+      area: parsed.data.area,
       imageIds: parsed.data.imageIds,
     });
     return Response.json({ question }, { status: 201 });

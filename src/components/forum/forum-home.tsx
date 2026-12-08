@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * 论坛首页：两个 Tab（综合讨论 / 课程讨论）+ 问题流 + 标签云 + 提问入口
+ * 论坛首页：三个分区 Tab（课程讨论 / 平台讨论 / 闲聊）+ 问题流 + 标签云 + 提问入口
  *
  * 交互口径参照知乎但保持本站的克制排版：问题是一行行的「标题 + 摘要 +
  * 数据」，不是一排卡片；排序只有「最新 / 热榜」两档，不做关注流 ——
@@ -33,10 +33,12 @@ import {
 } from "@/lib/forum-view";
 import { isAbortError } from "@/lib/sse";
 import { cn } from "@/lib/utils";
-import type {
-  ForumListResponse,
-  ForumQuestionSummary,
-  ForumScope,
+import {
+  FORUM_AREAS,
+  FORUM_AREA_LABELS,
+  type ForumArea,
+  type ForumListResponse,
+  type ForumQuestionSummary,
 } from "@/schemas";
 
 import { ImagePicker } from "./image-picker";
@@ -59,8 +61,8 @@ interface ModuleOption {
 }
 
 export interface ForumHomeProps {
-  /** 综合讨论 / 课程讨论；课程讨论按讲分组。 */
-  scope: ForumScope;
+  /** 当前讨论区；课程讨论区按讲分组。 */
+  area: ForumArea;
   /** 从 /forum?module=<id> 进来时，只展示这一讲的讨论并让新提问归属该讲。 */
   activeModuleId?: string | null;
   /** 讲次 id → 讲名，由服务端从 wiki现读；专属帖的显示标题在这里拼。 */
@@ -70,7 +72,7 @@ export interface ForumHomeProps {
 }
 
 export function ForumHome({
-  scope,
+  area,
   activeModuleId = null,
   moduleNames = {},
   modules = [],
@@ -96,7 +98,7 @@ export function ForumHome({
 
   const load = React.useCallback(
     (signal: AbortSignal): Promise<void> => {
-      const params = new URLSearchParams({ sort, scope });
+      const params = new URLSearchParams({ sort, area });
       if (activeModuleId) params.set("module", activeModuleId);
       if (tag) params.set("tag", tag);
       if (query) params.set("q", query);
@@ -111,7 +113,7 @@ export function ForumHome({
         },
       );
     },
-    [sort, scope, tag, query, activeModuleId],
+    [sort, area, tag, query, activeModuleId],
   );
 
   React.useEffect(() => {
@@ -130,11 +132,10 @@ export function ForumHome({
       .filter(Boolean)
       .slice(0, 5);
 
-    // 课程讨论里的提问必须归属某一讲：否则它会掉进综合讨论，
-    // 学生以为发在本讲、实际在另一个 Tab 里找不到。
-    const moduleId =
-      activeModuleId || (scope === "course" ? draft.moduleId : "");
-    if (scope === "course" && !moduleId) {
+    // 课程讨论区的提问必须归属某一讲：否则学生以为发在本讲，
+    // 实际在别的分区里找不到。平台/闲聊区不带讲次。
+    const moduleId = area === "course" ? activeModuleId || draft.moduleId : "";
+    if (area === "course" && !moduleId) {
       setFormError("请选择这一讲，再发布提问。");
       return;
     }
@@ -148,6 +149,7 @@ export function ForumHome({
           body: draft.body,
           tags,
           moduleId: moduleId || null,
+          area,
           imageIds,
         },
       );
@@ -248,12 +250,22 @@ export function ForumHome({
       byModule.set(key, list);
     }
     const ordered = [...modules].sort((a, b) => a.order - b.order);
+    const general = byModule.get("") ?? [];
     const rest = [...byModule.keys()]
       .filter((id) => id && !modules.some((module) => module.id === id))
       .sort();
 
     return (
       <>
+        {/* 课程区里也有不带讲次的通用提问；它们不属于任何一讲，单独成组。 */}
+        {general.length ? (
+          <section className="mt-7 first:mt-0">
+            <h3 className="border-b border-rule pb-2 text-base font-semibold">
+              课程通用讨论
+            </h3>
+            {general.map(questionRow)}
+          </section>
+        ) : null}
         {ordered
           .filter((module) => (byModule.get(module.id)?.length ?? 0) > 0)
           .map((module) => (
@@ -284,49 +296,41 @@ export function ForumHome({
 
   return (
     <>
-      {/* 两个 Tab 是页面级的视图切换：链接保留 URL 语义，浏览器可前进后退。 */}
+      {/* 三个分区是页面级视图：链接保留 URL 语义，浏览器可前进后退。 */}
       <div
-        className="mb-5 flex items-center gap-1 border-b border-rule"
+        className="mb-5 flex items-center gap-1 overflow-x-auto border-b border-rule"
         role="tablist"
-        aria-label="讨论范围"
+        aria-label="讨论区"
       >
-        <Link
-          href="/forum?scope=general"
-          role="tab"
-          aria-selected={scope === "general" && !activeModuleId}
-          scroll={false}
-          className={cn(
-            "-mb-px border-b-2 px-4 py-2.5 text-15 transition-colors",
-            scope === "general" && !activeModuleId
-              ? "border-primary font-medium text-primary-ink"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          综合讨论
-        </Link>
-        <Link
-          href="/forum?scope=course"
-          role="tab"
-          aria-selected={scope === "course"}
-          scroll={false}
-          className={cn(
-            "-mb-px border-b-2 px-4 py-2.5 text-15 transition-colors",
-            scope === "course"
-              ? "border-primary font-medium text-primary-ink"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          课程讨论
-        </Link>
+        {FORUM_AREAS.map((item) => {
+          const selected = area === item && !activeModuleId;
+          return (
+            <Link
+              key={item}
+              href={`/forum?area=${item}`}
+              role="tab"
+              aria-selected={selected}
+              scroll={false}
+              className={cn(
+                "-mb-px shrink-0 border-b-2 px-4 py-2.5 text-15 transition-colors",
+                selected
+                  ? "border-primary font-medium text-primary-ink"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {FORUM_AREA_LABELS[item]}
+            </Link>
+          );
+        })}
       </div>
 
       {activeModuleId ? (
         <div className="mb-4">
           <Link
-            href="/forum?scope=course"
+            href="/forum?area=course"
             className="inline-flex items-center gap-1.5 text-15 text-muted-foreground hover:text-primary-ink"
           >
-            ← 返回课程讨论
+            ← 返回课程讨论区
           </Link>
         </div>
       ) : null}
@@ -458,7 +462,7 @@ export function ForumHome({
                   className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-15 leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
                 />
               </div>
-              {scope === "course" && !activeModuleId ? (
+              {area === "course" && !activeModuleId ? (
                 <div>
                   <label
                     htmlFor="forum-module"
@@ -579,7 +583,7 @@ export function ForumHome({
             ) : null}
 
             {state.status === "ready"
-              ? scope === "course" && !activeModuleId
+              ? area === "course" && !activeModuleId
                 ? groupedQuestions()
                 : state.data.questions.map(questionRow)
               : null}

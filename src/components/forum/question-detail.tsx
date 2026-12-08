@@ -24,10 +24,11 @@ import { ApiError, apiGet, apiPost } from "@/lib/client-api";
 import { forumDisplayTitle, forumRelativeTime } from "@/lib/forum-view";
 import { isAbortError } from "@/lib/sse";
 import { cn } from "@/lib/utils";
-import type {
-  ForumAnswer,
-  ForumQuestionDetail,
-  ForumVoteResult,
+import {
+  FORUM_AREA_LABELS,
+  type ForumAnswer,
+  type ForumQuestionDetail,
+  type ForumVoteResult,
 } from "@/schemas";
 
 import { ImageGallery } from "./image-gallery";
@@ -156,14 +157,17 @@ export function QuestionDetail({
     }
   };
 
+  const backHref =
+    state.status === "ready"
+      ? state.data.moduleId
+        ? `/forum?module=${state.data.moduleId}`
+        : `/forum?area=${state.data.area}`
+      : "/forum?area=course";
+
   return (
     <div>
       <Link
-        href={
-          state.status === "ready" && state.data.moduleId
-            ? `/forum?module=${state.data.moduleId}`
-            : "/forum?scope=general"
-        }
+        href={backHref}
         className="inline-flex items-center gap-1.5 text-15 text-muted-foreground hover:text-primary-ink"
       >
         <ArrowLeft className="size-4" />
@@ -211,6 +215,9 @@ export function QuestionDetail({
                   <Eye className="size-3.5" />
                   {state.data.views} 浏览
                 </span>
+                <span className="rounded border border-rule px-1.5 py-0.5 text-xs">
+                  {FORUM_AREA_LABELS[state.data.area]}
+                </span>
                 {state.data.isSeed ? (
                   <span className="rounded border border-rule px-1.5 py-0.5 text-xs">
                     示例
@@ -226,11 +233,7 @@ export function QuestionDetail({
                   {state.data.tags.map((tag) => (
                     <Link
                       key={tag}
-                      href={
-                        state.data.moduleId
-                          ? `/forum?module=${state.data.moduleId}`
-                          : "/forum?scope=general"
-                      }
+                      href={backHref}
                       className="rounded-md bg-muted px-2 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                     >
                       {tag}
