@@ -2,21 +2,22 @@
 
 ## 页面类型
 
-| 类型                  | 目录                           | 用途           |
-| --------------------- | ------------------------------ | -------------- |
-| concept               | concepts/                      | 教学概念       |
-| pattern               | patterns/                      | 设计模式       |
-| anti-pattern          | anti-patterns/                 | 反模式         |
-| rubric                | validation/                    | 评分标准       |
-| student-profile       | students/{id}/profile.md       | 学生基本信息   |
-| student-mastery       | students/{id}/mastery.md       | 掌握度         |
-| student-learning-path | students/{id}/learning-path.md | 学习路径       |
-| student-errors        | students/{id}/errors.md        | 错题记录       |
-| student-prompts       | students/{id}/prompts.md       | Prompt 历史    |
-| student-projects      | students/{id}/projects.md      | 项目进度       |
-| assessment            | assessments/                   | 测验           |
-| agent-memory          | agents/                        | Agent 共享记忆 |
-| project               | projects/                      | 项目模板       |
+| 类型                  | 目录                           | 用途               |
+| --------------------- | ------------------------------ | ------------------ |
+| concept               | concepts/                      | 教学概念           |
+| pattern               | patterns/                      | 设计模式           |
+| anti-pattern          | anti-patterns/                 | 反模式             |
+| rubric                | validation/                    | 评分标准           |
+| student-profile       | students/{id}/profile.md       | 学生基本信息       |
+| student-mastery       | students/{id}/mastery.md       | 掌握度             |
+| student-learning-path | students/{id}/learning-path.md | 学习路径           |
+| student-errors        | students/{id}/errors.md        | 错题记录           |
+| student-prompts       | students/{id}/prompts.md       | Prompt 历史        |
+| student-projects      | students/{id}/projects.md      | 项目进度           |
+| assessment            | assessments/                   | 测验               |
+| forum-digest          | digests/                       | 七天最高赞精选评论 |
+| agent-memory          | agents/                        | Agent 共享记忆     |
+| project               | projects/                      | 项目模板           |
 
 项目模板（`projects/`）承载「实践步骤」的起步工程：每个模板对应一个教学模块，给出可粘贴的 Prompt、检查清单与验收要点。它不进入 `students/{id}/` 目录，而是被 `[[wiki-link]]` 由对应概念页引用，并被 `/api/project/template/[id]` 直接读出（无需新建数据表——与 `concepts/` 现读同源）。
 
