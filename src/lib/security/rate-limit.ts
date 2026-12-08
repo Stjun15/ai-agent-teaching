@@ -59,6 +59,9 @@ export const RATE_LIMIT_RULES = {
   // 论坛写入：发帖/回答/赞同都不消耗模型 token，但仍要挡住脚本刷屏。
   // 真人在一分钟内连发 10 条以上讨论并不常见，10 次足够宽。
   "forum-write": { limit: 10, windowMs: 60_000 },
+  // 精选评论 → 优化建议：真实模型调用，按 IP 计（演示页无需登录）。
+  // 6 次/分钟足够评审反复点两条链路，又能挡住脚本循环刷 token。
+  "forum-advice": { limit: 6, windowMs: 60_000 },
 } satisfies Record<string, RateLimitRule>;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_RULES;

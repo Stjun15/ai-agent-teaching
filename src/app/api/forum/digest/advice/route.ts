@@ -1,0 +1,78 @@
+/**
+ * POST /api/forum/digest/advice —— 从精选评论提炼优化建议
+ *
+ * 演示链路
+ * --------
+ * 1. 服务端现取当前精选窗口（与 `/api/forum/digest` 共用同一套查询）；
+ * 2. 取该区入选回复作为**唯一材料**交给模型（不接受客户端自带文本）；
+ * 3. 结构化输出 + Zod 校验，失败回喂字段级错误重试；
+ * 4. 模型不可用时用规则兜底并标记 `usedFallback`。
+ *
+ * 为什么不需要登录
+ * ----------------
+ * 演示页 `/digest` 对评审公开，预览接口也不要求登录。这里按客户端 IP 限流
+ * （6 次/分钟），既不挡演示，也挡住脚本循环刷模型 token。
+ */
+
+import { jsonError } from "@/lib/api-error";
+import { deriveAdvice } from "@/lib/forum-advice";
+import { collectDigest } from "@/lib/forum-digest-service";
+import { clientKeyFrom, enforceRateLimit } from "@/lib/security/rate-limit";
+import {
+  ForumAdviceRequestSchema,
+  type DigestArea,
+  type ForumAdviceResponse,
+} from "@/schemas";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request): Promise<Response> {
+  const limited = enforceRateLimit(clientKeyFrom(req), "forum-advice");
+  if (limited) return limited;
+
+  let kind: DigestArea;
+  try {
+    const parsed = ForumAdviceRequestSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return jsonError(
+        "INVALID_INPUT",
+        parsed.error.issues.map((issue) => issue.message).join("；"),
+      );
+    }
+    kind = parsed.data.kind;
+  } catch {
+    return jsonError("INVALID_INPUT", "请求体不是合法 JSON。");
+  }
+
+  try {
+    // 现算而非复用预览缓存：模型必须读到「点击这一刻」的入选评论。
+    const digest = await collectDigest(true);
+    const entry = digest.highlights[kind].entry;
+    if (!entry) {
+      return jsonError(
+        "NOT_FOUND",
+        "本窗口内该区没有达到门槛的回复，无法提炼建议。",
+      );
+    }
+
+    const result = await deriveAdvice({ kind, entry });
+    const response: ForumAdviceResponse = {
+      kind,
+      entry,
+      advice: result.advice,
+      usedFallback: result.usedFallback,
+      model: result.model,
+      tokens: result.tokens,
+      durationMs: result.durationMs,
+      attempts: result.attempts,
+      ...(result.error === undefined ? {} : { error: result.error }),
+    };
+    return Response.json(response);
+  } catch (error) {
+    return jsonError(
+      "LLM_ERROR",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}

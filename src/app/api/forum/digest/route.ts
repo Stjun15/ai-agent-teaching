@@ -22,15 +22,11 @@ import path from "node:path";
 
 import { resolveStudent } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-error";
-import { forumDigestDb } from "@/lib/db";
+import { collectDigest } from "@/lib/forum-digest-service";
 import {
-  DIGEST_CACHE_TTL_MS,
-  buildForumDigest,
-  digestSince,
   digestSourcePath,
   digestTargetPath,
   renderDigestMarkdown,
-  type DigestRaw,
 } from "@/lib/forum-digest";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
 import { ingest } from "@/wiki";
@@ -38,38 +34,10 @@ import {
   ForumDigestQuerySchema,
   IngestForumDigestSchema,
   type DigestArea,
-  type ForumDigestResponse,
 } from "@/schemas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-interface CacheEntry {
-  at: number;
-  since: string;
-  digest: ForumDigestResponse;
-}
-
-/** 进程内缓存。窗口滚动时 `since` 变了，旧条目自然失效。 */
-let previewCache: CacheEntry | null = null;
-
-async function collectDigest(refresh: boolean): Promise<ForumDigestResponse> {
-  const now = Date.now();
-  const since = digestSince(now);
-  if (
-    !refresh &&
-    previewCache &&
-    previewCache.since === since &&
-    now - previewCache.at < DIGEST_CACHE_TTL_MS
-  ) {
-    return { ...previewCache.digest, cached: true };
-  }
-
-  const raw: DigestRaw = await forumDigestDb.listWindow(since);
-  const digest = buildForumDigest(raw, { now });
-  previewCache = { at: now, since, digest };
-  return digest;
-}
 
 export async function GET(request: Request): Promise<Response> {
   const parsed = ForumDigestQuerySchema.safeParse({

@@ -228,6 +228,8 @@ test("规则表覆盖全部受限端点，且额度与窗口为正", () => {
     "auth-register",
     // 论坛写入（提问 / 回答 / 赞同），2026-12-07 补。
     "forum-write",
+    // 精选评论 → 优化建议（真实模型调用），2026-12-08 补。
+    "forum-advice",
   ];
   assert.deepEqual(
     Object.keys(RATE_LIMIT_RULES).sort(),
@@ -269,9 +271,14 @@ const ROUTE_SCOPES: { file: string; scope: string; key: string }[] = [
     scope: "answer-grade",
     key: "身份",
   },
+  {
+    file: "src/app/api/forum/digest/advice/route.ts",
+    scope: "forum-advice",
+    key: "IP",
+  },
 ];
 
-test("七个端点都接了限流，scope 与路由一致", () => {
+test("受限端点都接了限流，scope 与路由一致", () => {
   for (const { file, scope, key } of ROUTE_SCOPES) {
     const text = readSource(file);
     assert.match(
