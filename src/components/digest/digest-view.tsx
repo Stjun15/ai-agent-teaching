@@ -15,6 +15,7 @@ import {
   BookOpen,
   Clock,
   ExternalLink,
+  Lightbulb,
   RefreshCw,
   Search,
   Sparkles,
@@ -29,12 +30,14 @@ import { ApiError, apiGet, apiPost } from "@/lib/client-api";
 import { forumRelativeTime } from "@/lib/forum-view";
 import { isAbortError } from "@/lib/sse";
 import { cn } from "@/lib/utils";
-import type {
-  DigestArea,
-  DigestEntry,
-  DigestHighlight,
-  ForumDigestResponse,
-  IngestForumDigestResponse,
+import {
+  ADVICE_PRIORITY_LABELS,
+  type DigestArea,
+  type DigestEntry,
+  type DigestHighlight,
+  type ForumAdviceResponse,
+  type ForumDigestResponse,
+  type IngestForumDigestResponse,
 } from "@/schemas";
 
 type ViewState =
@@ -58,6 +61,11 @@ export function DigestView() {
     Partial<Record<DigestArea, string>>
   >({});
   const [ingestError, setIngestError] = React.useState<string | null>(null);
+  const [advice, setAdvice] = React.useState<
+    Partial<Record<DigestArea, ForumAdviceResponse>>
+  >({});
+  const [advising, setAdvising] = React.useState<DigestArea | null>(null);
+  const [adviceError, setAdviceError] = React.useState<string | null>(null);
 
   const run = React.useCallback(
     (signal: AbortSignal, refresh: boolean): Promise<void> => {
@@ -88,6 +96,9 @@ export function DigestView() {
   const refresh = React.useCallback(() => {
     setState({ status: "loading" });
     setIngestError(null);
+    // 重新抓取后评论可能变了，旧建议应当作废。
+    setAdvice({});
+    setAdviceError(null);
     setForce(true);
     setAttempt((value) => value + 1);
   }, []);
@@ -105,6 +116,22 @@ export function DigestView() {
       setIngestError(toApiError(cause).message);
     } finally {
       setIngesting(null);
+    }
+  };
+
+  const advise = async (kind: DigestArea): Promise<void> => {
+    setAdvising(kind);
+    setAdviceError(null);
+    try {
+      const result = await apiPost<ForumAdviceResponse>(
+        "/api/forum/digest/advice",
+        { kind },
+      );
+      setAdvice((current) => ({ ...current, [kind]: result }));
+    } catch (cause) {
+      setAdviceError(toApiError(cause).message);
+    } finally {
+      setAdvising(null);
     }
   };
 
@@ -169,6 +196,9 @@ export function DigestView() {
           archivedAt={ingested.course}
           ingesting={ingesting === "course"}
           onArchive={() => void archive("course")}
+          advice={advice.course}
+          advising={advising === "course"}
+          onAdvise={() => void advise("course")}
         />
         <HighlightCard
           digest={digest}
@@ -177,6 +207,9 @@ export function DigestView() {
           archivedAt={ingested.platform}
           ingesting={ingesting === "platform"}
           onArchive={() => void archive("platform")}
+          advice={advice.platform}
+          advising={advising === "platform"}
+          onAdvise={() => void advise("platform")}
         />
       </div>
 
@@ -184,6 +217,12 @@ export function DigestView() {
         <p className="flex items-start gap-2 text-15 text-destructive-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           {ingestError}
+        </p>
+      ) : null}
+      {adviceError ? (
+        <p className="flex items-start gap-2 text-15 text-destructive-ink">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          提炼建议失败：{adviceError}
         </p>
       ) : null}
     </div>
@@ -314,6 +353,9 @@ function HighlightCard({
   archivedAt,
   ingesting,
   onArchive,
+  advice,
+  advising,
+  onAdvise,
 }: {
   digest: ForumDigestResponse;
   kind: DigestArea;
@@ -321,6 +363,9 @@ function HighlightCard({
   archivedAt?: string;
   ingesting: boolean;
   onArchive: () => void;
+  advice?: ForumAdviceResponse;
+  advising: boolean;
+  onAdvise: () => void;
 }) {
   const isCourse = kind === "course";
   const icon = isCourse ? (
@@ -389,6 +434,77 @@ function HighlightCard({
             ))}
           </ol>
         )}
+      </div>
+
+      <div className="rounded-lg border border-rule bg-background px-4 py-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Lightbulb className="size-4 text-primary-ink" />
+          <p className="text-15 font-semibold">模型提炼的优化建议</p>
+          {advice?.usedFallback ? (
+            <Badge variant="outline">规则兜底 · 非模型输出</Badge>
+          ) : null}
+        </div>
+
+        {advice?.advice ? (
+          <>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              {advice.advice.summary}
+            </p>
+            <ol className="mt-3 flex flex-col gap-3">
+              {advice.advice.suggestions.map((item, index) => (
+                <li
+                  key={`${item.title}-${index}`}
+                  className="rounded-md border border-rule px-3 py-2"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium">
+                      {index + 1}. {item.title}
+                    </span>
+                    <Badge
+                      variant={item.priority === "high" ? "default" : "muted"}
+                    >
+                      {ADVICE_PRIORITY_LABELS[item.priority]}优先级
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-foreground">
+                    {item.detail}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    目标：{item.target}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground italic">
+                    依据：{item.evidence}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+              {advice.model} · {advice.durationMs} ms · 输入{" "}
+              {advice.tokens.input} / 输出 {advice.tokens.output} token · 尝试{" "}
+              {advice.attempts} 次{advice.error ? ` · ${advice.error}` : ""}
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            尚未提炼。点击下面按钮，让模型阅读这条精选评论并给出建议。
+          </p>
+        )}
+
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="mt-3 w-fit"
+          disabled={advising || !highlight.entry}
+          onClick={onAdvise}
+        >
+          <Sparkles className="size-4" />
+          {advising
+            ? "模型正在阅读评论…"
+            : advice
+              ? "重新提炼"
+              : "让 Agent 提炼建议"}
+        </Button>
       </div>
 
       <div className="mt-auto flex flex-col gap-2 border-t border-rule pt-4">
