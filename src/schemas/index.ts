@@ -12,6 +12,7 @@
 export * from "./api";
 export * from "./error";
 export * from "./forum";
+export * from "./forum-digest";
 export * from "./report";
 export * from "./sse";
 export * from "./student-records";

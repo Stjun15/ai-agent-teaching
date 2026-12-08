@@ -16,6 +16,7 @@ import { forumHotScore, forumLessonPostId } from "@/lib/forum-view";
 import { forumImageDb } from "./forum-images";
 import type {
   ForumAnswer,
+  ForumArea,
   ForumListResponse,
   ForumQuestionDetail,
   ForumQuestionSummary,
@@ -42,8 +43,10 @@ interface QuestionRow extends Row {
   tags: string;
   view_count: number;
   is_seed: number;
-  /** 012 迁移加入；NULL = 全站讨论。 */
+  /** 012 迁移加入；NULL = 不限定讲次。 */
   module_id: string | null;
+  /** 014 迁移加入：课程 / 平台 / 闲聊。 */
+  area: string;
   created_at: string;
   updated_at: string;
   answer_count: number;
@@ -72,6 +75,7 @@ function mapSummary(row: QuestionRow): ForumQuestionSummary {
     views: asNumber(row.view_count),
     isSeed: asBool(row.is_seed),
     moduleId: row.module_id == null ? null : asString(row.module_id),
+    area: asString(row.area) as ForumArea,
     imageCount: asNumber(row.image_count),
   };
 }
@@ -92,10 +96,10 @@ export interface ForumListOptions {
   sort?: "new" | "hot";
   tag?: string;
   query?: string;
-  /** 只看某一讲的讨论；不传 = 全站。 */
+  /** 只看某一讲的讨论；不传 = 全部分区。 */
   moduleId?: string;
-  /** general = 综合讨论（不带讲次）；course = 课程讨论（按讲分组）。 */
-  scope?: "general" | "course";
+  /** 讨论区；不传 = 不限分区。 */
+  area?: ForumArea;
 }
 
 export interface ForumQuestionSeed {
@@ -105,6 +109,8 @@ export interface ForumQuestionSeed {
   body: string;
   tags: string[];
   moduleId?: string | null;
+  /** 缺省课程讨论区；路由层总是显式传入当前分区。 */
+  area?: ForumArea;
   imageIds?: readonly string[];
 }
 
@@ -131,10 +137,7 @@ export const forumDb = {
     const filtered = all.filter((question) => {
       if (options.moduleId && question.moduleId !== options.moduleId)
         return false;
-      if (options.scope === "general" && question.moduleId !== null)
-        return false;
-      if (options.scope === "course" && question.moduleId === null)
-        return false;
+      if (options.area && question.area !== options.area) return false;
       if (tag && !question.tags.includes(tag)) return false;
       if (!query) return true;
       const haystack = [question.title, question.excerpt, ...question.tags]
@@ -211,6 +214,7 @@ export const forumDb = {
       views: detail.views,
       isSeed: detail.isSeed,
       moduleId: detail.moduleId,
+      area: detail.area,
       body: asString(row.body),
       images: forumImageDb.listByQuestion(id),
       answers: answers.map((answer) => ({
@@ -240,8 +244,8 @@ export const forumDb = {
     try {
       db.prepare(
         `INSERT INTO forum_questions
-           (id, author_id, author_name, title, body, tags, view_count, is_seed, module_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)`,
+           (id, author_id, author_name, title, body, tags, view_count, is_seed, module_id, area, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)`,
       ).run(
         id,
         seed.studentId,
@@ -250,6 +254,7 @@ export const forumDb = {
         seed.body,
         toJson(seed.tags),
         seed.moduleId ?? null,
+        seed.area ?? "course",
         now,
         now,
       );
@@ -274,6 +279,7 @@ export const forumDb = {
       views: 0,
       isSeed: false,
       moduleId: seed.moduleId ?? null,
+      area: seed.area ?? "course",
       imageCount: (seed.imageIds ?? []).length,
     };
   },

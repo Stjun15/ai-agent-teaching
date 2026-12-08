@@ -34,6 +34,8 @@ export { questionDb } from "./questions";
 export { forumDb } from "./forum";
 // 论坛图片（2026-12-07）：BLOB 存库，写入随帖子同事务，读取只放行已绑定图片。
 export { forumImageDb, ForumImageError } from "./forum-images";
+// 评论精选（2026-12-07）：只读窗口扫描，筛选与打分在 lib/forum-digest.ts。
+export { forumDigestDb } from "./forum-digest";
 export type {
   ForumAnswerSeed,
   ForumListOptions,

@@ -23,9 +23,17 @@ const ForumImageIdsSchema = z
   .max(FORUM_IMAGE_MAX_PER_POST, "最多附带 3 张图片")
   .default([]);
 
-/** 列表筛选口径：综合讨论（全站）或课程讨论（按讲分组）。 */
-export const ForumScopeSchema = z.enum(["general", "course"]).catch("general");
-export type ForumScope = z.infer<typeof ForumScopeSchema>;
+/** 论坛分区：课程讨论 / 平台讨论 / 闲聊。它是路由契约（?area=...），不是标签。 */
+export const FORUM_AREAS = ["course", "platform", "chat"] as const;
+export const ForumAreaSchema = z.enum(FORUM_AREAS).catch("course");
+export type ForumArea = z.infer<typeof ForumAreaSchema>;
+
+/** 分区的中文名，页面、详情返回链接与提示文案共用一份。 */
+export const FORUM_AREA_LABELS: Record<ForumArea, string> = {
+  course: "课程讨论区",
+  platform: "平台讨论区",
+  chat: "闲聊区",
+};
 
 /** 创建新问题。标题与正文都设下限：只写「help」的问题无法被回答。 */
 export const CreateForumQuestionSchema = z.object({
@@ -51,6 +59,8 @@ export const CreateForumQuestionSchema = z.object({
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "讲次 id 不合法")
     .nullish(),
+  /** 发帖时选择的分区。默认课程讨论区；平台/闲聊区不带讲次。 */
+  area: ForumAreaSchema.default("course"),
   /** 已上传到论坛、尚未挂载的图片 id；写入时由服务端校验归属与数量。 */
   imageIds: ForumImageIdsSchema,
 });
@@ -97,8 +107,10 @@ export interface ForumQuestionSummary {
   views: number;
   /** true = 初始化时种入的示例讨论，界面上要标出来。 */
   isSeed: boolean;
-  /** 所属讲次；null = 全站通用讨论。每一讲有一个 moduleId 等于其 id 的专属帖。 */
+  /** 所属讲次；null = 不限定讲次。每一讲有一个 moduleId 等于其 id 的专属帖。 */
   moduleId: string | null;
+  /** 所属讨论区。 */
+  area: ForumArea;
   /** 图片数量。列表只显示缩略图数量，不把二进制塞进列表响应。 */
   imageCount: number;
 }

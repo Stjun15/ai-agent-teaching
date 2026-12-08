@@ -169,6 +169,7 @@ describe("论坛数据层（临时库）", () => {
       "011_forum.sql",
       "012_forum_lesson_posts.sql",
       "013_forum_images.sql",
+      "014_forum_areas.sql",
     ]) {
       db.exec(
         readFileSync(
@@ -229,6 +230,45 @@ describe("论坛数据层（临时库）", () => {
     expect(detail?.body).toContain("真实问题");
   });
 
+  it("论坛分为课程/平台/闲聊三区，筛选互斥且专属帖只在课程区", async () => {
+    const platform = await forumDb.createQuestion({
+      studentId: "00000000-0000-4000-8000-000000000001",
+      authorName: "分区测试",
+      title: "平台讨论区的提问应该只出现在平台区",
+      body: "验证 area 字段随提问落库，并且列表筛选能按分区互斥。",
+      tags: ["分区测试"],
+      area: "platform",
+    });
+    const chat = await forumDb.createQuestion({
+      studentId: "00000000-0000-4000-8000-000000000001",
+      authorName: "分区测试",
+      title: "闲聊区的提问不会混进课程区",
+      body: "验证闲聊区的内容不参与课程讨论与精选。",
+      tags: ["分区测试"],
+      area: "chat",
+    });
+
+    expect(platform.area).toBe("platform");
+    expect(chat.area).toBe("chat");
+
+    const courseList = await forumDb.list({ area: "course" });
+    const platformList = await forumDb.list({ area: "platform" });
+    const chatList = await forumDb.list({ area: "chat" });
+    expect(courseList.questions.some((item) => item.id === platform.id)).toBe(
+      false,
+    );
+    expect(platformList.questions.some((item) => item.id === chat.id)).toBe(
+      false,
+    );
+    expect(chatList.questions.some((item) => item.id === chat.id)).toBe(true);
+    expect(
+      platformList.questions.filter((item) => item.id.startsWith("lesson-")),
+    ).toHaveLength(0);
+    expect(
+      courseList.questions.filter((item) => item.id.startsWith("lesson-")),
+    ).toHaveLength(12);
+  });
+
   it("12 讲各有专属帖；按讲筛选时置顶，新提问归属该讲且不会串到别的讲", async () => {
     const all = await forumDb.list();
     const lessonPosts = all.questions.filter((item) =>
@@ -266,15 +306,18 @@ describe("论坛数据层（临时库）", () => {
     expect(other.questions.some((item) => item.id === question.id)).toBe(false);
   });
 
-  it("综合 / 课程两个 Tab 的筛选互斥：课程讨论只含带讲次的帖子", async () => {
-    const general = await forumDb.list({ scope: "general" });
-    const course = await forumDb.list({ scope: "course" });
-    expect(general.questions.length).toBeGreaterThan(0);
+  it("三个分区的列表筛选互斥，且都从迁移种子拿到内容", async () => {
+    const course = await forumDb.list({ area: "course" });
+    const platform = await forumDb.list({ area: "platform" });
+    const chat = await forumDb.list({ area: "chat" });
     expect(course.questions.length).toBeGreaterThan(0);
-    expect(general.questions.every((item) => item.moduleId === null)).toBe(
+    expect(platform.questions.length).toBeGreaterThan(0);
+    expect(chat.questions.length).toBeGreaterThan(0);
+    expect(course.questions.every((item) => item.area === "course")).toBe(true);
+    expect(platform.questions.every((item) => item.area === "platform")).toBe(
       true,
     );
-    expect(course.questions.every((item) => item.moduleId !== null)).toBe(true);
+    expect(chat.questions.every((item) => item.area === "chat")).toBe(true);
   });
 
   it("图片先上传为待绑定；发帖同事务绑定，未绑定时读不到", async () => {
