@@ -436,7 +436,6 @@ function CurriculumSkeleton() {
 async function HomeCurriculum() {
   const modules = await loadModules();
   const rows = [PREFACE, ...modules];
-  const firstId = modules[0]?.id ?? null;
 
   return (
     <section id="modules" className="mt-20 scroll-mt-24">
@@ -463,11 +462,6 @@ async function HomeCurriculum() {
                   <span className="truncate text-base font-medium text-foreground">
                     {row.name}
                   </span>
-                  {row.id === firstId ? (
-                    <span className="shrink-0 rounded-md bg-accent px-2 py-0.5 text-15 font-medium text-primary-ink">
-                      从这里开始
-                    </span>
-                  ) : null}
                 </span>
                 <span className="flex shrink-0 items-center gap-4">
                   <span
