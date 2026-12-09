@@ -68,10 +68,21 @@ export default function AuthPage() {
   const [visiblePassword, setVisiblePassword] =
     React.useState<PasswordField>(null);
 
-  function adoptIdentity(id: string, token: string, username: string) {
+  function adoptIdentity(
+    id: string,
+    token: string,
+    username: string,
+    avatar?: string | null,
+  ) {
     rememberStudentId(id, browserStorage());
     rememberAuthToken(token, browserStorage());
     browserStorage()?.setItem("ai-teaching:currentUsername", username);
+    // 顶栏头像与展示名一起初始化；注册接口不返回头像时按「未设置」处理。
+    if (avatar) {
+      browserStorage()?.setItem("ai-teaching:avatar", avatar);
+    } else {
+      browserStorage()?.removeItem("ai-teaching:avatar");
+    }
     // 清空前一个身份的对话缓存，避免账号切换后看到旧对话。
     useSessionStore.getState().reset();
     useFloatingChatStore.getState().reset();
@@ -97,6 +108,7 @@ export default function AuthPage() {
       token: string;
       studentId: string;
       username: string;
+      avatar?: string | null;
     };
   }
 
@@ -114,7 +126,7 @@ export default function AuthPage() {
         }),
       });
       const data = await readAuthResponse(res, "登录失败，请稍后再试。");
-      adoptIdentity(data.studentId, data.token, data.username);
+      adoptIdentity(data.studentId, data.token, data.username, data.avatar);
     } catch (error) {
       setLoginError(
         error instanceof Error ? error.message : "网络错误，请检查连接后重试。",
@@ -144,7 +156,7 @@ export default function AuthPage() {
         }),
       });
       const data = await readAuthResponse(res, "注册失败，请稍后再试。");
-      adoptIdentity(data.studentId, data.token, data.username);
+      adoptIdentity(data.studentId, data.token, data.username, data.avatar);
     } catch (error) {
       setRegError(
         error instanceof Error ? error.message : "网络错误，请检查连接后重试。",

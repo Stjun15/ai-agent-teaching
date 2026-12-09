@@ -9,6 +9,7 @@ import {
   SettingRow,
   SettingsSection,
 } from "@/components/settings/settings-section";
+import { AccountProfile } from "@/components/settings/account-profile";
 import { ThemeChoice } from "@/components/settings/theme-choice";
 import { ApiError, apiGet } from "@/lib/client-api";
 import { currentStudentId } from "@/lib/client-identity";
@@ -101,6 +102,15 @@ export function SettingsView() {
     // 看起来像页面没写完；两栏不是为了塞更多东西，是让留白落在两栏之间。
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
       <div className="flex flex-col gap-8">
+        {/* ---------- 个人资料（真实可改） ---------- */}
+        <SettingsSection
+          title="个人资料"
+          description="头像与显示名会显示在顶栏和讨论区。"
+          badge={<Badge variant="levelLow">可用</Badge>}
+        >
+          <AccountProfile />
+        </SettingsSection>
+
         {/* ---------- 主题（真实可用） ---------- */}
         <SettingsSection
           title="主题"

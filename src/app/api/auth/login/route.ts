@@ -37,7 +37,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const { username, password } = parsed.data;
 
-  let stored: { id: string; passwordHash: string } | null;
+  let stored: Awaited<ReturnType<typeof studentDb.getPasswordHash>>;
   try {
     stored = await studentDb.getPasswordHash(username.trim());
   } catch (error) {
@@ -55,6 +55,9 @@ export async function POST(request: Request): Promise<Response> {
   return Response.json({
     token,
     studentId: stored.id,
-    username: username.trim(),
+    // 顶栏显示的是展示名（nickname），不是登录名。用户在设置页改了名字后，
+    // 下次登录也要显示新名字；登录名只用于这次校验，不回传给界面。
+    username: stored.nickname,
+    avatar: stored.avatar ?? null,
   });
 }
