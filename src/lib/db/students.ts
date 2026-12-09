@@ -34,6 +34,7 @@ const STUDENT_UPDATE: UpdateSpec = {
   columns: {
     nickname: "nickname",
     email: "email",
+    avatar: "avatar",
   },
 };
 
@@ -55,6 +56,8 @@ function mapStudent(row: Row): Student {
     id: asString(row.id),
     nickname: asString(row.nickname),
     email: asOptionalString(row.email),
+    // 清空头像写的是空串：这里还原成 undefined，读取侧统一判空。
+    avatar: asString(row.avatar) || undefined,
     createdAt: asString(row.created_at),
     updatedAt: asString(row.updated_at),
   };
@@ -115,17 +118,25 @@ export const studentDb = {
     };
   },
 
-  /** 按用户名取密码哈希与 id —— 仅供登录验证使用。 */
-  async getPasswordHash(
-    username: string,
-  ): Promise<{ id: string; passwordHash: string } | null> {
+  /** 按用户名取密码哈希与展示信息 —— 仅供登录验证与会话初始化使用。 */
+  async getPasswordHash(username: string): Promise<{
+    id: string;
+    passwordHash: string;
+    nickname: string;
+    avatar?: string;
+  } | null> {
     const row = getDb()
-      .prepare("SELECT id, password_hash FROM students WHERE username = ?")
+      .prepare(
+        "SELECT id, password_hash, nickname, avatar FROM students WHERE username = ?",
+      )
       .get(username);
     if (!row) return null;
+    const avatar = asOptionalString((row as Row).avatar);
     return {
       id: asString((row as Row).id),
       passwordHash: asString((row as Row).password_hash),
+      nickname: asString((row as Row).nickname),
+      ...(avatar ? { avatar } : {}),
     };
   },
 

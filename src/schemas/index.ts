@@ -9,6 +9,7 @@
  * 多一层无谓依赖。校验发生在边界（路由层），不在内层。
  */
 
+export * from "./account";
 export * from "./api";
 export * from "./error";
 export * from "./forum";

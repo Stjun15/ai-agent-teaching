@@ -16,6 +16,8 @@ export interface Student {
   id: string;
   nickname: string;
   email?: string;
+  /** 头像 data URL；未设置时为 undefined，界面回退首字母占位。 */
+  avatar?: string;
   createdAt: string;
   updatedAt: string;
 }
