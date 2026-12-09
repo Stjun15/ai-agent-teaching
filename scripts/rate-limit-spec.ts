@@ -230,6 +230,8 @@ test("规则表覆盖全部受限端点，且额度与窗口为正", () => {
     "forum-write",
     // 精选评论 → 优化建议（真实模型调用），2026-12-08 补。
     "forum-advice",
+    // 账号展示资料写入（昵称 + 头像），2026-12-08 补。
+    "account-update",
   ];
   assert.deepEqual(
     Object.keys(RATE_LIMIT_RULES).sort(),
@@ -275,6 +277,11 @@ const ROUTE_SCOPES: { file: string; scope: string; key: string }[] = [
     file: "src/app/api/forum/digest/advice/route.ts",
     scope: "forum-advice",
     key: "IP",
+  },
+  {
+    file: "src/app/api/student/account/route.ts",
+    scope: "account-update",
+    key: "身份",
   },
 ];
 
