@@ -18,6 +18,7 @@
     "check": "eslint && prettier --check . && tsc --noEmit",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:activation-codes": "node --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/generate-activation-codes.ts",
+    "db:lecture-cache": "node --env-file-if-exists=.env.local --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/generate-lecture-cache.ts",
     "db:seed:student": "node scripts/seed-test-student.mjs",
     "db:seed:auth": "node scripts/seed-auth-accounts.mjs",
     "wiki:seed": "node scripts/seed-wiki.mjs",
