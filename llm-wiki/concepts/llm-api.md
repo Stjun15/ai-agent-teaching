@@ -108,25 +108,35 @@ const response = await callLLM({
 
 ```typescript
 // 第 0 步：初始化——只放 system
-const messages = [
-  { role: "system", content: "你是编程助教，解释要简洁。" },
-];
+const messages = [{ role: "system", content: "你是编程助教，解释要简洁。" }];
 
 // 第 1 轮：问第一个问题
 messages.push({ role: "user", content: "什么是变量？" });
-const reply1 = await callLLM({ model: "deepseek-chat", messages, stream: true });
+const reply1 = await callLLM({
+  model: "deepseek-chat",
+  messages,
+  stream: true,
+});
 messages.push({ role: "assistant", content: reply1 });
 // 👆 此时 messages 有 3 条：system + user1 + assistant1
 
 // 第 2 轮：追问——AI 知道上一轮在聊"变量"
 messages.push({ role: "user", content: "举个生活中的例子" });
-const reply2 = await callLLM({ model: "deepseek-chat", messages, stream: true });
+const reply2 = await callLLM({
+  model: "deepseek-chat",
+  messages,
+  stream: true,
+});
 messages.push({ role: "assistant", content: reply2 });
 // 👆 此时 messages 有 5 条：system + user1 + assistant1 + user2 + assistant2
 
 // 第 3 轮：继续追问
 messages.push({ role: "user", content: "那常量又是什么？" });
-const reply3 = await callLLM({ model: "deepseek-chat", messages, stream: true });
+const reply3 = await callLLM({
+  model: "deepseek-chat",
+  messages,
+  stream: true,
+});
 // 👆 AI 知道你们在聊变量，而且知道已经举过例子——它可以自然引出"常量就是不会变的变量"
 ```
 

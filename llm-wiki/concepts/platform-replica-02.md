@@ -253,9 +253,10 @@ curl -s -X POST http://localhost:3000/api/chat \
 | AI 只讲概念，没有出题         | 模型没有调用工具                                  | 检查 `tools: [quizTool]` 是否正确传入。检查 `quizTool` 的 `description` 是否清晰描述了「什么时候该用」。可以在 System Prompt 里加一句「讲解结束时调用 make_quiz 出题」 |
 | Agent Loop 返回空内容         | `choice.message.tool_calls` 存在但 `content` 为空 | 这是正常的——当模型调用工具时，`content` 可能为 `null` 或空。确认你的代码里 `if (!choice.message.tool_calls)` 判断能正确处理这种情况                                    |
 | 循环只跑了一步就结束了        | 模型在一次调用中把讲解和 tool_call 一起返回了     | 检查 `if (!choice.message.tool_calls)` 的时机——确保先 push tool_call 消息和结果，再进入下一轮循环                                                                      |
-| `tool_call_id` 对不上导致报错 | 你没有把 `choice.message` push 进消息历史          | 在遍历 tool_calls 之前，必须先 `messages.push(choice.message)`——API 要求 tool_call 消息出现在对应的 tool 结果消息之前                                                  |
+| `tool_call_id` 对不上导致报错 | 你没有把 `choice.message` push 进消息历史         | 在遍历 tool_calls 之前，必须先 `messages.push(choice.message)`——API 要求 tool_call 消息出现在对应的 tool 结果消息之前                                                  |
 
 > 🔖 **存档检查点**：第二斧做完了——你的 Agent 现在是活的，能自己决定什么时候出题、什么时候讲。这才是真正的"AI 应用"：
+>
 > ```bash
 > git add -A && git commit -m "第二斧完成：Agent Loop，工具调用 + 多步推理"
 > ```

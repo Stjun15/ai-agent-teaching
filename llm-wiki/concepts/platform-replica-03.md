@@ -17,13 +17,13 @@ tags: [replica, retired-teaching]
 
 #### 前置知识速查
 
-| 你学过的概念   | 在本斧的用途                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **RAG**        | 检索增强生成。两步走——静态注入（调模型前把当前模块讲稿塞进 System Prompt）+ 动态检索（把学生问题向量化，从全部教材中检索最相关的几页）。 |
-| **Embedding**  | 文本→向量的转换。语义相近的文字向量距离近——这是动态检索的数学基础。                                                                   |
-| **LLM Wiki**   | 教材库的结构。每个模块的概念页（`llm-wiki/concepts/xxx.md`）既是 RAG 静态注入的知识来源，也是向量索引的切块素材。                        |
+| 你学过的概念   | 在本斧的用途                                                                                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **RAG**        | 检索增强生成。两步走——静态注入（调模型前把当前模块讲稿塞进 System Prompt）+ 动态检索（把学生问题向量化，从全部教材中检索最相关的几页）。                                   |
+| **Embedding**  | 文本→向量的转换。语义相近的文字向量距离近——这是动态检索的数学基础。                                                                                                        |
+| **LLM Wiki**   | 教材库的结构。每个模块的概念页（`llm-wiki/concepts/xxx.md`）既是 RAG 静态注入的知识来源，也是向量索引的切块素材。                                                          |
 | **SQLite**     | 一个轻量级数据库。你的进度数据（学了哪些模块、每个模块的得分）+ 知识库向量索引（章节块→向量 BLOB）都存在这里。Node.js 22.5+ 内置了 `node:sqlite`，不需要额外安装任何东西。 |
-| **点评 Agent** | 一个带上评分维度的 System Prompt + Agent Loop。学生交作业，Agent 按维度打分，返回扣分点和改进建议。                                  |
+| **点评 Agent** | 一个带上评分维度的 System Prompt + Agent Loop。学生交作业，Agent 按维度打分，返回扣分点和改进建议。                                                                        |
 
 ---
 
@@ -106,11 +106,11 @@ const systemPrompt = lecture
 
 **关键新增概念：**
 
-| 概念 | 解释 |
-|------|------|
-| Embedding API | 和聊天 API 一样是 HTTP 调用，但返回的不是文字，是一串浮点数（向量）。DashScope 的 `qwen3.7-text-embedding`（本平台在用的 1024 维模型）或其它 OpenAI 兼容的 embedding 端点都行。 |
-| 余弦相似度 | 两个向量夹角的余弦值，范围 [-1, 1]。0.8+ 高度相关，0.3 以下基本无关。你已经在 RAG 模块学过原理，这里直接写代码算。 |
-| 离线索引 | "提前算好，运行时只读"。索引脚本跑一次把全部页面向量化存库，之后每次检索只需要给一个问题向量化+算余弦，毫秒级出结果。 |
+| 概念                | 解释                                                                                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Embedding API       | 和聊天 API 一样是 HTTP 调用，但返回的不是文字，是一串浮点数（向量）。DashScope 的 `qwen3.7-text-embedding`（本平台在用的 1024 维模型）或其它 OpenAI 兼容的 embedding 端点都行。                                     |
+| 余弦相似度          | 两个向量夹角的余弦值，范围 [-1, 1]。0.8+ 高度相关，0.3 以下基本无关。你已经在 RAG 模块学过原理，这里直接写代码算。                                                                                                  |
+| 离线索引            | "提前算好，运行时只读"。索引脚本跑一次把全部页面向量化存库，之后每次检索只需要给一个问题向量化+算余弦，毫秒级出结果。                                                                                               |
 | SSE `citation` 事件 | 在模型回答第一个字之前先把引用卡片推到前端——学生先看到「引用了几个知识来源」的入口，再看到 AI 的回答（宿主界面把引用默认收起，点开才显示文章名与片段）。事件类型叫 `citation`，不是 `content`；每条引用发一个事件。 |
 
 ---
@@ -211,7 +211,9 @@ async function main() {
     }
   }
 
-  console.log(`索引完成：${files.length} 页 → ${db.prepare("SELECT COUNT(*) as c FROM knowledge_embeddings").get() as any}.c 个章节块`);
+  console.log(
+    `索引完成：${files.length} 页 → ${db.prepare("SELECT COUNT(*) as c FROM knowledge_embeddings").get() as any}.c 个章节块`,
+  );
 }
 
 main().catch(console.error);
@@ -219,13 +221,13 @@ main().catch(console.error);
 
 **逐行讲解：**
 
-| 关键点 | 解释 |
-|--------|------|
-| `chunkMarkdown` | 把 Markdown 正文按 `##` 标题切成章节块。页首引言（第一个 `##` 之前）为第 0 块、heading 为空串。不用更细的 `###`——太细了语义不完整。 |
-| `embed()` | 和 `chat()` 一样是 HTTP POST，但调的是 `/embeddings` 端点。返回的 `data[0].embedding` 是一个数字数组（如 `[0.23, -0.11, 0.89, ...]`），长度由模型决定（常见 1024 或 1536 维）。 |
-| `Buffer.from(vector.buffer)` | SQLite 只存字节，不认 `Float32Array`。`Float32Array.buffer` 拿到原始 ArrayBuffer，`Buffer.from()` 转成可写入 SQLite 的字节序列。读回来时反向操作。 |
-| `DELETE FROM ...` 在最前面 | 全量重建——索引应该是"编一次读多次"的只读缓存，不应该增量合并（会积攒重复/过时块）。 |
-| `slice(0, 2400)` | 单块上限。章节块天然不长，这只是护栏——防止某页只有一个巨大段落时塞不进上下文。 |
+| 关键点                       | 解释                                                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chunkMarkdown`              | 把 Markdown 正文按 `##` 标题切成章节块。页首引言（第一个 `##` 之前）为第 0 块、heading 为空串。不用更细的 `###`——太细了语义不完整。                                             |
+| `embed()`                    | 和 `chat()` 一样是 HTTP POST，但调的是 `/embeddings` 端点。返回的 `data[0].embedding` 是一个数字数组（如 `[0.23, -0.11, 0.89, ...]`），长度由模型决定（常见 1024 或 1536 维）。 |
+| `Buffer.from(vector.buffer)` | SQLite 只存字节，不认 `Float32Array`。`Float32Array.buffer` 拿到原始 ArrayBuffer，`Buffer.from()` 转成可写入 SQLite 的字节序列。读回来时反向操作。                              |
+| `DELETE FROM ...` 在最前面   | 全量重建——索引应该是"编一次读多次"的只读缓存，不应该增量合并（会积攒重复/过时块）。                                                                                             |
+| `slice(0, 2400)`             | 单块上限。章节块天然不长，这只是护栏——防止某页只有一个巨大段落时塞不进上下文。                                                                                                  |
 
 **运行验证：**
 
@@ -259,7 +261,9 @@ const db = new DatabaseSync("dev.db");
 // ① 余弦相似度
 export function cosine(a: Float32Array, b: Float32Array): number {
   if (a.length !== b.length || a.length === 0) return 0;
-  let dot = 0, normA = 0, normB = 0;
+  let dot = 0,
+    normA = 0,
+    normB = 0;
   for (let i = 0; i < a.length; i++) {
     dot += a[i] * b[i];
     normA += a[i] * a[i];
@@ -302,17 +306,15 @@ export async function retrieveRelevant(
 
   // 加载全部章节块
   const rows = db
-    .prepare("SELECT page_path, heading, content, embedding, dim FROM knowledge_embeddings")
+    .prepare(
+      "SELECT page_path, heading, content, embedding, dim FROM knowledge_embeddings",
+    )
     .all() as DbChunk[];
 
   // 逐块计算余弦，取每页最匹配的块
   const bestPerPage = new Map<string, ChunkRef>();
   for (const row of rows) {
-    const chunkVec = new Float32Array(
-      row.embedding.buffer,
-      0,
-      row.dim,
-    );
+    const chunkVec = new Float32Array(row.embedding.buffer, 0, row.dim);
     // slice 一份——Buffer 底下的内存池可能被复用
     const similarity = cosine(questionVec, chunkVec.slice());
     const known = bestPerPage.get(row.page_path);
@@ -635,15 +637,16 @@ node -e "const{DatabaseSync}=require('node:sqlite');const db=new DatabaseSync('d
 
 #### 常见问题排查
 
-| 你遇到的问题                   | 大概率是什么原因           | 怎么解决                                                                                                                 |
-| ------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `DatabaseSync is not defined`  | Node.js 版本 < 22.5        | `node --version` 确认版本。如果 < 22.5，去 nodejs.org 升级                                                               |
-| 点评 Agent 返回的不是 JSON     | 模型没有严格按输出格式返回 | 在 System Prompt 里加强约束。或者后续引入 Tool Calling，用 `response_format: { type: "json_object" }` 参数强制 JSON 输出 |
-| `fs.existsSync` 找不到讲稿文件 | 路径拼接不对               | 确认 `llm-wiki/concepts/` 文件夹存在。确认 `moduleId` 和文件名（去掉 `.md`）一致                                         |
-| 数据库文件 `dev.db` 找不到     | 文件创建在当前工作目录     | `new DatabaseSync("dev.db")` 会在 `process.cwd()` 下创建文件。确认你在项目根目录启动的 `npm run dev`                     |
-| `Buffer is not defined`     | client component 里引了 server 代码   | `src/lib/retrieve.ts` 用了 `node:sqlite` 和 `Buffer`，只能被 `route.ts`（服务端）引用。 |
+| 你遇到的问题                   | 大概率是什么原因                    | 怎么解决                                                                                                                 |
+| ------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `DatabaseSync is not defined`  | Node.js 版本 < 22.5                 | `node --version` 确认版本。如果 < 22.5，去 nodejs.org 升级                                                               |
+| 点评 Agent 返回的不是 JSON     | 模型没有严格按输出格式返回          | 在 System Prompt 里加强约束。或者后续引入 Tool Calling，用 `response_format: { type: "json_object" }` 参数强制 JSON 输出 |
+| `fs.existsSync` 找不到讲稿文件 | 路径拼接不对                        | 确认 `llm-wiki/concepts/` 文件夹存在。确认 `moduleId` 和文件名（去掉 `.md`）一致                                         |
+| 数据库文件 `dev.db` 找不到     | 文件创建在当前工作目录              | `new DatabaseSync("dev.db")` 会在 `process.cwd()` 下创建文件。确认你在项目根目录启动的 `npm run dev`                     |
+| `Buffer is not defined`        | client component 里引了 server 代码 | `src/lib/retrieve.ts` 用了 `node:sqlite` 和 `Buffer`，只能被 `route.ts`（服务端）引用。                                  |
 
 > 🔖 **存档检查点**：第三斧全绿——RAG 注入、向量索引、混合检索、引用卡片、掌握度存库、点评 Agent 打分。到此为止，你的单机版教学平台已经是一个完整的 AI 应用了：
+>
 > ```bash
 > git add -A && git commit -m "第三斧完成：RAG 知识注入 + 向量索引 + 混合检索 + SQLite 存档 + 点评 Agent"
 > ```

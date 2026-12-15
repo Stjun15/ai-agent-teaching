@@ -64,17 +64,19 @@ git --version
 如果终端提示 `'git' 不是内部或外部命令`，说明你还没装 Git，按下面的步骤装：
 
 **Windows：**
+
 1. 打开浏览器，访问 **https://git-scm.com/download/win**，下载安装包
 2. 一路「Next」用默认选项。安装过程中看到「Adjusting your PATH environment」这一页时，确保选的是 **"Git from the command line and also from 3rd-party software"**（默认就是这一项，不用改）
 3. 安装完成后，**关掉终端重新打开**，再敲 `git --version` 确认
 
 **Mac：**
+
 - 终端里敲 `xcode-select --install`，按弹窗提示操作即可（这是最快的方式）
 - 如果上面的命令不行，去 **https://git-scm.com/download/mac** 下载安装包
 
 装好之后关掉终端重开，再敲 `git --version` 确认输出了版本号。
 
-*为什么要现在装？下一步创建项目之后，第五步就要 `git init` 初始化仓库。没有装 Git，后面每个存档检查点都走不通。*
+_为什么要现在装？下一步创建项目之后，第五步就要 `git init` 初始化仓库。没有装 Git，后面每个存档检查点都走不通。_
 
 #### 第三步：创建项目
 
