@@ -14,6 +14,9 @@ export default defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    // 部署打包产物（含自带的 node_modules 与 .next 副本），不是源码。
+    // 与 tsconfig.json 的 exclude 是同一份清单，两边必须同步。
+    "dist/**",
     // Vitest 覆盖率产物（不入库）。HTML 报告里的内联 JS 会被当成源码扫。
     "coverage/**",
     "next-env.d.ts",
