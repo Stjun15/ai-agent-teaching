@@ -36,12 +36,16 @@ function TestHook({ onMount }: { onMount: (c: Ctrl) => void }) {
 function makeBlockingFetch() {
   let resolve!: () => void;
   let reject!: (e: Error) => void;
-  const pending = new Promise<void>((res, rej) => { resolve = res; reject = rej; });
+  const pending = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
 
   return {
     fetch: ((_url: unknown, init?: RequestInit) => {
       const signal = init?.signal as AbortSignal | undefined;
-      if (signal?.aborted) return Promise.reject(new DOMException("Aborted", "AbortError"));
+      if (signal?.aborted)
+        return Promise.reject(new DOMException("Aborted", "AbortError"));
       if (signal) {
         signal.addEventListener("abort", () =>
           reject(new DOMException("Aborted", "AbortError")),

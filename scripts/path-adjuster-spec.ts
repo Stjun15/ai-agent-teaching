@@ -10,7 +10,12 @@ import { test } from "node:test";
 
 import { analyzePath } from "@/lib/agent/path-adjuster";
 import type { AdjusterInput } from "@/lib/agent/path-adjuster";
-import type { ErrorRecord, LearningPath, Mastery, PathAdjustment } from "@/lib/db/types";
+import type {
+  ErrorRecord,
+  LearningPath,
+  Mastery,
+  PathAdjustment,
+} from "@/lib/db/types";
 
 function hoursAgo(h: number): string {
   return new Date(Date.now() - h * 3600 * 1000).toISOString();
@@ -205,7 +210,9 @@ test("同一概念累计错题 ≥3 → 预警", () => {
   const input: AdjusterInput = {
     studentId: "s1",
     conceptId: "agent-loop",
-    mastery: [{ conceptId: "agent-loop", score: 2, errorCount: 4 }] as Mastery[],
+    mastery: [
+      { conceptId: "agent-loop", score: 2, errorCount: 4 },
+    ] as Mastery[],
     errors: [],
     path: {
       studentId: "s1",
@@ -224,7 +231,9 @@ test("错题 < 3 → 不触发", () => {
   const input: AdjusterInput = {
     studentId: "s1",
     conceptId: "agent-loop",
-    mastery: [{ conceptId: "agent-loop", score: 2, errorCount: 2 }] as Mastery[],
+    mastery: [
+      { conceptId: "agent-loop", score: 2, errorCount: 2 },
+    ] as Mastery[],
     errors: [],
     path: {
       studentId: "s1",
@@ -246,7 +255,9 @@ test("掌握度 ≥4 且未完成 → 建议跳过", () => {
   const input: AdjusterInput = {
     studentId: "s1",
     conceptId: "agent-loop",
-    mastery: [{ conceptId: "agent-loop", score: 4, errorCount: 0 }] as Mastery[],
+    mastery: [
+      { conceptId: "agent-loop", score: 4, errorCount: 0 },
+    ] as Mastery[],
     errors: [],
     path: {
       studentId: "s1",
@@ -266,7 +277,9 @@ test("掌握度 < 4 → 不触发", () => {
   const input: AdjusterInput = {
     studentId: "s1",
     conceptId: "agent-loop",
-    mastery: [{ conceptId: "agent-loop", score: 3, errorCount: 0 }] as Mastery[],
+    mastery: [
+      { conceptId: "agent-loop", score: 3, errorCount: 0 },
+    ] as Mastery[],
     errors: [],
     path: {
       studentId: "s1",
@@ -284,7 +297,9 @@ test("已完成的模块不触发跳过", () => {
   const input: AdjusterInput = {
     studentId: "s1",
     conceptId: "agent-loop",
-    mastery: [{ conceptId: "agent-loop", score: 5, errorCount: 0 }] as Mastery[],
+    mastery: [
+      { conceptId: "agent-loop", score: 5, errorCount: 0 },
+    ] as Mastery[],
     errors: [],
     path: {
       studentId: "s1",
@@ -314,7 +329,11 @@ test("7 天内同 reason 不重复产出", () => {
       studentId: "s1",
       modules: [{ moduleId: "agent-loop", status: "in_progress" }],
       adjustments: [
-        { date: hoursAgo(1), reason: "概念「agent-loop」掌握度已达 5/5（优秀档），但模块未完成", action: "skip" },
+        {
+          date: hoursAgo(1),
+          reason: "概念「agent-loop」掌握度已达 5/5（优秀档），但模块未完成",
+          action: "skip",
+        },
       ] as PathAdjustment[],
     } as unknown as LearningPath,
   };
@@ -336,7 +355,11 @@ test("7 天前的旧调整不阻止新产出", () => {
       studentId: "s1",
       modules: [{ moduleId: "agent-loop", status: "in_progress" }],
       adjustments: [
-        { date: daysAgo(10), reason: "概念「agent-loop」掌握度已达 5/5（优秀档），但模块未完成", action: "skip" },
+        {
+          date: daysAgo(10),
+          reason: "概念「agent-loop」掌握度已达 5/5（优秀档），但模块未完成",
+          action: "skip",
+        },
       ] as PathAdjustment[],
     } as unknown as LearningPath,
   };

@@ -100,7 +100,10 @@ test("clear → 重置所有字段", () => {
   useCodeStore.setState({
     code: "x",
     validationStatus: "done",
-    validationResult: makeValidationResult({ totalScore: 100, isCorrect: true }),
+    validationResult: makeValidationResult({
+      totalScore: 100,
+      isCorrect: true,
+    }),
     attempt: 3,
   });
 
@@ -119,14 +122,20 @@ test("selectIsPassed：未校验 → false", () => {
 
 test("selectIsPassed：isCorrect=true → true", () => {
   useCodeStore.setState({
-    validationResult: makeValidationResult({ totalScore: 100, isCorrect: true }),
+    validationResult: makeValidationResult({
+      totalScore: 100,
+      isCorrect: true,
+    }),
   });
   assert.equal(selectIsPassed(useCodeStore.getState()), true);
 });
 
 test("selectIsPassed：isCorrect=false → false", () => {
   useCodeStore.setState({
-    validationResult: makeValidationResult({ totalScore: 50, isCorrect: false }),
+    validationResult: makeValidationResult({
+      totalScore: 50,
+      isCorrect: false,
+    }),
   });
   assert.equal(selectIsPassed(useCodeStore.getState()), false);
 });

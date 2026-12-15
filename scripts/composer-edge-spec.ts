@@ -99,7 +99,10 @@ test("Shift+Enter → 插入换行，不发送", async () => {
 
   // 校验内容含换行符
   const content = (fetchCalls[0].body as { content: string }).content;
-  assert.ok(content.includes("\n"), `发送内容应含换行符，实际: ${JSON.stringify(content)}`);
+  assert.ok(
+    content.includes("\n"),
+    `发送内容应含换行符，实际: ${JSON.stringify(content)}`,
+  );
   assert.ok(content.includes("第一行"), `应含第一行，实际: ${content}`);
 });
 

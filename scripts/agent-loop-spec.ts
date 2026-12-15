@@ -25,16 +25,13 @@ import type { SSEEvent, SSEStream } from "@/lib/sse-server";
 // =========================================================================
 
 test("composeUserPrompt：仅 prompt 无代码 → 原样返回", () => {
-  assert.equal(
-    composeUserPrompt({ prompt: "什么是变量？" }),
-    "什么是变量？",
-  );
+  assert.equal(composeUserPrompt({ prompt: "什么是变量？" }), "什么是变量？");
 });
 
 test("composeUserPrompt：有代码 → 拼入代码围栏与说明", () => {
   const result = composeUserPrompt({
     prompt: "请点评我的代码",
-    code: 'const x = 1;',
+    code: "const x = 1;",
   });
   assert.ok(result.includes("请点评我的代码"));
   assert.ok(result.includes("我写的代码"));
@@ -54,10 +51,7 @@ test("composeUserPrompt：显式 language → 围栏用指定语言", () => {
 });
 
 test("composeUserPrompt：空代码 → 等价无代码", () => {
-  assert.equal(
-    composeUserPrompt({ prompt: "hello", code: "" }),
-    "hello",
-  );
+  assert.equal(composeUserPrompt({ prompt: "hello", code: "" }), "hello");
   assert.equal(
     composeUserPrompt({ prompt: "hello", code: "   \n  " }),
     "hello",
@@ -73,9 +67,7 @@ test("composeHistory：空历史 → 空串", () => {
 });
 
 test("composeHistory：单轮历史 → 含标签", () => {
-  const result = composeHistory([
-    { role: "student", content: "什么是闭包？" },
-  ]);
+  const result = composeHistory([{ role: "student", content: "什么是闭包？" }]);
   assert.ok(result.includes("学生：什么是闭包？"));
   assert.ok(result.includes("对话"));
 });
@@ -154,7 +146,10 @@ class RecordingStream implements SSEStream {
  * switch(event.type) → stream.send(SSEEvent)。这里按 loop.ts 逐字
  * 复刻映射逻辑，保证测试对象与源码一致。
  */
-import { filterThinkingDelta, flushThinking } from "@/lib/agent/thinking-filter";
+import {
+  filterThinkingDelta,
+  flushThinking,
+} from "@/lib/agent/thinking-filter";
 
 const THINKING_STEP = "思考";
 

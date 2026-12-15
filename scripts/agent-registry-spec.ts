@@ -20,7 +20,11 @@ test("SKILLS 包含全部 8 项 SKILL_IDS", () => {
   for (const id of SKILL_IDS) {
     assert.ok(id in SKILLS, `缺 Skill: ${id}`);
   }
-  assert.equal(Object.keys(SKILLS).length, SKILL_IDS.length, "不应有多余 Skill");
+  assert.equal(
+    Object.keys(SKILLS).length,
+    SKILL_IDS.length,
+    "不应有多余 Skill",
+  );
 });
 
 test("每个 Skill 的 id 与键名一致", () => {
@@ -113,7 +117,11 @@ test("AGENTS 包含全部 4 项 AGENT_IDS", () => {
   for (const id of AGENT_IDS) {
     assert.ok(id in AGENTS, `缺 Agent: ${id}`);
   }
-  assert.equal(Object.keys(AGENTS).length, AGENT_IDS.length, "不应有多余 Agent");
+  assert.equal(
+    Object.keys(AGENTS).length,
+    AGENT_IDS.length,
+    "不应有多余 Agent",
+  );
 });
 
 test("每个 Agent 的 id / label / systemPrompt 非空", () => {
@@ -135,40 +143,63 @@ test("铁律：每个 Agent 的 defaultSkill 在 allowedSkills 中", () => {
 
 test("每个 Agent 的 allowedSkills 非空", () => {
   for (const def of Object.values(AGENTS)) {
-    assert.ok(
-      def.allowedSkills.length > 0,
-      `${def.id}: allowedSkills 为空`,
-    );
+    assert.ok(def.allowedSkills.length > 0, `${def.id}: allowedSkills 为空`);
   }
 });
 
 test("teacher Agent 允许讲解+可视化+答疑", () => {
   const teacher = AGENTS.teacher;
-  assert.ok((teacher.allowedSkills as readonly string[]).includes("explain-concept"));
-  assert.ok((teacher.allowedSkills as readonly string[]).includes("trigger-visualization"));
-  assert.ok((teacher.allowedSkills as readonly string[]).includes("answer-question"));
+  assert.ok(
+    (teacher.allowedSkills as readonly string[]).includes("explain-concept"),
+  );
+  assert.ok(
+    (teacher.allowedSkills as readonly string[]).includes(
+      "trigger-visualization",
+    ),
+  );
+  assert.ok(
+    (teacher.allowedSkills as readonly string[]).includes("answer-question"),
+  );
   assert.equal(teacher.defaultSkill, "explain-concept");
 });
 
 test("reviewer Agent 允许四种校验+可视化", () => {
   const reviewer = AGENTS.reviewer;
-  assert.ok((reviewer.allowedSkills as readonly string[]).includes("validate-prompt"));
-  assert.ok((reviewer.allowedSkills as readonly string[]).includes("validate-tool"));
-  assert.ok((reviewer.allowedSkills as readonly string[]).includes("validate-code"));
-  assert.ok((reviewer.allowedSkills as readonly string[]).includes("validate-qa"));
-  assert.ok((reviewer.allowedSkills as readonly string[]).includes("trigger-visualization"));
+  assert.ok(
+    (reviewer.allowedSkills as readonly string[]).includes("validate-prompt"),
+  );
+  assert.ok(
+    (reviewer.allowedSkills as readonly string[]).includes("validate-tool"),
+  );
+  assert.ok(
+    (reviewer.allowedSkills as readonly string[]).includes("validate-code"),
+  );
+  assert.ok(
+    (reviewer.allowedSkills as readonly string[]).includes("validate-qa"),
+  );
+  assert.ok(
+    (reviewer.allowedSkills as readonly string[]).includes(
+      "trigger-visualization",
+    ),
+  );
 });
 
 test("examiner Agent 只允许出题", () => {
   const examiner = AGENTS.examiner;
   assert.equal(examiner.allowedSkills.length, 1);
-  assert.ok((examiner.allowedSkills as readonly string[]).includes("generate-question"));
+  assert.ok(
+    (examiner.allowedSkills as readonly string[]).includes("generate-question"),
+  );
 });
 
 test("assistant Agent 允许答疑+讲解", () => {
   const assistant = AGENTS.assistant;
-  assert.ok((assistant.allowedSkills as readonly string[]).includes("answer-question"));
-  assert.ok((assistant.allowedSkills as readonly string[]).includes("explain-concept"));
+  assert.ok(
+    (assistant.allowedSkills as readonly string[]).includes("answer-question"),
+  );
+  assert.ok(
+    (assistant.allowedSkills as readonly string[]).includes("explain-concept"),
+  );
 });
 
 test("getAgent 正常取值", () => {

@@ -120,11 +120,14 @@ test("beginTurn → 插入学生消息 + 状态转 streaming", () => {
 
 test("第一条 beginTurn 自动生成标题（取前 30 字）", () => {
   useFloatingChatStore.getState().createSession();
-  useFloatingChatStore.getState().beginTurn("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890");
-
-  const session = useFloatingChatStore
+  useFloatingChatStore
     .getState()
-    .sessions[useFloatingChatStore.getState().activeSessionId!];
+    .beginTurn("ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890");
+
+  const session =
+    useFloatingChatStore.getState().sessions[
+      useFloatingChatStore.getState().activeSessionId!
+    ];
   assert.equal(session.title.length, 30);
 });
 
@@ -133,14 +136,16 @@ test("非第一条 beginTurn 不覆盖标题", () => {
   useFloatingChatStore.getState().beginTurn("第一句标题");
   useFloatingChatStore.getState().completeTurn("ignored");
 
-  const titleBefore = useFloatingChatStore
-    .getState()
-    .sessions[useFloatingChatStore.getState().activeSessionId!].title;
+  const titleBefore =
+    useFloatingChatStore.getState().sessions[
+      useFloatingChatStore.getState().activeSessionId!
+    ].title;
 
   useFloatingChatStore.getState().beginTurn("第二句不应改标题");
-  const titleAfter = useFloatingChatStore
-    .getState()
-    .sessions[useFloatingChatStore.getState().activeSessionId!].title;
+  const titleAfter =
+    useFloatingChatStore.getState().sessions[
+      useFloatingChatStore.getState().activeSessionId!
+    ].title;
 
   assert.equal(titleAfter, titleBefore);
 });
@@ -161,7 +166,13 @@ test("appendToken：存在流式助手 → 追加到现有消息", () => {
         ...s.sessions[sessionId],
         messages: [
           ...s.sessions[sessionId].messages,
-          { id: streamingMsgId, role: "assistant" as const, content: "", status: "streaming" as const, createdAt: new Date().toISOString() },
+          {
+            id: streamingMsgId,
+            role: "assistant" as const,
+            content: "",
+            status: "streaming" as const,
+            createdAt: new Date().toISOString(),
+          },
         ],
       },
     },
@@ -170,9 +181,7 @@ test("appendToken：存在流式助手 → 追加到现有消息", () => {
   useFloatingChatStore.getState().appendToken("你好", "ignored");
   useFloatingChatStore.getState().appendToken("世界", "ignored");
 
-  const messages = useFloatingChatStore
-    .getState()
-    .sessions[sessionId].messages;
+  const messages = useFloatingChatStore.getState().sessions[sessionId].messages;
   const assistant = messages.find((m) => m.id === streamingMsgId);
   assert.ok(assistant);
   assert.equal(assistant.content, "你好世界");
@@ -187,9 +196,10 @@ test("appendToken：无流式助手 → 新建一条流式消息", () => {
 
   useFloatingChatStore.getState().appendToken("新内容", "msg_new");
 
-  const session = useFloatingChatStore
-    .getState()
-    .sessions[useFloatingChatStore.getState().activeSessionId!];
+  const session =
+    useFloatingChatStore.getState().sessions[
+      useFloatingChatStore.getState().activeSessionId!
+    ];
   const last = session.messages[session.messages.length - 1];
   assert.ok(last);
   assert.equal(last.role, "assistant");
@@ -211,7 +221,13 @@ test("completeTurn → 流式助手转 done，状态回 idle", () => {
         ...s.sessions[sessionId],
         messages: [
           ...s.sessions[sessionId].messages,
-          { id: "a1", role: "assistant" as const, content: "答案", status: "streaming" as const, createdAt: new Date().toISOString() },
+          {
+            id: "a1",
+            role: "assistant" as const,
+            content: "答案",
+            status: "streaming" as const,
+            createdAt: new Date().toISOString(),
+          },
         ],
       },
     },
@@ -219,9 +235,7 @@ test("completeTurn → 流式助手转 done，状态回 idle", () => {
 
   useFloatingChatStore.getState().completeTurn("a1");
 
-  const messages = useFloatingChatStore
-    .getState()
-    .sessions[sessionId].messages;
+  const messages = useFloatingChatStore.getState().sessions[sessionId].messages;
   const assistant = messages.find((m) => m.id === "a1");
   assert.ok(assistant);
   assert.equal(assistant.status, "done");
@@ -242,7 +256,13 @@ test("failTurn → 流式助手转 error，记录错误信息", () => {
         ...s.sessions[sessionId],
         messages: [
           ...s.sessions[sessionId].messages,
-          { id: "a1", role: "assistant" as const, content: "部分", status: "streaming" as const, createdAt: new Date().toISOString() },
+          {
+            id: "a1",
+            role: "assistant" as const,
+            content: "部分",
+            status: "streaming" as const,
+            createdAt: new Date().toISOString(),
+          },
         ],
       },
     },
@@ -274,7 +294,13 @@ test("abortTurn → 流式助手转 done（非 error），状态回 idle", () =>
         ...s.sessions[sessionId],
         messages: [
           ...s.sessions[sessionId].messages,
-          { id: "a1", role: "assistant" as const, content: "中", status: "streaming" as const, createdAt: new Date().toISOString() },
+          {
+            id: "a1",
+            role: "assistant" as const,
+            content: "中",
+            status: "streaming" as const,
+            createdAt: new Date().toISOString(),
+          },
         ],
       },
     },
