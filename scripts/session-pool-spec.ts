@@ -81,8 +81,18 @@ test("getOrCreateHandle 首次调用 → 调用 factory，poolSize=1", async () 
 
 test("同 sessionId 且 systemPrompt 与 tools 无变化 → 复用，不再调用 factory", async () => {
   const opts = { systemPrompt: "你是助教", tools: ["calc"] };
-  const h1 = await getOrCreateHandle("s1", opts, noopListener, stubFactory("A"));
-  const h2 = await getOrCreateHandle("s1", opts, noopListener, stubFactory("B"));
+  const h1 = await getOrCreateHandle(
+    "s1",
+    opts,
+    noopListener,
+    stubFactory("A"),
+  );
+  const h2 = await getOrCreateHandle(
+    "s1",
+    opts,
+    noopListener,
+    stubFactory("B"),
+  );
   assert.equal(poolSize(), 1);
   assert.equal(MockHandle.instances, 1, "复用 handle，factory 不重复调用");
   assert.equal(h1, h2, "同一 handle 对象");
@@ -145,7 +155,12 @@ test("不同 sessionId → 各自独立，不互相销毁", async () => {
 
 test("复用场景下 → 换绑订阅", async () => {
   const opts = { systemPrompt: "你是助教" };
-  const h1 = await getOrCreateHandle("s1", opts, noopListener, stubFactory("A"));
+  const h1 = await getOrCreateHandle(
+    "s1",
+    opts,
+    noopListener,
+    stubFactory("A"),
+  );
 
   // 模拟上一轮订阅过一个真实 listener
   const mock1 = h1 as MockHandle;

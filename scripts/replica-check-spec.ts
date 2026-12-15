@@ -23,10 +23,7 @@ import {
 
 // ── 辅助：读取 skill 文件 ──
 function readSkillFile(name: string): string {
-  return readFileSync(
-    new URL(`../skills/${name}.md`, import.meta.url),
-    "utf8",
-  );
+  return readFileSync(new URL(`../skills/${name}.md`, import.meta.url), "utf8");
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -108,7 +105,11 @@ test("parseAgentTool 正确解析 Phase 2 第二斧 Agent 工具", () => {
   const result = parseAgentTool(raw);
 
   assert.ok(result.intro.length > 10);
-  assert.equal(result.codeSections.length, 2, "必须有两个代码段：工具 Schema + 执行函数");
+  assert.equal(
+    result.codeSections.length,
+    2,
+    "必须有两个代码段：工具 Schema + 执行函数",
+  );
 
   // 工具 Schema
   const schema = result.codeSections[0];
@@ -226,7 +227,11 @@ test("isStandalonePhase 边界：Phase 0/1 返回 true", () => {
 
 test("isStandalonePhase 边界：Phase 2+ 返回 false", () => {
   for (const idx of [2, 3, 4, 5, 6, 10]) {
-    assert.equal(isStandalonePhase(idx), false, `phase ${idx} 应为 Agent 工具模式`);
+    assert.equal(
+      isStandalonePhase(idx),
+      false,
+      `phase ${idx} 应为 Agent 工具模式`,
+    );
   }
 });
 
@@ -273,7 +278,11 @@ for (const { idx, name, mode } of [
     const raw = readSkillFile(fileId);
 
     // 每个文件必须有标题和 intro 段落
-    assert.match(raw, /^# .+\r?\n\r?\n[\s\S]+?\r?\n---\r?\n/m, `${name} 缺少标题 + --- 分隔线`);
+    assert.match(
+      raw,
+      /^# .+\r?\n\r?\n[\s\S]+?\r?\n---\r?\n/m,
+      `${name} 缺少标题 + --- 分隔线`,
+    );
 
     if (mode === "standalone") {
       const result = parseStandaloneScript(raw);
@@ -281,15 +290,26 @@ for (const { idx, name, mode } of [
       assert.ok(result.script.length > 100, `${name} 脚本内容过短`);
       assert.match(result.script, /import /, `${name} 脚本必须含 import 语句`);
       assert.ok(result.runInstructions.length > 0, `${name} 缺少「怎么运行」`);
-      assert.ok(result.expectedOutput.length > 0, `${name} 缺少「你会看到什么」`);
+      assert.ok(
+        result.expectedOutput.length > 0,
+        `${name} 缺少「你会看到什么」`,
+      );
     } else {
       const result = parseAgentTool(raw);
       assert.ok(result.intro.length > 10, `${name} intro 过短`);
       assert.equal(result.codeSections.length, 2, `${name} 必须有 2 个代码段`);
       assert.equal(result.codeSections[0].title, "工具 Schema");
-      assert.match(result.codeSections[0].code, /type.*"function"/, `${name} Schema 缺少 type: "function"`);
+      assert.match(
+        result.codeSections[0].code,
+        /type.*"function"/,
+        `${name} Schema 缺少 type: "function"`,
+      );
       assert.equal(result.codeSections[1].title, "执行函数");
-      assert.match(result.codeSections[1].code, /async function/, `${name} 执行函数缺少 async function`);
+      assert.match(
+        result.codeSections[1].code,
+        /async function/,
+        `${name} 执行函数缺少 async function`,
+      );
       assert.ok(result.installSteps.length > 0, `${name} 缺少安装步骤`);
       assert.ok(result.usage.length > 0, `${name} 缺少使用方法`);
     }
