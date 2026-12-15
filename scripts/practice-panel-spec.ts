@@ -33,7 +33,12 @@ interface FetchCall {
 }
 
 let fetchCalls: FetchCall[] = [];
-let fetchResponder: ((url: string, body: Record<string, unknown>) => Response | Promise<Response>) | null = null;
+let fetchResponder:
+  | ((
+      url: string,
+      body: Record<string, unknown>,
+    ) => Response | Promise<Response>)
+  | null = null;
 
 beforeEach(() => {
   fetchCalls = [];
@@ -72,9 +77,15 @@ afterEach(() => {
 // 工具
 // ---------------------------------------------------------------------------
 
-function questionResp(questions: Array<{
-  id: string; type: string; difficulty: number; question: string; options?: string[];
-}>) {
+function questionResp(
+  questions: Array<{
+    id: string;
+    type: string;
+    difficulty: number;
+    question: string;
+    options?: string[];
+  }>,
+) {
   return {
     questions: questions.map((q) => ({
       ...q,
@@ -130,14 +141,23 @@ test("点击生成练习题 → 调 generate-question → 显示题目", async (
       return new Response(
         JSON.stringify(
           questionResp([
-            { id: "q1", type: "选择题", difficulty: 2, question: "1+1=?", options: ["2", "3"] },
+            {
+              id: "q1",
+              type: "选择题",
+              difficulty: 2,
+              question: "1+1=?",
+              options: ["2", "3"],
+            },
             { id: "q2", type: "简答题", difficulty: 3, question: "解释闭包" },
           ]),
         ),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -176,7 +196,10 @@ test("出题兜底 → 显示错误提示，不展示题目", async () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -188,10 +211,7 @@ test("出题兜底 → 显示错误提示，不展示题目", async () => {
   });
 
   await waitFor(() => {
-    assert.ok(
-      screen.getByText(/没能连上出题模型/),
-      "应显示兜底提示",
-    );
+    assert.ok(screen.getByText(/没能连上出题模型/), "应显示兜底提示");
     assert.ok(screen.getByText("生成练习题"), "应回到 idle 按钮");
   });
 });
@@ -212,7 +232,13 @@ test("作答后提交 → 逐题评分 → 显示结果", async () => {
       return new Response(
         JSON.stringify(
           questionResp([
-            { id: "q1", type: "选择题", difficulty: 1, question: "Q1?", options: ["A", "B"] },
+            {
+              id: "q1",
+              type: "选择题",
+              difficulty: 1,
+              question: "Q1?",
+              options: ["A", "B"],
+            },
           ]),
         ),
         { status: 200, headers: { "Content-Type": "application/json" } },
@@ -227,7 +253,10 @@ test("作答后提交 → 逐题评分 → 显示结果", async () => {
         headers: { "Content-Type": "application/json" },
       });
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -279,7 +308,10 @@ test("未作答就提交 → 提示未完成", async () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -298,10 +330,7 @@ test("未作答就提交 → 提示未完成", async () => {
   });
 
   await waitFor(() => {
-    assert.ok(
-      screen.getByText(/还有.*道题没作答/),
-      "应提示还有题没做",
-    );
+    assert.ok(screen.getByText(/还有.*道题没作答/), "应提示还有题没做");
   });
 
   // 状态应仍在 answering
@@ -324,13 +353,21 @@ test("简答题可输入文本", async () => {
       return new Response(
         JSON.stringify(
           questionResp([
-            { id: "q1", type: "简答题", difficulty: 2, question: "说明 TypeScript 的泛型用法" },
+            {
+              id: "q1",
+              type: "简答题",
+              difficulty: 2,
+              question: "说明 TypeScript 的泛型用法",
+            },
           ]),
         ),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -343,9 +380,13 @@ test("简答题可输入文本", async () => {
 
   await waitFor(() => screen.getByPlaceholderText("写下你的答案…"));
 
-  const textarea = screen.getByPlaceholderText("写下你的答案…") as HTMLTextAreaElement;
+  const textarea = screen.getByPlaceholderText(
+    "写下你的答案…",
+  ) as HTMLTextAreaElement;
   await act(async () => {
-    fireEvent.change(textarea, { target: { value: "泛型允许函数在调用时确定类型。" } });
+    fireEvent.change(textarea, {
+      target: { value: "泛型允许函数在调用时确定类型。" },
+    });
   });
 
   assert.equal(textarea.value, "泛型允许函数在调用时确定类型。");
@@ -367,7 +408,13 @@ test("评分兜底 → 显示「有题目没能连上评分模型」", async () 
       return new Response(
         JSON.stringify(
           questionResp([
-            { id: "q1", type: "选择题", difficulty: 1, question: "Q?", options: ["A", "B"] },
+            {
+              id: "q1",
+              type: "选择题",
+              difficulty: 1,
+              question: "Q?",
+              options: ["A", "B"],
+            },
           ]),
         ),
         { status: 200, headers: { "Content-Type": "application/json" } },
@@ -386,7 +433,10 @@ test("评分兜底 → 显示「有题目没能连上评分模型」", async () 
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -409,10 +459,7 @@ test("评分兜底 → 显示「有题目没能连上评分模型」", async () 
   });
 
   await waitFor(() => {
-    assert.ok(
-      screen.getByText(/没能连上评分模型/),
-      "应显示评分兜底警告",
-    );
+    assert.ok(screen.getByText(/没能连上评分模型/), "应显示评分兜底警告");
   });
 });
 
@@ -426,15 +473,26 @@ test("第二次出题复用初始会话", async () => {
   fetchResponder = (url, _body) => {
     if (url === "/api/session") {
       sessionCallCount++;
-      return new Response(JSON.stringify({ sessionId: `sess-${sessionCallCount}` }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ sessionId: `sess-${sessionCallCount}` }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
     if (url === "/api/agent/generate-question") {
       return new Response(
         JSON.stringify(
-          questionResp([{ id: "q1", type: "选择题", difficulty: 1, question: "Q?", options: ["A", "B"] }]),
+          questionResp([
+            {
+              id: "q1",
+              type: "选择题",
+              difficulty: 1,
+              question: "Q?",
+              options: ["A", "B"],
+            },
+          ]),
         ),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
@@ -445,7 +503,10 @@ test("第二次出题复用初始会话", async () => {
         headers: { "Content-Type": "application/json" },
       });
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -506,15 +567,27 @@ test("有掌握度记录 → generate-question 携带 difficulty", async () => {
       });
     }
     if (url === "/api/agent/generate-question") {
-      difficultySent = (body as Record<string, unknown>).difficulty as number | undefined;
+      difficultySent = (body as Record<string, unknown>).difficulty as
+        number | undefined;
       return new Response(
         JSON.stringify(
-          questionResp([{ id: "q1", type: "选择题", difficulty: 4, question: "难题?", options: ["A", "B"] }]),
+          questionResp([
+            {
+              id: "q1",
+              type: "选择题",
+              difficulty: 4,
+              question: "难题?",
+              options: ["A", "B"],
+            },
+          ]),
         ),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -546,12 +619,23 @@ test("无掌握度记录 → generate-question 不携带 difficulty", async () =
       difficultySent = (body as Record<string, unknown>).difficulty;
       return new Response(
         JSON.stringify(
-          questionResp([{ id: "q1", type: "选择题", difficulty: 1, question: "基础题?", options: ["A", "B"] }]),
+          questionResp([
+            {
+              id: "q1",
+              type: "选择题",
+              difficulty: 1,
+              question: "基础题?",
+              options: ["A", "B"],
+            },
+          ]),
         ),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -589,7 +673,15 @@ test("评分中题目 locked → 控件 disabled", async () => {
     if (url === "/api/agent/generate-question") {
       return new Response(
         JSON.stringify(
-          questionResp([{ id: "q1", type: "简答题", difficulty: 1, question: "L?", options: [] }]),
+          questionResp([
+            {
+              id: "q1",
+              type: "简答题",
+              difficulty: 1,
+              question: "L?",
+              options: [],
+            },
+          ]),
         ),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
@@ -600,7 +692,10 @@ test("评分中题目 locked → 控件 disabled", async () => {
         gradeGate.resolve = resolve;
       });
     }
-    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response("{}", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   };
 
   await act(async () => {
@@ -614,7 +709,9 @@ test("评分中题目 locked → 控件 disabled", async () => {
   await waitFor(() => screen.getByPlaceholderText("写下你的答案…"));
 
   // 输入答案
-  const textarea = screen.getByPlaceholderText("写下你的答案…") as HTMLTextAreaElement;
+  const textarea = screen.getByPlaceholderText(
+    "写下你的答案…",
+  ) as HTMLTextAreaElement;
   await act(async () => {
     fireEvent.change(textarea, { target: { value: "答案" } });
   });
@@ -626,13 +723,17 @@ test("评分中题目 locked → 控件 disabled", async () => {
 
   // 等 grading 阶段
   await waitFor(() => {
-    const locked = screen.getByPlaceholderText("写下你的答案…") as HTMLTextAreaElement;
+    const locked = screen.getByPlaceholderText(
+      "写下你的答案…",
+    ) as HTMLTextAreaElement;
     assert.equal(locked.disabled, true, "评分中 textarea 应 disabled");
   });
 
   // 释放 Promise，让测试干净收尾
-  gradeGate.resolve?.(new Response(JSON.stringify(gradeResp(true, 80)), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
-  }));
+  gradeGate.resolve?.(
+    new Response(JSON.stringify(gradeResp(true, 80)), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
 });
