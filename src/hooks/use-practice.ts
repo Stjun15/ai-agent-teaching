@@ -179,11 +179,9 @@ export function usePractice(moduleId: string) {
 
   const setAnswer = useCallback(
     (questionId: string, value: string) => {
-      usePracticeStore
-        .getState()
-        .patch(moduleId, (record) => ({
-          answers: { ...record.answers, [questionId]: value },
-        }));
+      usePracticeStore.getState().patch(moduleId, (record) => ({
+        answers: { ...record.answers, [questionId]: value },
+      }));
     },
     [moduleId],
   );
