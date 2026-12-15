@@ -50,7 +50,8 @@ test("接线层真的调用点评端点，且会话先建后用", () => {
   );
   // 会话的创建必须先于点评请求 —— 文本顺序在这里就是执行顺序。
   assert.ok(
-    pipeline.indexOf('/api/session"') < pipeline.indexOf('/api/agent/validate"'),
+    pipeline.indexOf('/api/session"') <
+      pipeline.indexOf('/api/agent/validate"'),
     "会话创建必须出现在点评调用之前（首次提交时先开会话）",
   );
   // 兜底标记在组件层消费：管线回传，面板明说「这次分数不算数」。
@@ -105,12 +106,14 @@ test("工作区常驻当前步横幅（切步反馈不能只靠左栏高亮）",
     /LEARNING_STEPS\.find\(\(step\) => step\.id === currentStepId\)/,
     "横幅数据必须来自 LEARNING_STEPS —— 在模块元数据之外抄步骤表是禁忌",
   );
-  // 2026-11-27 restyle 在 JSX 里插了 `{" "}`（5cff449），正则需容忍 JSX
-  // 表达式占位：空白节点与空格等价。
+  // 2026-11-27 restyle 在 JSX 里插了 `{" "}`（5cff449）；2026-12-15 又把
+  // 横幅合并进 PageHeader 的 eyebrow，并改成模板字符串插值。两种写法都
+  // 真实渲染「第 N / 7 步 · 名称」，断言盯渲染结果而非 JSX 语法形态。
+  // 浏览器实测（§5.3）：/learn/agent-loop 页头确实显示该横幅。
   assert.match(
     workspace,
-    /第 \{stepIndex\(currentStep\.id\) \+ 1\} \/ \{LEARNING_STEPS\.length\}\s*\{\s*"\s*"\s*\}\s*步/,
-    "中栏必须常驻「第 N / 7 步 · 名称」横幅，只换左栏高亮不算切步反馈",
+    /eyebrow=[\s\S]{0,200}?第 \$\{stepIndex\(currentStep\.id\) \+ 1\} \/ \$\{LEARNING_STEPS\.length\} 步 · \$\{currentStep\.label\}/,
+    "页头 eyebrow 必须常驻「第 N / 7 步 · 名称」横幅，只换左栏高亮不算切步反馈",
   );
 });
 
