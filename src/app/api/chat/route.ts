@@ -337,9 +337,8 @@ export async function POST(req: Request): Promise<Response> {
   // 跑静态核验。采集文件由前端经请求转发（sessionStorage → collectedFiles），
   // 工厂闭包持有 —— 工具读的是**本次请求**带进来的数据，服务端不落盘。
   if (parsed.data.collectedFiles) {
-    const { createVerifyPhaseTool } = await import(
-      "@/lib/agent/tools/verify-phase"
-    );
+    const { createVerifyPhaseTool } =
+      await import("@/lib/agent/tools/verify-phase");
     // phaseHint = 子页面 ?phase=N 的真值，工具据此纠偏模型的 phaseIndex。
     const tool = createVerifyPhaseTool(
       parsed.data.collectedFiles,

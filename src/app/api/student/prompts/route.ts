@@ -40,12 +40,9 @@ export async function GET(request: Request): Promise<Response> {
 
   const rawOffset = Number(params.get("offset"));
   const offset =
-    Number.isFinite(rawOffset) && rawOffset >= 0
-      ? Math.floor(rawOffset)
-      : 0;
+    Number.isFinite(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset) : 0;
 
-  const moduleId =
-    params.get("moduleId")?.trim() || null;
+  const moduleId = params.get("moduleId")?.trim() || null;
 
   try {
     const [history, total, moduleIds] = await Promise.all([
