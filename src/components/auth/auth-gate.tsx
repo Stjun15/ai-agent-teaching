@@ -15,8 +15,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    // /pricing（定价）是公开页，与内联脚本（layout.tsx）同步放行。
-    if (pathname.startsWith("/auth") || pathname === "/pricing") return;
+    // /pricing（定价）与 /verify（证书公开核验）是公开页，
+    // 与内联脚本（layout.tsx）同步放行。
+    if (
+      pathname.startsWith("/auth") ||
+      pathname === "/pricing" ||
+      pathname === "/verify" ||
+      pathname.startsWith("/verify/")
+    )
+      return;
     if (currentAuthToken()) return;
     const dest =
       pathname === "/"

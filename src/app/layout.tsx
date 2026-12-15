@@ -40,9 +40,16 @@ export default function RootLayout({
             __html: `
 (function() {
   var path = window.location.pathname;
-  // /pricing（定价）面向评委与访客，与 /auth 一样不需要登录。
+  // /pricing（定价）与 /verify（证书公开核验）面向评委与访客，
+  // 与 /auth 一样不需要登录。
   // 两处登录门（这里 + AuthGate）必须同步放行，缺一处都会被弹回 /auth。
-  if (path.startsWith("/auth") || path === "/pricing") return;
+  if (
+    path.startsWith("/auth") ||
+    path === "/pricing" ||
+    path === "/verify" ||
+    path.startsWith("/verify/")
+  )
+    return;
   var token = localStorage.getItem("ai-teaching:authToken");
   if (token && token.length > 0) return;
   var dest = path === "/" ? "/auth" : "/auth?redirect=" + encodeURIComponent(path);
