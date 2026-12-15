@@ -108,7 +108,9 @@ export const promptHistoryDb = {
       ? [studentId, moduleId, limit, offset]
       : [studentId, limit, offset];
     const sql = `SELECT * FROM prompt_history ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`;
-    const rows = getDb().prepare(sql).all(...params);
+    const rows = getDb()
+      .prepare(sql)
+      .all(...params);
     return (rows as Row[]).map(mapPrompt);
   },
 
@@ -122,11 +124,11 @@ export const promptHistoryDb = {
     const where = moduleId
       ? "WHERE student_id = ? AND module_id = ?"
       : "WHERE student_id = ?";
-    const params: string[] = moduleId
-      ? [studentId, moduleId]
-      : [studentId];
+    const params: string[] = moduleId ? [studentId, moduleId] : [studentId];
     const sql = `SELECT COUNT(*) as cnt FROM prompt_history ${where}`;
-    const row = getDb().prepare(sql).get(...params) as Row | undefined;
+    const row = getDb()
+      .prepare(sql)
+      .get(...params) as Row | undefined;
     return asNumber(row?.cnt ?? 0);
   },
 

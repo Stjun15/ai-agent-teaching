@@ -74,9 +74,7 @@ function checkFileRule(
       results.push({
         label: `  └ ${pattern.label}`,
         ok: matched,
-        detail: matched
-          ? `已检测到（${path}）`
-          : `未找到——${pattern.fix}`,
+        detail: matched ? `已检测到（${path}）` : `未找到——${pattern.fix}`,
       });
     }
   }
@@ -168,7 +166,10 @@ export function formatReport(report: VerifyReport): string {
     }
   }
   if (report.passed === report.total && !report.sparse) {
-    lines.push("", `✅ ${report.phaseTitle}静态检查全部通过！完成上面的运行验证后，这些证据可以填进验收清单。`);
+    lines.push(
+      "",
+      `✅ ${report.phaseTitle}静态检查全部通过！完成上面的运行验证后，这些证据可以填进验收清单。`,
+    );
   }
   return lines.join("\n");
 }

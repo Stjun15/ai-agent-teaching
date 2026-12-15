@@ -45,9 +45,7 @@ export interface AppendAnchorInput {
 }
 
 export type LedgerBreakReason =
-  | "HEIGHT_GAP"
-  | "PREV_HASH_MISMATCH"
-  | "ENTRY_HASH_MISMATCH";
+  "HEIGHT_GAP" | "PREV_HASH_MISMATCH" | "ENTRY_HASH_MISMATCH";
 
 export type LedgerVerification =
   | { ok: true; height: number; headHash: string }
@@ -97,7 +95,9 @@ export async function appendCertificateAnchor(
   const db = getDb();
 
   const existing = db
-    .prepare("SELECT * FROM certificate_ledger WHERE certificate_uid = ? LIMIT 1")
+    .prepare(
+      "SELECT * FROM certificate_ledger WHERE certificate_uid = ? LIMIT 1",
+    )
     .get(input.certificateUid);
   if (existing) return mapEntry(existing as Row);
 
@@ -149,7 +149,9 @@ export async function findLedgerEntry(
   certificateUid: string,
 ): Promise<LedgerEntry | null> {
   const row = getDb()
-    .prepare("SELECT * FROM certificate_ledger WHERE certificate_uid = ? LIMIT 1")
+    .prepare(
+      "SELECT * FROM certificate_ledger WHERE certificate_uid = ? LIMIT 1",
+    )
     .get(certificateUid);
   return row ? mapEntry(row as Row) : null;
 }
