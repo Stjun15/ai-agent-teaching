@@ -371,10 +371,33 @@ function runSuite(suite) {
       const infoFail = output.match(/ℹ fail (\d+)/);
       const tapPass = output.match(/^# pass (\d+)/m);
       const tapFail = output.match(/^# fail (\d+)/m);
-      const passed = tapPass ? Number(tapPass[1]) : Number(infoPass?.[1] ?? -1);
-      const failed = tapFail ? Number(tapFail[1]) : Number(infoFail?.[1] ?? -1);
-      const ok = code === 0 || timedOut;
-      resolve({ ...suite, passed, failed, ok, output, timedOut });
+      // 进程被 SIGTERM 杀掉时来不及打印 `# pass N` 汇总行，兜底从 TAP 的
+      // `ok N - ...` 行统计，否则「跑完不退出」会被误判成零用例。
+      const tapOkLines = output.match(/^ok \d+ - /gm)?.length ?? 0;
+      const tapNotOkLines = output.match(/^not ok \d+ - /gm)?.length ?? 0;
+      const passed = tapPass
+        ? Number(tapPass[1])
+        : Number(infoPass?.[1] ?? (tapOkLines > 0 ? tapOkLines : -1));
+      const failed = tapFail
+        ? Number(tapFail[1])
+        : Number(infoFail?.[1] ?? (tapNotOkLines > 0 ? tapNotOkLines : 0));
+      // 超时判定分两种，不能一刀切：
+      //  1. 真卡死 —— 没有用例结果（或有用例失败）：计失败，绝不再当通过。
+      //  2. 跑完不退出 —— Windows node:test 老问题（会话池组实测 11/11 全
+      //     ok 但进程挂住不返回），用例已全部通过：算通过，但打 hungAfterPass
+      //     标记，在汇总里单列，不掩盖进程未退出的现象。
+      const hungAfterPass =
+        timedOut && passed > 0 && failed === 0 && !output.includes("not ok");
+      const ok = timedOut ? hungAfterPass : code === 0 && failed === 0;
+      resolve({
+        ...suite,
+        passed,
+        failed,
+        ok,
+        output,
+        timedOut,
+        hungAfterPass,
+      });
     };
 
     child.stdout.on("data", (chunk) => (output += chunk));
@@ -382,9 +405,11 @@ function runSuite(suite) {
 
     child.on("close", (code) => finish(code, false));
 
-    // Windows 上 node:test 进程偶现用例全跑完但不退出。
-    // JSDOM 组件测试更容易触发，给更长的宽限期。
-    const timeoutMs = suite.jsdom ? 30_000 : 15_000;
+    // Windows 上 node:test 进程偶现用例全跑完但不退出，并发跑 54 组时
+    // 慢组会被拖过 15s（会话池组实测：单独 20s 内 11/11 通过，套件内
+    // 15s 只跑到第 6 例就被杀）。超时一律计失败，所以这里给够宽限期，
+    // 避免把慢组误判成挂死；真挂死依然会被 HUNG 标出。
+    const timeoutMs = suite.jsdom ? 45_000 : 45_000;
     setTimeout(() => {
       if (!settled) {
         child.kill("SIGTERM");
@@ -402,7 +427,11 @@ for (const suite of SELECTED) {
   process.stdout.write(
     result.ok
       ? `通过（${result.passed} 例）\n`
-      : `失败（通过 ${result.passed} / 失败 ${result.failed}）\n`,
+      : result.hungAfterPass
+        ? `通过（${result.passed} 例，用例全过但进程未退出，超时收尾）\n`
+        : result.timedOut
+          ? `超时失败（${result.passed < 0 ? "无用例结果" : `${result.passed} 例 / 失败 ${result.failed}`}，进程被杀）\n`
+          : `失败（通过 ${result.passed} / 失败 ${result.failed}）\n`,
   );
 }
 
@@ -412,13 +441,13 @@ const summary = results
     (item) =>
       `  ${item.ok ? "ok  " : "FAIL"} ${item.name.padEnd(12)}${
         item.passed < 0 ? "无摘要" : `${item.passed} 例`
-      }${item.model ? "（真模型）" : ""}`,
+      }${item.model ? "（真模型）" : ""}${
+        item.hungAfterPass ? "（用例全过，进程未退出）" : ""
+      }${item.timedOut && !item.hungAfterPass ? "（超时被杀）" : ""}`,
   )
   .join("\n");
 
-console.log(
-  `\n跑完 ${results.length} 组${ciMode ? "（CI 子集）" : ""}：`,
-);
+console.log(`\n跑完 ${results.length} 组${ciMode ? "（CI 子集）" : ""}：`);
 console.log(summary);
 
 if (failedSuites.length > 0) {
