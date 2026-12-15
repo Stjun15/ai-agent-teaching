@@ -148,9 +148,7 @@ function replaceMessage(
   return next;
 }
 
-function settleStreaming(
-  messages: FloatingMessage[],
-): FloatingMessage[] {
+function settleStreaming(messages: FloatingMessage[]): FloatingMessage[] {
   let changed = false;
   const next = messages.map((m) => {
     if (m.role === "assistant" && m.status === "streaming") {
@@ -258,7 +256,9 @@ export const useFloatingChatStore = create<FloatingChatState>()(
             delete next[sessionId];
             const order = s.sessionOrder.filter((id) => id !== sessionId);
             const activeId =
-              s.activeSessionId === sessionId ? (order[0] ?? null) : s.activeSessionId;
+              s.activeSessionId === sessionId
+                ? (order[0] ?? null)
+                : s.activeSessionId;
             return {
               sessions: next,
               sessionOrder: order,
@@ -308,7 +308,11 @@ export const useFloatingChatStore = create<FloatingChatState>()(
           return turn.id;
         },
 
-        appendAgentToken: (turnId: string, content: string, thread: number): void => {
+        appendAgentToken: (
+          turnId: string,
+          content: string,
+          thread: number,
+        ): void => {
           set((state) => ({
             agentThreads: {
               ...state.agentThreads,
@@ -321,7 +325,10 @@ export const useFloatingChatStore = create<FloatingChatState>()(
           }));
         },
 
-        appendAgentResult: (result: AgentTurn["result"], thread: number): string => {
+        appendAgentResult: (
+          result: AgentTurn["result"],
+          thread: number,
+        ): string => {
           const turn: AgentTurn = {
             id: newId(),
             role: "result",
@@ -337,8 +344,7 @@ export const useFloatingChatStore = create<FloatingChatState>()(
           return turn.id;
         },
 
-        clearAgentTurns: () =>
-          set((state) => ({ ...state, agentThreads: {} })),
+        clearAgentTurns: () => set((state) => ({ ...state, agentThreads: {} })),
 
         beginTurn: (content: string): string => {
           get().ensureSession();
@@ -374,10 +380,14 @@ export const useFloatingChatStore = create<FloatingChatState>()(
             if (streaming) {
               return updateActiveSession((session) => ({
                 ...session,
-                messages: replaceMessage(session.messages, streaming.id, (m) => ({
-                  ...m,
-                  content: m.content + content,
-                })),
+                messages: replaceMessage(
+                  session.messages,
+                  streaming.id,
+                  (m) => ({
+                    ...m,
+                    content: m.content + content,
+                  }),
+                ),
               }));
             }
             return updateActiveSession((session) => ({
@@ -404,10 +414,14 @@ export const useFloatingChatStore = create<FloatingChatState>()(
               return {
                 ...updateActiveSession((session) => ({
                   ...session,
-                  messages: replaceMessage(session.messages, streaming.id, (m) => ({
-                    ...m,
-                    status: "done",
-                  })),
+                  messages: replaceMessage(
+                    session.messages,
+                    streaming.id,
+                    (m) => ({
+                      ...m,
+                      status: "done",
+                    }),
+                  ),
                 })),
                 status: "idle" as const,
               };
@@ -424,10 +438,14 @@ export const useFloatingChatStore = create<FloatingChatState>()(
               return {
                 ...updateActiveSession((session) => ({
                   ...session,
-                  messages: replaceMessage(session.messages, streaming.id, (m) => ({
-                    ...m,
-                    status: "error",
-                  })),
+                  messages: replaceMessage(
+                    session.messages,
+                    streaming.id,
+                    (m) => ({
+                      ...m,
+                      status: "error",
+                    }),
+                  ),
                 })),
                 status: "error",
                 errorMessage,
@@ -445,10 +463,14 @@ export const useFloatingChatStore = create<FloatingChatState>()(
               return {
                 ...updateActiveSession((session) => ({
                   ...session,
-                  messages: replaceMessage(session.messages, streaming.id, (m) => ({
-                    ...m,
-                    status: "done",
-                  })),
+                  messages: replaceMessage(
+                    session.messages,
+                    streaming.id,
+                    (m) => ({
+                      ...m,
+                      status: "done",
+                    }),
+                  ),
                 })),
                 status: "idle" as const,
               };
@@ -509,7 +531,11 @@ export const useFloatingChatStore = create<FloatingChatState>()(
         // 学生在阶段线程里看不到旧核验对话，但数据不丢。
         const legacy = (p as { agentTurns?: AgentTurn[] }).agentTurns;
         if (legacy && !p.agentThreads) {
-          return { ...current, ...p, agentThreads: { [REVIEW_THREAD]: legacy } };
+          return {
+            ...current,
+            ...p,
+            agentThreads: { [REVIEW_THREAD]: legacy },
+          };
         }
         return { ...current, ...p };
       },

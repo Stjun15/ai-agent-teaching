@@ -547,21 +547,23 @@ export const useSessionStore = create<SessionState>()(
         tokenBuffer.clear();
         return set((state) => {
           const now = new Date().toISOString();
-          const studentMessage = options?.silent === true
-            ? null
-            : {
-                id: newId(),
-                role: "student" as const,
-                content,
-                status: "done" as const,
-                citations: [] as Citation[],
-                createdAt: now,
-                ...(options?.step !== undefined ? { step: options.step } : {}),
-                ...(options?.images !== undefined &&
-                options.images.length > 0
-                  ? { images: options.images }
-                  : {}),
-              };
+          const studentMessage =
+            options?.silent === true
+              ? null
+              : {
+                  id: newId(),
+                  role: "student" as const,
+                  content,
+                  status: "done" as const,
+                  citations: [] as Citation[],
+                  createdAt: now,
+                  ...(options?.step !== undefined
+                    ? { step: options.step }
+                    : {}),
+                  ...(options?.images !== undefined && options.images.length > 0
+                    ? { images: options.images }
+                    : {}),
+                };
 
           return {
             messages: [
@@ -574,9 +576,7 @@ export const useSessionStore = create<SessionState>()(
                 status: "streaming" as const,
                 citations: [] as Citation[],
                 createdAt: now,
-                ...(options?.step !== undefined
-                  ? { step: options.step }
-                  : {}),
+                ...(options?.step !== undefined ? { step: options.step } : {}),
               },
             ],
             status: "streaming",
@@ -878,9 +878,7 @@ export const useSessionStore = create<SessionState>()(
           try {
             const key = `${name}:${currentStudentId()}`;
             const raw = localStorage.getItem(key);
-            return raw
-              ? (JSON.parse(raw) as Record<string, unknown>)
-              : null;
+            return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
           } catch {
             return null;
           }

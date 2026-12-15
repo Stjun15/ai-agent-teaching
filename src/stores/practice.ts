@@ -55,7 +55,9 @@ export interface PracticeStore {
   /** 局部更新某个模块的记录；没有记录时先建一份空记录再合并。 */
   patch: (
     moduleId: string,
-    patch: Partial<PracticeRecord> | ((record: PracticeRecord) => Partial<PracticeRecord>),
+    patch:
+      | Partial<PracticeRecord>
+      | ((record: PracticeRecord) => Partial<PracticeRecord>),
   ) => void;
 }
 
@@ -79,8 +81,7 @@ export const usePracticeStore = create<PracticeStore>((set) => ({
   patch: (moduleId, patch) =>
     set((state) => {
       const current = state.byModule[moduleId] ?? EMPTY_PRACTICE;
-      const next =
-        typeof patch === "function" ? patch(current) : patch;
+      const next = typeof patch === "function" ? patch(current) : patch;
       return {
         byModule: {
           ...state.byModule,
