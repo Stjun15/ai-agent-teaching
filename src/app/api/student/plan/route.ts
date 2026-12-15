@@ -1,7 +1,11 @@
 /**
  * GET / PUT /api/student/plan —— 当前学员的合作档位
  *
- * GET 返回当前档位与该档权益；PUT 切换档位（真实写库、按身份限流）。
+ * GET 返回当前档位与该档权益；PUT 只允许**免费切回个人档**。
+ *
+ * 机构 / 企业档不能靠这个端点直接点开：付款后由运营方发一次性激活码，
+ * 学员去 POST /api/activation/redeem 开通（真实写库、按身份限流）。
+ * 这样「付费后发码」才有实际约束力，前端按钮也不能绕过。
  *
  * 档位决定报告解锁范围，但**不决定模型**：模型由部署方 env 配置，
  * 一次部署一个档位口径，与本项目既有模型配置模式一致。
@@ -45,6 +49,14 @@ export async function PUT(request: Request): Promise<Response> {
   const parsed = UpdatePlanSchema.safeParse(raw);
   if (!parsed.success) {
     return jsonError("INVALID_INPUT", "档位取值不合法。");
+  }
+
+  // 付费档必须走激活码；这里即便收到合法 plan id 也拒绝，防止前端绕过 UI。
+  if (parsed.data.plan !== "personal") {
+    return jsonError(
+      "FORBIDDEN",
+      "机构 / 企业档需使用激活码开通，请使用定价页的激活码入口。",
+    );
   }
 
   try {

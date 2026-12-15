@@ -8,7 +8,7 @@
  * 2. **隔离性** —— 一个学生超限不该牵连另一个学生；一个端点超限不该牵连另一个
  *    端点。这条容易在实现里悄悄写错（例如键忘了拼学生、或窗口被共用），
  *    而症状是「别人被限流」这种极难排查的投诉。
- * 3. **接线未回退** —— 七个受限端点都得真的调用限流，且 scope 与路由对得上。
+ * 3. **接线未回退** —— 每个受限端点都得真的调用限流，且 scope 与路由对得上。
  *
  * 为什么 `now` 可注入
  * ----------------
@@ -234,6 +234,8 @@ test("规则表覆盖全部受限端点，且额度与窗口为正", () => {
     "account-update",
     // 合作档位切换，2026-12-15 补。
     "plan-switch",
+    // 激活码兑换，2026-12-15 补。
+    "activation-redeem",
   ];
   assert.deepEqual(
     Object.keys(RATE_LIMIT_RULES).sort(),
@@ -288,6 +290,11 @@ const ROUTE_SCOPES: { file: string; scope: string; key: string }[] = [
   {
     file: "src/app/api/student/plan/route.ts",
     scope: "plan-switch",
+    key: "身份",
+  },
+  {
+    file: "src/app/api/activation/redeem/route.ts",
+    scope: "activation-redeem",
     key: "身份",
   },
 ];
