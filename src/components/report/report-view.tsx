@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronDown, RefreshCw } from "lucide-react";
 
+import { PlanGatedReport } from "@/components/report/plan-gated-report";
 import { Button } from "@/components/ui/button";
 import { SkeletonGrid } from "@/components/ui/skeleton-card";
 import {
@@ -119,6 +120,7 @@ export function ReportView() {
 
   return (
     <div className="flex flex-col gap-6">
+      <PlanGatedReport report={report} />
       <ReportExport report={report} />
       <ReportSections report={report} />
 

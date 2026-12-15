@@ -96,6 +96,36 @@ export function ReportSections({ report }: { report: ReportResponse }) {
         </div>
       </section>
 
+      {/* ---------- 成果 CTA ---------- */}
+      <section
+        aria-label="我的成果"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 px-5 py-4"
+      >
+        <Award className="size-6 shrink-0 text-primary-ink" strokeWidth={1.8} />
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold text-foreground">
+            把这份报告变成一张证书
+          </p>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+            12 讲达标后即可领取；证书内容哈希可公开核验。
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Link
+            href="/certificate"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary-strong px-3.5 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            查看我的证书 <ArrowRight className="size-3.5" />
+          </Link>
+          <Link
+            href="/verify"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40"
+          >
+            验证证书 <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      </section>
+
       {/* ---------- 子能力 ---------- */}
       <section aria-label="子能力">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
