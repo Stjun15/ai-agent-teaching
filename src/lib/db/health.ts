@@ -30,8 +30,44 @@ import {
  */
 export const EXPECTED_BUSINESS_TABLES = 15;
 
+/**
+ * 仓库内应存在的全部迁移文件（按文件名排序）。
+ *
+ * 为什么把清单写进代码而不是运行时 `readdirSync`：
+ * - 服务端代码做动态目录读取会触发打包器追踪整个项目（见 `sqlite.ts` 的 turbopackIgnore 注释）；
+ * - 清单是确定性的，配一条单测钉住「清单 === migrations 目录实际文件」即可防漂移。
+ *
+ * 历史上 `004_audit` / `005_audit_score_columns` / `006_teacher_simulation` 只在库里
+ * 有应用记录、源码无文件，故不在清单中；缺文件只影响空库重放，不影响已迁移的库。
+ */
+export const EXPECTED_MIGRATION_IDS = [
+  "001_init.sql",
+  "002_auth.sql",
+  "002_lecture_cache.sql",
+  "003_knowledge_embeddings.sql",
+  "006_review_schedule.sql",
+  "007_replica_embeddings.sql",
+  "008_certificates.sql",
+  "009_certificate_ledger.sql",
+  "010_certificate_dual_record.sql",
+  "011_forum.sql",
+  "012_forum_lesson_posts.sql",
+  "013_forum_images.sql",
+  "014_forum_areas.sql",
+  "015_account_avatar.sql",
+  "016_student_plan.sql",
+  "017_activation_codes.sql",
+  "018_forum_course_seed_time.sql",
+] as const;
+
+/** 返回「仓库应有但库里尚未应用」的迁移 id 列表（按清单顺序）。 */
+export function findMissingMigrations(applied: readonly string[]): string[] {
+  const appliedSet = new Set(applied);
+  return EXPECTED_MIGRATION_IDS.filter((id) => !appliedSet.has(id));
+}
+
 export interface DatabaseHealth {
-  /** 库可用且业务表数量达标 */
+  /** 库可用、业务表数量达标且迁移已跑到最新 */
   ok: boolean;
   /** 库文件是否已存在（本检查不会创建它） */
   initialized: boolean;
@@ -41,6 +77,8 @@ export interface DatabaseHealth {
   businessTables: number;
   /** 已应用的迁移 id */
   migrations: string[];
+  /** 仓库应有但库里缺失的迁移 id（空数组 = 迁移已最新） */
+  missingMigrations: string[];
   /** 不可用时的原因，面向运维可读 */
   error?: string;
 }
@@ -62,6 +100,7 @@ export function checkDatabaseHealth(): DatabaseHealth {
       file,
       businessTables: 0,
       migrations: [],
+      missingMigrations: [...EXPECTED_MIGRATION_IDS],
       error: `库文件 ${file} 不存在，请先执行 pnpm db:migrate`,
     };
   }
@@ -71,8 +110,26 @@ export function checkDatabaseHealth(): DatabaseHealth {
       (name) => name !== MIGRATION_TABLE,
     ).length;
     const migrations = listAppliedMigrationIds();
+    const missingMigrations = findMissingMigrations(migrations);
     const ok =
-      businessTables >= EXPECTED_BUSINESS_TABLES && migrations.length > 0;
+      businessTables >= EXPECTED_BUSINESS_TABLES &&
+      migrations.length > 0 &&
+      missingMigrations.length === 0;
+
+    const problems: string[] = [];
+    if (businessTables < EXPECTED_BUSINESS_TABLES) {
+      problems.push(
+        `业务表 ${businessTables} 张（期望 ≥ ${EXPECTED_BUSINESS_TABLES}）`,
+      );
+    }
+    if (migrations.length === 0) {
+      problems.push("尚未应用任何迁移");
+    }
+    if (missingMigrations.length > 0) {
+      problems.push(
+        `缺少迁移 ${missingMigrations.length} 个（${missingMigrations.join("、")}）`,
+      );
+    }
 
     return {
       ok,
@@ -80,9 +137,10 @@ export function checkDatabaseHealth(): DatabaseHealth {
       file,
       businessTables,
       migrations,
+      missingMigrations,
       error: ok
         ? undefined
-        : `业务表 ${businessTables} 张（期望 ≥ ${EXPECTED_BUSINESS_TABLES}）、已应用迁移 ${migrations.length} 条，请检查是否漏跑 pnpm db:migrate`,
+        : `${problems.join("；")}，请检查是否漏跑 pnpm db:migrate`,
     };
   } catch (error) {
     return {
@@ -91,6 +149,7 @@ export function checkDatabaseHealth(): DatabaseHealth {
       file,
       businessTables: 0,
       migrations: [],
+      missingMigrations: [...EXPECTED_MIGRATION_IDS],
       error: error instanceof Error ? error.message : String(error),
     };
   }
