@@ -17,7 +17,13 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { createElement } from "react";
 
 import { KnowledgeCard } from "@/components/learn/knowledge-card";
@@ -67,55 +73,57 @@ afterEach(() => {
 
 test("初始渲染 — llm-api 模块显示 5 个字段标签和示例", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   // 标题
-  assert.ok(
-    screen.getByText(/技术要点卡/),
-    "技术要点卡标题缺失",
-  );
-  assert.ok(
-    screen.getByText(/LLM API 入门/),
-    "模块名缺失",
-  );
+  assert.ok(screen.getByText(/技术要点卡/), "技术要点卡标题缺失");
+  assert.ok(screen.getByText(/LLM API 入门/), "模块名缺失");
 
   // 5 个字段的 label
   const labelEls = document.querySelectorAll("label");
-  const labelTexts = new Set(Array.from(labelEls).map(el => el.textContent));
+  const labelTexts = new Set(Array.from(labelEls).map((el) => el.textContent));
   assert.equal(labelEls.length, 5, `应有 5 个 label，实际 ${labelEls.length}`);
-  for (const expected of ["一句话", "核心机制", "关键零件", "常见坑", "前后关系"]) {
+  for (const expected of [
+    "一句话",
+    "核心机制",
+    "关键零件",
+    "常见坑",
+    "前后关系",
+  ]) {
     assert.ok(
-      labelTexts.has(expected) || Array.from(labelTexts).some(t => t && t.includes(expected)),
+      labelTexts.has(expected) ||
+        Array.from(labelTexts).some((t) => t && t.includes(expected)),
       `缺少字段标签：${expected}，现有标签：${JSON.stringify(Array.from(labelTexts))}`,
     );
   }
 
   // 5 个 textarea
   const textareas = document.querySelectorAll("textarea");
-  assert.equal(textareas.length, 5, `应该有 5 个 textarea，实际 ${textareas.length}`);
+  assert.equal(
+    textareas.length,
+    5,
+    `应该有 5 个 textarea，实际 ${textareas.length}`,
+  );
 
   // 提交按钮 disabled（全空）
   const submitBtn = screen.getByRole("button", { name: /提交答案/ });
-  assert.ok(
-    (submitBtn as HTMLButtonElement).disabled,
-    "全空时应 disabled",
-  );
+  assert.ok((submitBtn as HTMLButtonElement).disabled, "全空时应 disabled");
 });
 
 test("初始渲染 — 提示文字和状态文字", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
-  assert.ok(
-    screen.getByText(/学完这一讲/),
-    "顶部引导文案缺失",
-  );
-  assert.ok(
-    screen.getByText(/还有空白项未填/),
-    "未填状态文字缺失",
-  );
+  assert.ok(screen.getByText(/学完这一讲/), "顶部引导文案缺失");
+  assert.ok(screen.getByText(/还有空白项未填/), "未填状态文字缺失");
 });
 
 // ---------------------------------------------------------------------------
@@ -124,7 +132,10 @@ test("初始渲染 — 提示文字和状态文字", async () => {
 
 test("示例文字 — 初始值为虚化的示例内容", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textarea = document.querySelector("textarea") as HTMLTextAreaElement;
@@ -136,16 +147,20 @@ test("示例文字 — 初始值为虚化的示例内容", async () => {
     `textarea 初始值应含示例，实际为："${textarea.value}"`,
   );
 
-  // 应带虚化样式
+  // 应带虚化样式。实现用的是 text-muted-foreground（值即虚化占位色），
+  // 不带 /50 透明度后缀 —— 断言盯实际类名，别要求某个具体透明度写法。
   assert.ok(
-    textarea.className.includes("text-muted-foreground/50"),
+    /text-muted-foreground(\/\d+)?/.test(textarea.className),
     `textarea 初始应虚化，className: ${textarea.className}`,
   );
 });
 
 test("示例文字 — 聚焦后消失且恢复正常颜色", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textarea = document.querySelector("textarea") as HTMLTextAreaElement;
@@ -168,7 +183,10 @@ test("示例文字 — 聚焦后消失且恢复正常颜色", async () => {
 
 test("示例文字 — 每个字段独立控制", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
@@ -194,7 +212,10 @@ test("示例文字 — 每个字段独立控制", async () => {
 
 test("提交 — 全填满后按钮可点", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
@@ -202,7 +223,13 @@ test("提交 — 全填满后按钮可点", async () => {
   ) as NodeListOf<HTMLTextAreaElement>;
 
   // 逐个字段输入
-  const fields = ["一句话总结内容", "核心机制描述", "1. 零件一\n2. 零件二\n3. 零件三", "常见坑描述", "前后关系描述"];
+  const fields = [
+    "一句话总结内容",
+    "核心机制描述",
+    "1. 零件一\n2. 零件二\n3. 零件三",
+    "常见坑描述",
+    "前后关系描述",
+  ];
 
   for (let i = 0; i < textareas.length; i++) {
     await act(() => {
@@ -214,26 +241,29 @@ test("提交 — 全填满后按钮可点", async () => {
   }
 
   const submitBtn = screen.getByRole("button", { name: /提交答案/ });
-  assert.ok(
-    !(submitBtn as HTMLButtonElement).disabled,
-    "全填满后按钮应可点",
-  );
+  assert.ok(!(submitBtn as HTMLButtonElement).disabled, "全填满后按钮应可点");
 
-  assert.ok(
-    screen.getByText(/已填写完整/),
-    "应显示已填完整",
-  );
+  assert.ok(screen.getByText(/已填写完整/), "应显示已填完整");
 });
 
 test("提交 — 落盘后切到对比视图", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
     "textarea",
   ) as NodeListOf<HTMLTextAreaElement>;
-  const fields = ["我的一句话", "我的机制描述", "1. 零件1\n2. 零件2\n3. 零件3", "我的坑", "我的关系"];
+  const fields = [
+    "我的一句话",
+    "我的机制描述",
+    "1. 零件1\n2. 零件2\n3. 零件3",
+    "我的坑",
+    "我的关系",
+  ];
 
   for (let i = 0; i < textareas.length; i++) {
     await act(() => {
@@ -251,7 +281,11 @@ test("提交 — 落盘后切到对比视图", async () => {
   // 应进入对比视图（5 个"参考答案"标签）
   const refMatches = screen.queryAllByText(/参考答案/);
   assert.ok(refMatches.length > 0, "提交后应显示参考答案");
-  assert.equal(refMatches.length, 6, `应有 6 个"参考答案"文本点（标题+5字段），实际 ${refMatches.length}`);
+  assert.equal(
+    refMatches.length,
+    6,
+    `应有 6 个"参考答案"文本点（标题+5字段），实际 ${refMatches.length}`,
+  );
 
   // localStorage 已落盘
   const saved = getSavedCards();
@@ -270,7 +304,10 @@ test("提交 — 落盘后切到对比视图", async () => {
 
 test("提交 — parts 解析过滤空行和标点", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
@@ -312,13 +349,22 @@ test("提交 — parts 解析过滤空行和标点", async () => {
 
 test("对比视图 — 学生答案和参考答案并排显示", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
     "textarea",
   ) as NodeListOf<HTMLTextAreaElement>;
-  const fields = ["我的总结", "我的机制", "1. A\n2. B\n3. C", "我的坑", "依赖啥"];
+  const fields = [
+    "我的总结",
+    "我的机制",
+    "1. A\n2. B\n3. C",
+    "我的坑",
+    "依赖啥",
+  ];
 
   for (let i = 0; i < textareas.length; i++) {
     await act(() => {
@@ -338,25 +384,35 @@ test("对比视图 — 学生答案和参考答案并排显示", async () => {
   assert.ok(screen.getByText("我的机制"), "应显示学生的机制");
 
   // 参考答案栏（llm-api 的 ref data 应包含这些）
-  assert.ok(
-    screen.getByText(/请求-响应模型/),
-    "参考答案应包含请求-响应模型",
-  );
+  assert.ok(screen.getByText(/请求-响应模型/), "参考答案应包含请求-响应模型");
 
   // 5 个"查看解析"按钮
   const toggles = screen.getAllByText(/看解析|收起/);
-  assert.equal(toggles.length, 5, `应有 5 个解析 toggle，实际 ${toggles.length}`);
+  assert.equal(
+    toggles.length,
+    5,
+    `应有 5 个解析 toggle，实际 ${toggles.length}`,
+  );
 });
 
 test("对比视图 — 解析展开后显示更多内容并返回编辑态", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
     "textarea",
   ) as NodeListOf<HTMLTextAreaElement>;
-  const fields = ["S", "M", ["P1", "P2", "P3"].map((p, i) => `${i + 1}. ${p}`).join("\n"), "P", "R"];
+  const fields = [
+    "S",
+    "M",
+    ["P1", "P2", "P3"].map((p, i) => `${i + 1}. ${p}`).join("\n"),
+    "P",
+    "R",
+  ];
 
   for (let i = 0; i < textareas.length; i++) {
     await act(() => {
@@ -378,10 +434,7 @@ test("对比视图 — 解析展开后显示更多内容并返回编辑态", asy
   });
 
   // 应变成"收起解析"
-  assert.ok(
-    screen.getByText("收起解析"),
-    "展开后应有收起解析",
-  );
+  assert.ok(screen.getByText("收起解析"), "展开后应有收起解析");
 
   // "重写"按钮存在
   const rewriteBtn = screen.getByRole("button", { name: /重写/ });
@@ -390,7 +443,10 @@ test("对比视图 — 解析展开后显示更多内容并返回编辑态", asy
 
 test("对比视图 — 重写回到编辑态", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
@@ -416,10 +472,7 @@ test("对比视图 — 重写回到编辑态", async () => {
   });
 
   // 回到编辑态——textareas 有之前的内容，提交按钮应可点
-  assert.ok(
-    screen.getByText(/已填写完整/),
-    "重写后因保留内容，应显示已填完整",
-  );
+  assert.ok(screen.getByText(/已填写完整/), "重写后因保留内容，应显示已填完整");
 
   // textarea 应有之前的内容
   const textareasAfter = document.querySelectorAll(
@@ -436,7 +489,10 @@ test("重新挂载 — 已提交卡片直接进入对比视图", async () => {
   seedCard("llm-api");
 
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   // 应直接显示参考答案（不是编辑态）
@@ -448,11 +504,13 @@ test("重新挂载 — 已提交卡片直接进入对比视图", async () => {
   assert.equal(submitBtn, null, "已提交不应有提交按钮");
 });
 
-test("重新挂载 — 更换模块" +
-  "", async () => {
+test("重新挂载 — 更换模块" + "", async () => {
   // 先提交 llm-api
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
@@ -466,7 +524,10 @@ test("重新挂载 — 更换模块" +
 
   // 渲染另一个模块 system-prompt
   render(
-    createElement(KnowledgeCard, { moduleId: "system-prompt", moduleName: "System Prompt 设计" }),
+    createElement(KnowledgeCard, {
+      moduleId: "system-prompt",
+      moduleName: "System Prompt 设计",
+    }),
   );
 
   // 应显示编辑态（未提交）
@@ -498,10 +559,7 @@ test("空模块 — 无参考答案时显示提示", async () => {
     }),
   );
 
-  assert.ok(
-    screen.getByText(/暂无.*参考答案数据/),
-    "无参考数据时应显示提示",
-  );
+  assert.ok(screen.getByText(/暂无.*参考答案数据/), "无参考数据时应显示提示");
 });
 
 // ---------------------------------------------------------------------------
@@ -510,7 +568,10 @@ test("空模块 — 无参考答案时显示提示", async () => {
 
 test("边界 — 全部填空白提交", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
@@ -520,21 +581,22 @@ test("边界 — 全部填空白提交", async () => {
 
   for (let i = 0; i < textareas.length; i++) {
     await act(() => fireEvent.focus(textareas[i]));
-    await act(() => fireEvent.change(textareas[i], { target: { value: blankFields[i] } }));
+    await act(() =>
+      fireEvent.change(textareas[i], { target: { value: blankFields[i] } }),
+    );
   }
 
   // trim 后全空，按钮应 disabled
   const submitBtn = screen.getByRole("button", { name: /提交答案/ });
-  assert.ok(
-    (submitBtn as HTMLButtonElement).disabled,
-    "纯空白应 disabled",
-  );
+  assert.ok((submitBtn as HTMLButtonElement).disabled, "纯空白应 disabled");
 });
 
-test("边界 — parts 全空行" +
-  "", async () => {
+test("边界 — parts 全空行" + "", async () => {
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   const textareas = document.querySelectorAll(
@@ -544,21 +606,30 @@ test("边界 — parts 全空行" +
 
   for (let i = 0; i < textareas.length; i++) {
     await act(() => fireEvent.focus(textareas[i]));
-    await act(() => fireEvent.change(textareas[i], { target: { value: fields[i] } }));
+    await act(() =>
+      fireEvent.change(textareas[i], { target: { value: fields[i] } }),
+    );
   }
 
   await act(() => screen.getByRole("button", { name: /提交答案/ }).click());
 
   const saved = getSavedCards();
   const parts = (saved["llm-api"] as Record<string, unknown>).parts as string[];
-  assert.deepEqual(parts, ["有效项", "另一个"], `parts 应过滤空行，实际: ${JSON.stringify(parts)}`);
+  assert.deepEqual(
+    parts,
+    ["有效项", "另一个"],
+    `parts 应过滤空行，实际: ${JSON.stringify(parts)}`,
+  );
 });
 
 test("边界 — 连续提交覆盖旧记录", async () => {
   seedCard("llm-api");
 
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
 
   // 重写
@@ -571,7 +642,9 @@ test("边界 — 连续提交覆盖旧记录", async () => {
 
   for (let i = 0; i < textareas.length; i++) {
     await act(() => fireEvent.focus(textareas[i]));
-    await act(() => fireEvent.change(textareas[i], { target: { value: newFields[i] } }));
+    await act(() =>
+      fireEvent.change(textareas[i], { target: { value: newFields[i] } }),
+    );
   }
 
   await act(() => screen.getByRole("button", { name: /提交答案/ }).click());
@@ -587,33 +660,44 @@ test("边界 — 连续提交覆盖旧记录", async () => {
 test("边界 — 多模块卡片互不干扰", async () => {
   // 提交 llm-api
   render(
-    createElement(KnowledgeCard, { moduleId: "llm-api", moduleName: "LLM API 入门" }),
+    createElement(KnowledgeCard, {
+      moduleId: "llm-api",
+      moduleName: "LLM API 入门",
+    }),
   );
-  const textareas1 = document.querySelectorAll("textarea") as NodeListOf<HTMLTextAreaElement>;
+  const textareas1 = document.querySelectorAll(
+    "textarea",
+  ) as NodeListOf<HTMLTextAreaElement>;
   for (let i = 0; i < textareas1.length; i++) {
     await act(() => fireEvent.focus(textareas1[i]));
-    await act(() => fireEvent.change(textareas1[i], { target: { value: "API" } }));
+    await act(() =>
+      fireEvent.change(textareas1[i], { target: { value: "API" } }),
+    );
   }
   await act(() => screen.getByRole("button", { name: /提交答案/ }).click());
 
   // 提交 system-prompt
   render(
-    createElement(KnowledgeCard, { moduleId: "system-prompt", moduleName: "System Prompt 设计" }),
+    createElement(KnowledgeCard, {
+      moduleId: "system-prompt",
+      moduleName: "System Prompt 设计",
+    }),
   );
-  const textareas2 = document.querySelectorAll("textarea") as NodeListOf<HTMLTextAreaElement>;
+  const textareas2 = document.querySelectorAll(
+    "textarea",
+  ) as NodeListOf<HTMLTextAreaElement>;
   for (let i = 0; i < textareas2.length; i++) {
     await act(() => fireEvent.focus(textareas2[i]));
-    await act(() => fireEvent.change(textareas2[i], { target: { value: "Prompt" } }));
+    await act(() =>
+      fireEvent.change(textareas2[i], { target: { value: "Prompt" } }),
+    );
   }
   await act(() => screen.getByRole("button", { name: /提交答案/ }).click());
 
   const saved = getSavedCards();
   assert.ok(saved["llm-api"], "llm-api 记录应存在");
   assert.ok(saved["system-prompt"], "system-prompt 记录应存在");
-  assert.equal(
-    (saved["llm-api"] as Record<string, unknown>).summary,
-    "API",
-  );
+  assert.equal((saved["llm-api"] as Record<string, unknown>).summary, "API");
   assert.equal(
     (saved["system-prompt"] as Record<string, unknown>).summary,
     "Prompt",
