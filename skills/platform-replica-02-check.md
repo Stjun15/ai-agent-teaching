@@ -59,21 +59,27 @@ async function executeCheckAgentLoop(): Promise<string> {
   if (code.includes("tools")) {
     lines.push("✓ 模型 API 调用传了 tools 参数");
   } else {
-    lines.push("✗ 模型 API 调用未传 tools 参数。在 fetch body 里加 tools: [quizTool]");
+    lines.push(
+      "✗ 模型 API 调用未传 tools 参数。在 fetch body 里加 tools: [quizTool]",
+    );
   }
 
   // 4. tool_calls 判断
   if (code.includes("tool_calls")) {
     lines.push("✓ tool_calls 判断逻辑存在");
   } else {
-    lines.push("✗ 未检查 tool_calls。需要 if (!choice.message.tool_calls) return/break");
+    lines.push(
+      "✗ 未检查 tool_calls。需要 if (!choice.message.tool_calls) return/break",
+    );
   }
 
   // 5. tool_call 结果回喂
-  if (code.includes('role":"tool"') || code.includes("role: \"tool\"")) {
+  if (code.includes('role":"tool"') || code.includes('role: "tool"')) {
     lines.push("✓ tool 角色消息回喂");
   } else {
-    lines.push("✗ 工具结果未回喂。执行完工具后需要 messages.push({ role: 'tool', tool_call_id: call.id, content: ... })");
+    lines.push(
+      "✗ 工具结果未回喂。执行完工具后需要 messages.push({ role: 'tool', tool_call_id: call.id, content: ... })",
+    );
   }
 
   // 6. tool_call_id 匹配
@@ -96,8 +102,16 @@ async function executeCheckAgentLoop(): Promise<string> {
     const hasParams = tc.includes("parameters");
     lines.push(`✓ 出题工具文件：${path.relative(root, toolFile)}`);
     lines.push(hasName ? "  ✓ 工具名 make_quiz" : "  ✗ 缺 name 字段");
-    lines.push(hasDesc ? "  ✓ description 已定义" : "  ✗ 缺 description——模型不知道什么时候用");
-    lines.push(hasParams ? "  ✓ parameters 已定义" : "  ✗ 缺 parameters——模型不知道传什么参数");
+    lines.push(
+      hasDesc
+        ? "  ✓ description 已定义"
+        : "  ✗ 缺 description——模型不知道什么时候用",
+    );
+    lines.push(
+      hasParams
+        ? "  ✓ parameters 已定义"
+        : "  ✗ 缺 parameters——模型不知道传什么参数",
+    );
   } else {
     lines.push("✗ 出题工具文件不存在。在 src/lib/ 下新建 quiz-tool.ts");
   }
@@ -109,12 +123,18 @@ async function executeCheckAgentLoop(): Promise<string> {
     if (rc.includes("runAgentLoop") || rc.includes("agentLoop")) {
       lines.push("✓ API 路由已集成 Agent Loop");
     } else {
-      lines.push("✗ API 路由未集成 Agent Loop。route.ts 里应该调用 runAgentLoop 而不是直接调模型");
+      lines.push(
+        "✗ API 路由未集成 Agent Loop。route.ts 里应该调用 runAgentLoop 而不是直接调模型",
+      );
     }
   }
 
   // 9. 安全限制
-  if (code.includes("step <") || code.includes("maxSteps") || code.includes("MAX_STEPS")) {
+  if (
+    code.includes("step <") ||
+    code.includes("maxSteps") ||
+    code.includes("MAX_STEPS")
+  ) {
     lines.push("✓ 有最大步数限制（防死循环）");
   } else {
     lines.push("✗ 没有最大步数限制。循环里加 step < 5 或 maxSteps 防止死循环");

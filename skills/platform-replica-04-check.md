@@ -35,7 +35,11 @@ async function executeCheckPages(): Promise<string> {
   const lines: string[] = [];
   const root = process.cwd();
 
-  const pages: { route: string; files: string[]; checks: { label: string; pattern: string }[] }[] = [
+  const pages: {
+    route: string;
+    files: string[];
+    checks: { label: string; pattern: string }[];
+  }[] = [
     {
       route: "/ (首页)",
       files: ["src/app/page.tsx"],
@@ -54,9 +58,7 @@ async function executeCheckPages(): Promise<string> {
     },
     {
       route: "/learn/[moduleId] (工作区)",
-      files: [
-        "src/app/learn/[moduleId]/page.tsx",
-      ],
+      files: ["src/app/learn/[moduleId]/page.tsx"],
       checks: [
         { label: "动态路由参数", pattern: "moduleId" },
         { label: "聊天面板", pattern: "chat" },
@@ -65,9 +67,7 @@ async function executeCheckPages(): Promise<string> {
     {
       route: "/settings (设置)",
       files: ["src/app/settings/page.tsx"],
-      checks: [
-        { label: "API Key 配置", pattern: "key" },
-      ],
+      checks: [{ label: "API Key 配置", pattern: "key" }],
     },
   ];
 
@@ -79,7 +79,11 @@ async function executeCheckPages(): Promise<string> {
         const code = fs.readFileSync(path.join(root, found), "utf-8");
         for (const check of page.checks) {
           const pass = code.toLowerCase().includes(check.pattern.toLowerCase());
-          lines.push(pass ? `  ✓ ${check.label}` : `  ✗ ${check.label}——页面代码中未找到「${check.pattern}」相关内容`);
+          lines.push(
+            pass
+              ? `  ✓ ${check.label}`
+              : `  ✗ ${check.label}——页面代码中未找到「${check.pattern}」相关内容`,
+          );
         }
       }
     } else {
@@ -88,7 +92,14 @@ async function executeCheckPages(): Promise<string> {
   }
 
   // 额外检查："use client" 放置位置
-  const workspacePage = path.join(root, "src", "app", "learn", "[moduleId]", "page.tsx");
+  const workspacePage = path.join(
+    root,
+    "src",
+    "app",
+    "learn",
+    "[moduleId]",
+    "page.tsx",
+  );
   if (fs.existsSync(workspacePage)) {
     const wc = fs.readFileSync(workspacePage, "utf-8");
     // 工作区通常需要 "use client"（因为含聊天组件）
@@ -99,7 +110,9 @@ async function executeCheckPages(): Promise<string> {
       if (wc.includes("readFileSync") || wc.includes("DatabaseSync")) {
         lines.push("✓ 工作区是服务端组件（含 fs/db，不需要 'use client'）");
       } else {
-        lines.push("⚠ 工作区页面可能是客户端组件但未标记 'use client'。如果用了 useState/useEffect/onClick，需要加 'use client'");
+        lines.push(
+          "⚠ 工作区页面可能是客户端组件但未标记 'use client'。如果用了 useState/useEffect/onClick，需要加 'use client'",
+        );
       }
     }
   }

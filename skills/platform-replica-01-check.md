@@ -13,17 +13,29 @@ import { resolve } from "node:path";
 
 const checks: { label: string; ok: boolean; detail: string }[] = [];
 
-function checkFile(path: string, label: string, patterns: { label: string; regex: RegExp }[]) {
+function checkFile(
+  path: string,
+  label: string,
+  patterns: { label: string; regex: RegExp }[],
+) {
   const fullPath = resolve(path);
   if (!existsSync(fullPath)) {
-    checks.push({ label, ok: false, detail: `文件不存在：${path}——确认文件名和路径是否正确` });
+    checks.push({
+      label,
+      ok: false,
+      detail: `文件不存在：${path}——确认文件名和路径是否正确`,
+    });
     return;
   }
   checks.push({ label, ok: true, detail: `文件存在` });
   const content = readFileSync(fullPath, "utf8");
   for (const p of patterns) {
     const match = p.regex.test(content);
-    checks.push({ label: `  └ ${p.label}`, ok: match, detail: match ? "已检测到" : `未找到——在 ${path} 中搜索「${p.label}」` });
+    checks.push({
+      label: `  └ ${p.label}`,
+      ok: match,
+      detail: match ? "已检测到" : `未找到——在 ${path} 中搜索「${p.label}」`,
+    });
   }
 }
 
@@ -49,14 +61,22 @@ checkFile("src/components/chat-panel.tsx", "前端组件 chat-panel.tsx", [
 // ③ 环境变量
 const envPath = resolve(".env.local");
 if (!existsSync(envPath)) {
-  checks.push({ label: ".env.local", ok: false, detail: "不存在——需要创建并填入 DEEPSEEK_API_KEY" });
+  checks.push({
+    label: ".env.local",
+    ok: false,
+    detail: "不存在——需要创建并填入 DEEPSEEK_API_KEY",
+  });
 } else {
   const env = readFileSync(envPath, "utf8");
-  const hasKey = /DEEPSEEK_API_KEY\s*=\s*\S+/.test(env) || /DASHSCOPE_API_KEY\s*=\s*\S+/.test(env);
+  const hasKey =
+    /DEEPSEEK_API_KEY\s*=\s*\S+/.test(env) ||
+    /DASHSCOPE_API_KEY\s*=\s*\S+/.test(env);
   checks.push({
     label: ".env.local 含 API Key",
     ok: hasKey,
-    detail: hasKey ? "已配置" : "文件存在但没填 Key——在 .env.local 里加上 DEEPSEEK_API_KEY=sk-xxx",
+    detail: hasKey
+      ? "已配置"
+      : "文件存在但没填 Key——在 .env.local 里加上 DEEPSEEK_API_KEY=sk-xxx",
   });
 }
 
@@ -72,12 +92,16 @@ const total = checks.length;
 console.log(`\n第一斧验收：${pass}/${total} 通过\n`);
 for (const c of checks) {
   const icon = c.ok ? "✓" : "✗";
-  console.log(`${icon} ${c.label.padEnd(32)} ${c.ok ? c.detail : "→ " + c.detail}`);
+  console.log(
+    `${icon} ${c.label.padEnd(32)} ${c.ok ? c.detail : "→ " + c.detail}`,
+  );
 }
 if (pass === total) {
   console.log("\n✅ 第一斧全部通过！SSE 管线搭好了，可以进入第二斧了。");
 } else {
-  console.log(`\n⚠️  ${total - pass} 项未通过。对照 wiki 检查对应文件，修复后再跑一次。`);
+  console.log(
+    `\n⚠️  ${total - pass} 项未通过。对照 wiki 检查对应文件，修复后再跑一次。`,
+  );
 }
 ```
 

@@ -26,7 +26,11 @@ try {
     detail: ok ? nodeVer : `${nodeVer}（需要 v22.5.0+）`,
   });
 } catch {
-  checks.push({ label: "Node ≥ 22.5", ok: false, detail: "Node 未安装或 PATH 不生效——关掉终端重开后重试" });
+  checks.push({
+    label: "Node ≥ 22.5",
+    ok: false,
+    detail: "Node 未安装或 PATH 不生效——关掉终端重开后重试",
+  });
 }
 
 // ② Git 版本
@@ -34,7 +38,11 @@ try {
   const gitVer = execSync("git --version", { encoding: "utf8" }).trim();
   checks.push({ label: "Git 已安装", ok: true, detail: gitVer });
 } catch {
-  checks.push({ label: "Git 已安装", ok: false, detail: "Git 未安装 → https://git-scm.com/downloads" });
+  checks.push({
+    label: "Git 已安装",
+    ok: false,
+    detail: "Git 未安装 → https://git-scm.com/downloads",
+  });
 }
 
 // ③ 项目目录
@@ -42,20 +50,40 @@ const pkgPath = resolve("package.json");
 if (existsSync(pkgPath)) {
   try {
     const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
-    checks.push({ label: "teaching-platform 项目存在", ok: true, detail: `Next.js ${pkg.dependencies?.next ?? "?"}` });
+    checks.push({
+      label: "teaching-platform 项目存在",
+      ok: true,
+      detail: `Next.js ${pkg.dependencies?.next ?? "?"}`,
+    });
   } catch {
-    checks.push({ label: "teaching-platform 项目存在", ok: false, detail: "package.json 存在但解析失败" });
+    checks.push({
+      label: "teaching-platform 项目存在",
+      ok: false,
+      detail: "package.json 存在但解析失败",
+    });
   }
 } else {
-  checks.push({ label: "teaching-platform 项目存在", ok: false, detail: "package.json 不存在——确认在 teaching-platform/ 目录下运行" });
+  checks.push({
+    label: "teaching-platform 项目存在",
+    ok: false,
+    detail: "package.json 不存在——确认在 teaching-platform/ 目录下运行",
+  });
 }
 
 // ④ 环境变量文件
 const envPath = resolve(".env.local");
 if (existsSync(envPath)) {
-  checks.push({ label: ".env.local 存在", ok: true, detail: "环境变量文件已创建" });
+  checks.push({
+    label: ".env.local 存在",
+    ok: true,
+    detail: "环境变量文件已创建",
+  });
 } else {
-  checks.push({ label: ".env.local 存在", ok: false, detail: "还没创建——没关系，第一斧才需要配 API Key" });
+  checks.push({
+    label: ".env.local 存在",
+    ok: false,
+    detail: "还没创建——没关系，第一斧才需要配 API Key",
+  });
 }
 
 // ⑤ Git 存档
@@ -65,10 +93,16 @@ try {
   checks.push({
     label: "Git 已存档",
     ok: hasCommit,
-    detail: hasCommit ? `已有 commit：${log.split("\n")[0]}` : "git log 为空——跑 git add -A && git commit",
+    detail: hasCommit
+      ? `已有 commit：${log.split("\n")[0]}`
+      : "git log 为空——跑 git add -A && git commit",
   });
 } catch {
-  checks.push({ label: "Git 已存档", ok: false, detail: "还没 git init 或没 commit——回到上一步操作" });
+  checks.push({
+    label: "Git 已存档",
+    ok: false,
+    detail: "还没 git init 或没 commit——回到上一步操作",
+  });
 }
 
 // 输出
@@ -76,9 +110,15 @@ const pass = checks.filter((c) => c.ok).length;
 const total = checks.length;
 console.log(`\n启动台验收：${pass}/${total} 通过\n`);
 for (const c of checks) {
-  console.log(`${c.ok ? "✓" : "✗"} ${c.label.padEnd(24)} ${c.ok ? c.detail : "→ " + c.detail}`);
+  console.log(
+    `${c.ok ? "✓" : "✗"} ${c.label.padEnd(24)} ${c.ok ? c.detail : "→ " + c.detail}`,
+  );
 }
-console.log(pass === total ? "\n✅ 启动台全部通过！可以进入第一斧了。" : `\n⚠️  ${total - pass} 项未通过，按提示修复后再跑一次。`);
+console.log(
+  pass === total
+    ? "\n✅ 启动台全部通过！可以进入第一斧了。"
+    : `\n⚠️  ${total - pass} 项未通过，按提示修复后再跑一次。`,
+);
 ```
 
 ## 怎么运行

@@ -91,7 +91,9 @@ async function executeCheckKnowledge(): Promise<string> {
     }
     // 客户端安全
     if (rc.includes('"use client"') || rc.includes("'use client'")) {
-      lines.push("  ✗ 检索文件含 'use client'！数据库/fs 不能在客户端跑。去掉这行或移到服务端 import");
+      lines.push(
+        "  ✗ 检索文件含 'use client'！数据库/fs 不能在客户端跑。去掉这行或移到服务端 import",
+      );
     } else {
       lines.push("  ✓ 未标记客户端（安全）");
     }
@@ -106,18 +108,22 @@ async function executeCheckKnowledge(): Promise<string> {
     if (rc.includes("citation")) {
       lines.push("✓ SSE 含 citation 事件");
     } else {
-      lines.push("✗ SSE 未发送 citation 事件。在模型回答前先 enqueue({type:'citation',chunks:[...]})");
+      lines.push(
+        "✗ SSE 未发送 citation 事件。在模型回答前先 enqueue({type:'citation',chunks:[...]})",
+      );
     }
   }
 
   // 5. 数据库
   let dbExists = false;
   try {
-    const db = JSON.parse(JSON.stringify(
-      Object.keys(require("node:sqlite") || {})
-    ));
+    const db = JSON.parse(
+      JSON.stringify(Object.keys(require("node:sqlite") || {})),
+    );
     dbExists = true;
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 
   if (dbExists) {
     lines.push("✓ SQLite 已使用");
@@ -138,22 +144,45 @@ async function executeCheckKnowledge(): Promise<string> {
     const searchDir = (dir: string) => {
       const entries = fs.readdirSync(dir, { withFileTypes: true });
       for (const e of entries) {
-        if (e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules") {
+        if (
+          e.isDirectory() &&
+          !e.name.startsWith(".") &&
+          e.name !== "node_modules"
+        ) {
           searchDir(path.join(dir, e.name));
         } else if (e.name.endsWith(".ts") || e.name.endsWith(".tsx")) {
           const content = fs.readFileSync(path.join(dir, e.name), "utf-8");
-          if (content.includes("mastery") && (content.includes("CREATE TABLE") || content.includes("createTable"))) {
+          if (
+            content.includes("mastery") &&
+            (content.includes("CREATE TABLE") ||
+              content.includes("createTable"))
+          ) {
             hasTable = true;
           }
         }
       }
     };
-    try { searchDir(srcDir); } catch { /* ignore */ }
+    try {
+      searchDir(srcDir);
+    } catch {
+      /* ignore */
+    }
   }
-  lines.push(hasTable ? "✓ mastery 表定义存在" : "✗ 未找到 mastery 表定义。需要 CREATE TABLE mastery(...)");
+  lines.push(
+    hasTable
+      ? "✓ mastery 表定义存在"
+      : "✗ 未找到 mastery 表定义。需要 CREATE TABLE mastery(...)",
+  );
 
   // 7. 点评 Agent
-  const validatePath = path.join(root, "src", "app", "api", "validate", "route.ts");
+  const validatePath = path.join(
+    root,
+    "src",
+    "app",
+    "api",
+    "validate",
+    "route.ts",
+  );
   if (fs.existsSync(validatePath)) {
     lines.push("✓ /api/validate 路由存在");
   } else {
