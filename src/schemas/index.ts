@@ -10,6 +10,7 @@
  */
 
 export * from "./account";
+export * from "./activation";
 export * from "./api";
 export * from "./error";
 export * from "./forum";
