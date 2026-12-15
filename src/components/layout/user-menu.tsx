@@ -12,6 +12,7 @@
 
 import * as React from "react";
 import { useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronDown, KeyRound, LogOut, User as UserIcon } from "lucide-react";
 
 import {
@@ -123,6 +124,7 @@ interface Props {
 }
 
 export function UserMenu({ className, compact = false }: Props) {
+  const router = useRouter();
   const hydrated = useHydrated();
   const loggedIn = useSyncExternalStore(
     subscribeToken,
@@ -162,7 +164,7 @@ export function UserMenu({ className, compact = false }: Props) {
     useSessionStore.getState().reset();
     setMenuOpen(false);
     notifyAuthChanged();
-    window.location.href = "/auth";
+    router.replace("/auth");
   }
 
   const menuItem =
@@ -177,7 +179,7 @@ export function UserMenu({ className, compact = false }: Props) {
           type="button"
           aria-label="登录"
           onClick={() => {
-            window.location.href = "/auth";
+            router.push("/auth");
           }}
           className={cn(
             "flex size-9 items-center justify-center rounded-full bg-accent text-primary-ink transition-colors hover:bg-accent/80",
@@ -192,7 +194,7 @@ export function UserMenu({ className, compact = false }: Props) {
       <button
         type="button"
         onClick={() => {
-          window.location.href = "/auth";
+          router.push("/auth");
         }}
         className={cn(
           "flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground sm:h-auto sm:py-1.5",
@@ -262,9 +264,6 @@ export function UserMenu({ className, compact = false }: Props) {
             <span className="truncate text-sm font-medium text-foreground">
               {username}
             </span>
-            <span className="text-xs text-muted-foreground">
-              改名与头像在「设置 → 个人资料」
-            </span>
           </div>
           <div className="py-1">
             <button
@@ -273,7 +272,7 @@ export function UserMenu({ className, compact = false }: Props) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setMenuOpen(false);
-                window.location.href = "/auth/change-password";
+                router.push("/auth/change-password");
               }}
               className={menuItem}
             >
