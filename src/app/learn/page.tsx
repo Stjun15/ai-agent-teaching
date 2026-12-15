@@ -83,8 +83,8 @@ export default async function LearnPage() {
                 <Badge variant="outline">序言</Badge>
               </div>
               <p className="mt-1 max-w-2xl text-15 leading-relaxed text-muted-foreground">
-                这门课最后要做成什么？你正在用的网页就是期末作业——用 AI 教
-                AI，用 Agent 教 Agent。它不走七步流程，也不计掌握度。
+                这门课的期末作业，就是你正在用的这个网页：用 AI 教 AI，用 Agent
+                教 Agent。它不走七步流程，也不计掌握度。
               </p>
             </div>
           </div>

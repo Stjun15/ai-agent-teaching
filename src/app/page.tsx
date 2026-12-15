@@ -70,12 +70,11 @@ function Hero() {
           </p>
           <h1 className="mt-3 max-w-[15em] font-sans text-[2.375rem] leading-[1.12] font-bold tracking-[-0.045em] text-balance text-foreground sm:text-[3.25rem]">
             不是学会几个工具，
-            <span className="mt-1 block">而是让 Agent 真正完成工作。</span>
+            <span className="mt-1 block">而是让 Agent 完成工作。</span>
           </h1>
 
           <p className="mt-4 max-w-[36em] text-[17px] leading-7 text-muted-foreground">
-            12 个模块，7
-            步掌握式学习。每一次练习都有真实点评，每一个项目都能运行。
+            12 个模块，7 步掌握式学习。每次练习都有真实点评，每个项目都能运行。
           </p>
 
           <Suspense fallback={<FactsPlaceholder />}>
@@ -211,7 +210,7 @@ function NextActions() {
       href: "/learn/platform-replica",
       icon: FolderCode,
       title: "完成项目实战",
-      detail: "完成本阶段最终项目，应用所学解决真实问题。",
+      detail: "完成本阶段的最终项目，把前面学到的东西拼成一个能跑的产品。",
       tone: "bg-surface text-surface-foreground",
     },
     {
@@ -444,7 +443,7 @@ async function HomeCurriculum() {
           {modules.length} 讲加一篇序言，按依赖顺序排好
         </h2>
         <p className="mt-2 text-base leading-6 text-muted-foreground">
-          每个模块的前置知识都已经排在它前面，从第一行 Prompt 一路走到完整 Agent
+          每个模块的前置知识都排在它前面，从第一行 Prompt 走到完整的 Agent
           系统。
         </p>
 

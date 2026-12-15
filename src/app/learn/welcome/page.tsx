@@ -38,27 +38,27 @@ const SUBSYSTEMS = [
   {
     icon: MessageSquare,
     title: "四个 Agent",
-    detail: "讲解、点评、出题、答疑各管一件事，权限由代码分配，不靠提示词自觉",
+    detail: "讲解、点评、出题、答疑各管一件事；权限写在代码里，不靠提示词自觉",
   },
   {
     icon: ScrollText,
     title: "混合检索与引用",
-    detail: "关键词 + 向量双路召回，答案上标出参考了知识库哪几页",
+    detail: "关键词和向量两路召回，答案里标出参考了知识库哪几页",
   },
   {
     icon: Code2,
     title: "流式输出与思维链",
-    detail: "回答逐字打出来，第一个字出现之前先看见它想什么",
+    detail: "回答逐字显示，第一个字出现前就能看到它的思考",
   },
   {
     icon: Brain,
     title: "掌握度与复习排期",
-    detail: "哪一讲会了、哪道题错过，按第 1、3、7、14 天回来找你",
+    detail: "哪一讲掌握了、哪道题做错过，按第 1、3、7、14 天提醒复习",
   },
   {
     icon: CheckCircle2,
     title: "九个可交互场景",
-    detail: "Agent 循环、检索管线、MCP 握手、提示注入拦截，一步一步放给你看",
+    detail: "Agent 循环、检索管线、MCP 握手、提示注入拦截，一步步演示给你看",
   },
 ];
 
@@ -85,7 +85,7 @@ const ROADMAP = [
   },
   {
     label: "毕业课题",
-    items: "教学平台复刻 —— 把前面十一讲拼成一个能用的产品",
+    items: "教学平台复刻：把前面十一讲拼成一个能用的产品",
   },
 ];
 
@@ -99,29 +99,22 @@ export default async function WelcomePage() {
         <section>
           <PageHeader
             eyebrow="Start here"
-            title="先给你看一样东西"
-            description="停。别往下翻。抬头看一眼你正在读的这段文字。"
+            title="先说清楚这门课要干什么"
+            description="你现在用的这个网页，就是最后要交的东西。"
           />
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
             <p>
-              它出现在一个网页里。这个网页知道你是谁、学到第几讲、哪一讲卡住了、
-              哪道题曾经做错、下次该哪天回来复习——它甚至知道此刻该给你讲什么、不该讲什么。
+              它记得你学到第几讲、哪道题错在哪、什么时候该回来复习，也知道这一节该讲什么、什么先放一放。
             </p>
+            <p>这些都在后台真的跑着，不是摆在页面上好看的。</p>
             <p>
-              这些不是写死在页面里的装饰。是一套会自己判断下一步的教学系统。
-            </p>
-            <p>
-              那就有一个问题了：
               <strong className="text-foreground">
-                这套东西是谁写的？它凭什么知道这些？
+                所以有个问题绕不过去：这东西是谁写的？
               </strong>
             </p>
-            <p>
-              答案可能让你不太舒服——接下来这 {modules.length}{" "}
-              讲，你要亲手把它重写一遍。一模一样的。
-            </p>
+            <p>接下来的 {modules.length} 讲，你要自己把它做一遍。</p>
             <p className="font-semibold text-foreground">
-              不是你学会怎么用 AI。是你要让 AI 自己跑起来，替别人上课。
+              终点不是「你会用 AI 了」，而是 AI 能自己跑起来去教别人。
             </p>
           </div>
         </section>
@@ -131,11 +124,10 @@ export default async function WelcomePage() {
         {/* ---------- 这不是比喻 ---------- */}
         <section>
           <h2 className="text-xl font-semibold tracking-tight">
-            这不是一个比喻
+            它是怎么拼起来的
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            你正在用的这个平台，拆开来看就是下面这几块东西。前面几讲一块一块搭，
-            最后一讲把它们重新拼回去。
+            别把它当成一个整体。拆开就是下面这几块：前面几讲一块一块做，最后一讲再装回去。
           </p>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -156,15 +148,15 @@ export default async function WelcomePage() {
           </div>
 
           <div className="mt-6 rounded-xl border border-rule bg-surface px-5 py-4">
-            <p className="text-sm font-medium">你站在一面镜子里。</p>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              镜子外面是现在的你——在读这一页。镜子里面是做完这一切的你——你交付的网页上，
-              另一个人正坐在同样的位置，看着他的 AI
-              助教给他讲课。他不知道这段对话是怎么生成的、Agent
-              是怎么切换步骤的、出题逻辑是谁写的。他只知道自己学会了。
+            <p className="text-sm font-medium">
+              到时候，会有另一个人坐在你的网页前面。
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              他不需要知道。因为他用的东西，
+              他点开链接，AI
+              助教开始给他讲课。对话怎么来的、步骤怎么切的、题是谁出的，他一概不知道，也没必要知道。
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              他只关心一件事：自己到底学会没有。而他用的这个东西，
               <strong className="text-foreground">是你写的。</strong>
             </p>
           </div>
@@ -176,9 +168,8 @@ export default async function WelcomePage() {
         <section>
           <h2 className="text-xl font-semibold tracking-tight">你要交付什么</h2>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            一个完整的 AI 教学平台。不是
-            Demo。不是截图。是一个人点开浏览器、输入网址、 然后跟着 AI
-            从第一讲学到最后一讲——中间不需要你的参与。
+            一个完整的 AI 教学平台。别人打开浏览器、输入网址，就能跟着 AI
+            从第一讲学到最后一讲，全程不用你坐在旁边。
           </p>
 
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -186,12 +177,10 @@ export default async function WelcomePage() {
               <Building2 className="mt-0.5 size-5 shrink-0 text-primary-ink" />
               <div>
                 <span className="font-semibold text-foreground">
-                  它是一个独立运行的系统，不是你的笔记本。
+                  得放在公网服务器上。
                 </span>
                 <p className="mt-1">
-                  不是你电脑 localhost
-                  上跑的一串脚本。是部署到一台公网服务器上、
-                  谁拿到地址就能用的完整应用。你关掉电脑去睡觉，它还在那里。
+                  不能只在你自己电脑上能跑。部署上去，谁拿到地址谁能用；你关机睡觉，它照样开着。
                 </p>
               </div>
             </div>
@@ -200,12 +189,10 @@ export default async function WelcomePage() {
               <Brain className="mt-0.5 size-5 shrink-0 text-primary-ink" />
               <div>
                 <span className="font-semibold text-foreground">
-                  它有自己的大脑。
+                  得自己拿主意。
                 </span>
                 <p className="mt-1">
-                  不是那种「点一下按钮弹出一段固定文字」的网页。它能根据学生
-                  说的话自己决定下一步——讲什么、出什么题、什么时候说你过关了。
-                  关掉再打开，它还记得你上次卡在哪里、哪道题该复习了。
+                  学生说了什么，它要能判断下一步：讲哪块、出什么题、什么时候算过关。关掉再开，上次卡在哪儿还得记得。
                 </p>
               </div>
             </div>
@@ -214,11 +201,10 @@ export default async function WelcomePage() {
               <Users className="mt-0.5 size-5 shrink-0 text-primary-ink" />
               <div>
                 <span className="font-semibold text-foreground">
-                  它的用户不是你。
+                  用的人不是你。
                 </span>
                 <p className="mt-1">
-                  找一个人——室友、同学、网友都行——让他用你做的平台学点东西。
-                  他不关心你这学期绩点多少。他只关心这东西能不能教会他。
+                  找个室友、同学或者网友，让他真的用你做的东西学点东西。他不看你的成绩，只看这东西能不能教会他。
                 </p>
               </div>
             </div>
@@ -231,8 +217,8 @@ export default async function WelcomePage() {
         <section>
           <h2 className="text-xl font-semibold tracking-tight">建造顺序</h2>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            从毛坯到交付，共 {modules.length} 讲。
-            顺序由前置依赖算出来——上一讲的掌握度达标，下一讲才解锁。跳不过的，踩实了再往上。
+            一共 {modules.length}{" "}
+            讲。顺序不是随手排的：上一讲掌握度没达标，下一讲就不开。
           </p>
 
           <div className="mt-5 space-y-0">
@@ -276,9 +262,9 @@ export default async function WelcomePage() {
         <section>
           <h2 className="text-xl font-semibold tracking-tight">先把工具备好</h2>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            这门课不让你手抄代码，但也不替你写。你需要一个能在
-            <strong className="text-foreground">你自己的编辑器里</strong>
-            陪你干活的 Agent——它动手，你盯着，你决定要不要接受。
+            这门课不让你抄代码，也不替你写。你要找一个在
+            <strong className="text-foreground">自己的编辑器里</strong>
+            干活的 Agent：它动手，你在旁边看着，要不要接受你说了算。
           </p>
 
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -286,16 +272,14 @@ export default async function WelcomePage() {
               <Wrench className="mt-0.5 size-5 shrink-0 text-ok-ink" />
               <div>
                 <span className="font-semibold text-foreground">
-                  推荐：VS Code + Trae 插件 + DeepSeek V4.1 Flash。
+                  推荐 VS Code + Trae 插件 + DeepSeek V4.1 Flash。
                 </span>
                 <p className="mt-1">
-                  它跑在你自己的编辑器里，改哪个文件、加了哪几行，你都看得见、能拒绝、能回退。
-                  「能读懂代码」这件事，靠的就是每次改动都从你眼皮底下过。
+                  它改哪个文件、加了哪几行，你都看得见，也能拒绝、能撤。想读懂代码，前提就是每次改动都从你眼前过一遍。
                 </p>
                 <p className="mt-1">
-                  模型选 DeepSeek V4.1 Flash
-                  这一档：够用，也够新——不会因为太老而跟不上现在的写法，
-                  也不会贵到让你不敢多问几句。
+                  模型用 DeepSeek V4.1 Flash
+                  这一档就够了：不算旧，跟得上现在的写法，也不贵，你可以放心多问。
                 </p>
               </div>
             </div>
@@ -304,18 +288,15 @@ export default async function WelcomePage() {
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warn-ink" />
               <div>
                 <span className="font-semibold text-foreground">
-                  别一上来就开最顶级的 Agent、最贵的模型。
+                  先别用最顶级的 Agent 和最贵的模型。
                 </span>
                 <p className="mt-1">
-                  它们会一口气把整个功能写完，你只剩下点「同意」。代码是跑通了，
-                  但六项能力一个都没练到——开发体验被它们抢完了，你还以为自己学会了。
+                  它们一口气把功能全写完，你只剩点「同意」。代码是能跑，可六项能力一项都没练着，你还觉得自己学会了。
                 </p>
                 <p className="mt-1">
-                  模型也别贪旧：太老的模型连现在的写法都不认识，你会在「它怎么又写错了」
-                  上白耗半天。用 DeepSeek V4.1 Flash
-                  这种够新的中档，让它一次只做一小步——
-                  先解释你看不懂的那几行，再改一个函数，最后才对整块动手。
-                  每一步你都要能说清「为什么这么改」。
+                  也别图便宜用太老的：现在的写法它可能都不认识，你会耗在各种报错上。用
+                  DeepSeek V4.1 Flash
+                  这种中档的，一次只让它干一小步：先解释你看不懂的那几行，再改一个函数，最后才动整块。每改一步，你都能说出为什么这么改。
                 </p>
               </div>
             </div>
@@ -329,7 +310,7 @@ export default async function WelcomePage() {
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok-ink" />
-              打开一个空文件夹，让它改一个小文件，先确认你能逐行看懂它改了什么。
+              新建一个空文件夹，让它改一个小文件，确认你能逐行看懂它改了什么。
             </li>
           </ul>
         </section>
@@ -340,16 +321,15 @@ export default async function WelcomePage() {
         <section>
           <h2 className="text-xl font-semibold tracking-tight">动手吧</h2>
           <div className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            <p>你会卡住。不止一次。会想砸键盘。会觉得「我是不是不该来」。</p>
             <p>
-              然后你会查到答案、改完 bug、点开浏览器——那个页面亮了，AI
-              开始说话了。
+              卡住是一定的，而且不止一回。会烦，会怀疑自己是不是不适合干这个。
+            </p>
+            <p>但你查到原因、改完 bug、再刷新一次，页面亮了，AI 开始回你话。</p>
+            <p className="font-medium text-foreground">
+              那东西是你自己搭的，不是别人发给你的。
             </p>
             <p className="font-medium text-foreground">
-              那一刻你会意识到：这东西不是别人发给你的。是你搭出来的。
-            </p>
-            <p className="font-medium text-foreground">
-              一行一行提示词，一个一个参数，一次一次「再试一次」。
+              一行行提示词，一个个参数，一次次重试。
             </p>
           </div>
 
