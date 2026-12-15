@@ -19,6 +19,26 @@ export const PLAN_IDS = ["personal", "institution", "enterprise"] as const;
 
 export type PlanId = (typeof PLAN_IDS)[number];
 
+/**
+ * 需要激活码开通的档位。
+ *
+ * 个人档免费，不进这张表；机构 / 企业档付款后由运营方发一次性激活码。
+ * 发码脚本、兑换 API、定价页 UI 都从这里取，避免「页面可点、后端不认」。
+ */
+export const ACTIVATABLE_PLAN_IDS = ["institution", "enterprise"] as const;
+
+export type ActivatablePlanId = (typeof ACTIVATABLE_PLAN_IDS)[number];
+
+/** 判断是否是可用激活码开通的付费档位。 */
+export function isActivatablePlanId(
+  value: unknown,
+): value is ActivatablePlanId {
+  return (
+    typeof value === "string" &&
+    (ACTIVATABLE_PLAN_IDS as readonly string[]).includes(value)
+  );
+}
+
 /** 默认档位：新注册学员、以及迁移时存量学员都归到个人档。 */
 export const DEFAULT_PLAN: PlanId = "personal";
 
@@ -44,6 +64,8 @@ export interface PlanDefinition {
    * 数据仍来自该学员自己的真实掌握度，不编造横向排名或他人数据。
    */
   advancedReport: boolean;
+  /** true = 不能自由点选，必须输入一次性激活码开通。 */
+  requiresActivation: boolean;
 }
 
 /** 三档定义。顺序即定价页卡片与切换器的展示顺序。 */
@@ -56,6 +78,7 @@ export const PLANS: readonly PlanDefinition[] = [
     detail: "面向自学者与小团队，一人一账号，完整走完 12 讲与通关证书。",
     reportScope: "个人学习报告",
     advancedReport: false,
+    requiresActivation: false,
   },
   {
     id: "institution",
@@ -66,6 +89,7 @@ export const PLANS: readonly PlanDefinition[] = [
       "面向培训机构，一个班一台实例，课程与点评随班交付。约合 ¥100 / 人（按 30 人计）。",
     reportScope: "个人学习报告 + 能力画像",
     advancedReport: true,
+    requiresActivation: true,
   },
   {
     id: "enterprise",
@@ -76,6 +100,7 @@ export const PLANS: readonly PlanDefinition[] = [
       "面向企业用人方，用能力报告与可核验证书作为客观依据；范围与人数商议后报价。",
     reportScope: "个人报告 + 能力画像 + 评估摘要",
     advancedReport: true,
+    requiresActivation: true,
   },
 ];
 
@@ -134,6 +159,12 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     name: "学习报告解锁",
     note: "按账号档位决定报告开放范围；个人档看成长数据，机构 / 企业档额外解锁能力画像",
     cells: ["个人报告", "个人 + 能力画像", "个人 + 评估摘要"],
+    done: true,
+  },
+  {
+    name: "开通方式",
+    note: "付款后由运营方发放一次性激活码；在线支付尚未接入，不宣称已实现",
+    cells: ["免费使用", "激活码开通", "激活码开通"],
     done: true,
   },
 ];
