@@ -12,12 +12,17 @@
  *
  * 第 2、3 步 `runAgent` 已经承担（见 `runtime.ts`），本文件负责第 1、4~7 步。
  *
- * 关于「通过条件」实现到哪一层（2026-10-21 重构）
+ * 关于「通过条件」实现到哪一层（2026-12-15 再收紧）
  * --------------------------------------------------
  * 此前通过条件按 task_type 分四档（prompt/tool/code/qa），代码里硬编码
  * "code 类无条件通过"。2026-10-21 为 11 个教学模块各写了一份专属 Skill，
- * 每个 Skill 自带通过条件（skill_condition_check）。代码层不再区分 task_type，
- * 只守共性三条 + 尊重模型在 skill_condition_check 中的判定。
+ * 每个 Skill 自带通过条件（skill_condition_check），代码层只守共性三条 +
+ * 尊重模型在 skill_condition_check 中的判定。
+ *
+ * 问题在于「模型说 met=true 就过」把最终裁定权交回给了模型自己。2026-12-15
+ * 起改为：代码用 dimensions 的 score×weight 重算加权分（与自报 total_score
+ * 对账）、单维度 60 分底线、严重错误与 is_correct 组成硬规则；模型的
+ * skill_condition_check 只保留否决权，不能再放行代码规则不满足的答案。
  */
 
 import { readPageSync } from "@/wiki";
@@ -32,6 +37,18 @@ import type { TraceContext } from "../trace";
 
 /** 通过线。三个校验 Skill 的通过条件一致。 */
 export const PASS_SCORE = 75;
+
+/**
+ * 单维度最低分。任一维度低于此分即视为存在「严重短板」，整体不通过。
+ * 把「关键维度必须过线」这类规则从模型措辞里收回到代码可复核的硬线。
+ */
+export const DIMENSION_FLOOR = 60;
+
+/**
+ * 模型自报 total_score 与「维度分×权重」加权和的允许误差。
+ * 超过误差说明总分不可复核（模型自相矛盾），按不通过处理。
+ */
+export const TOTAL_SCORE_TOLERANCE = 2;
 
 /** 模块 ID → 校验 Skill。每个教学模块有自己专属的点评方式。 */
 export const VALIDATION_SKILLS: Record<string, SkillId> = {
@@ -117,33 +134,73 @@ export interface ValidationLoopResult {
   durationMs: number;
 }
 
+/** 对一份点评做代码侧可复核的分数审计。 */
+export interface ScoreAudit {
+  /** 按 dimensions 的 score×weight 加权平均重算的分数（0–100，保留 1 位小数） */
+  weightedScore: number;
+  /** 模型自报 total_score 与加权和是否一致（容差 TOTAL_SCORE_TOLERANCE） */
+  consistent: boolean;
+  /** 低于 DIMENSION_FLOOR 的维度名 */
+  belowFloor: string[];
+}
+
 /**
- * 判断一份点评结果是否通过。
+ * 从维度明细重算总分并找出短板维度。
+ *
+ * 权重之和已在 Zod schema 里约束约等于 1；这里再除以实际权重和，
+ * 保证模型给出残缺权重时也能得到可比的 0–100 分。
+ */
+export function auditReviewScores(
+  review: Pick<ReviewerOutput, "dimensions" | "total_score">,
+): ScoreAudit {
+  const totalWeight = review.dimensions.reduce((acc, d) => acc + d.weight, 0);
+  const raw =
+    totalWeight > 0
+      ? review.dimensions.reduce((acc, d) => acc + d.score * d.weight, 0) /
+        totalWeight
+      : 0;
+  const weightedScore = Math.round(raw * 10) / 10;
+  return {
+    weightedScore,
+    consistent:
+      Math.abs(weightedScore - review.total_score) <= TOTAL_SCORE_TOLERANCE,
+    belowFloor: review.dimensions
+      .filter((d) => d.score < DIMENSION_FLOOR)
+      .map((d) => d.name),
+  };
+}
+
+/**
+ * 判断一份点评结果是否通过（2026-12-15 起判定权收回代码）。
  *
  * 单独导出为纯函数：通过条件是**规则**，不是过程，必须能脱离模型直接断言。
  *
- * 判定分两层：
- * 1. 共性三条（得分 >= 75、is_correct、无严重错误）
- * 2. Skill 个性条件（skill_condition_check.met）
+ * 代码侧硬规则（全部满足才可能通过）：
+ * 1. 用 dimensions 的 score×weight 重算加权分 >= 75，且与模型自报 total_score 一致；
+ * 2. is_correct === true；
+ * 3. issues 中没有「严重错误」；
+ * 4. 没有任何维度低于 DIMENSION_FLOOR（60 分）。
  *
- * 第二层交给模型判定（它读的就是那份评分标准 + Skill 内容，最清楚自己
- * 给每个维度的分数是否满足通过线）。代码只检查模型是否做了这个判断，
- * 不再按 task_type 硬编码额外条件。
+ * 模型的 skill_condition_check 只保留**否决权**：显式 met=false 直接不通过；
+ * met=true 或缺失都不能覆盖上面任何一条代码规则（不再「模型说 met 就过」）。
+ * 它仍承担代码无法结构化的 Skill 个性条件（如「三篇文档是否全覆盖」）的说明。
  */
 export function isPassing(review: ReviewerOutput): boolean {
   const hasSevereIssue = review.issues.some((i) => i.type === "严重错误");
+  const audit = auditReviewScores(review);
   const commonPassed =
-    review.total_score >= PASS_SCORE && review.is_correct && !hasSevereIssue;
+    audit.consistent &&
+    audit.weightedScore >= PASS_SCORE &&
+    review.is_correct &&
+    !hasSevereIssue &&
+    audit.belowFloor.length === 0;
 
   if (!commonPassed) return false;
 
   const check = review.skill_condition_check;
-  if (!check) {
-    // 模型未输出 skill_condition_check（旧版 prompt / 兜底）→ 仅共性三条
-    return true;
-  }
+  if (check && !check.met) return false;
 
-  return check.met;
+  return true;
 }
 
 /**
