@@ -24,7 +24,8 @@ describe("randomUuid", () => {
     vi.stubGlobal("crypto", {
       getRandomValues: (bytes: Uint8Array) => {
         seed += 1;
-        for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 16 + seed) & 0xff;
+        for (let i = 0; i < bytes.length; i += 1)
+          bytes[i] = (i * 16 + seed) & 0xff;
         return bytes;
       },
     });

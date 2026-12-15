@@ -5,7 +5,9 @@ import { handleSSE, isAbortError, SSEHttpError } from "@/lib/sse";
 const encoder = new TextEncoder();
 
 /** 把若干字符串/字节块拼成一个只读流，模拟服务端分块下发。 */
-function streamOf(chunks: Array<string | Uint8Array>): ReadableStream<Uint8Array> {
+function streamOf(
+  chunks: Array<string | Uint8Array>,
+): ReadableStream<Uint8Array> {
   return new ReadableStream<Uint8Array>({
     start(controller) {
       for (const chunk of chunks) {
@@ -23,11 +25,19 @@ async function run(
   response: Response,
   options?: Parameters<typeof handleSSE>[3],
 ): Promise<unknown[]> {
-  vi.stubGlobal("fetch", vi.fn(async () => response));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => response),
+  );
   const events: unknown[] = [];
-  await handleSSE("/api/chat", { message: "hi" }, (event) => {
-    events.push(event);
-  }, options);
+  await handleSSE(
+    "/api/chat",
+    { message: "hi" },
+    (event) => {
+      events.push(event);
+    },
+    options,
+  );
   return events;
 }
 
@@ -42,10 +52,19 @@ describe("handleSSE 帧分发", () => {
   it("逐帧解析并派发合法事件", async () => {
     const events = await run(
       new Response(
-        streamOf(["data: ", JSON.stringify({ type: "token", data: { content: "你", messageId: "m1" } }), "\n\n"]),
+        streamOf([
+          "data: ",
+          JSON.stringify({
+            type: "token",
+            data: { content: "你", messageId: "m1" },
+          }),
+          "\n\n",
+        ]),
       ),
     );
-    expect(events).toEqual([{ type: "token", data: { content: "你", messageId: "m1" } }]);
+    expect(events).toEqual([
+      { type: "token", data: { content: "你", messageId: "m1" } },
+    ]);
   });
 
   // 一个中文字被两个 chunk 切开时，TextDecoder 必须带 stream:true 才不会乱码。
@@ -65,7 +84,9 @@ describe("handleSSE 帧分发", () => {
     const events = await run(
       new Response(streamOf([tokenFrame("尾", "m3").trimEnd()])),
     );
-    expect(events).toEqual([{ type: "token", data: { content: "尾", messageId: "m3" } }]);
+    expect(events).toEqual([
+      { type: "token", data: { content: "尾", messageId: "m3" } },
+    ]);
   });
 
   it("注释行、event:/id:/retry: 与 [DONE] 哨兵一律跳过", async () => {
@@ -83,7 +104,9 @@ describe("handleSSE 帧分发", () => {
   it("非法 JSON 交给 onInvalidFrame，且不带 ZodError", async () => {
     const invalid: Array<{ raw: string; error?: unknown }> = [];
     const events = await run(
-      new Response(streamOf(["data: {坏掉的 JSON\n\n", tokenFrame("后续", "m5")])),
+      new Response(
+        streamOf(["data: {坏掉的 JSON\n\n", tokenFrame("后续", "m5")]),
+      ),
       { onInvalidFrame: (raw, error) => invalid.push({ raw, error }) },
     );
     expect(invalid).toHaveLength(1);
@@ -119,7 +142,10 @@ describe("handleSSE 失败路径", () => {
       }),
       { status: 429 },
     );
-    vi.stubGlobal("fetch", vi.fn(async () => response));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => response),
+    );
 
     const error = await handleSSE("/api/chat", {}, () => {}).catch((e) => e);
     expect(error).toBeInstanceOf(SSEHttpError);

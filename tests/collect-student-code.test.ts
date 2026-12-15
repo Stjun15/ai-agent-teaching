@@ -156,7 +156,9 @@ describe("collectFromDirectory", () => {
       ]) as never,
     );
     // readme.md 让顶层不唯一 → 不剥前缀
-    expect(result.files.some((f) => f.path === "teaching-platform/package.json")).toBe(true);
+    expect(
+      result.files.some((f) => f.path === "teaching-platform/package.json"),
+    ).toBe(true);
     expect(result.files.some((f) => f.path === "readme.md")).toBe(true);
   });
 
@@ -216,10 +218,26 @@ describe("collectFromFileList（http 环境的 webkitdirectory 降级路径）",
     const { collectFromFileList } = await import("@/lib/collect-student-code");
     const result = await collectFromFileList(
       fakeFileList([
-        { name: "package.json", relPath: "teaching-platform/package.json", text: '{"name":"x"}' },
-        { name: "logo.png", relPath: "teaching-platform/logo.png", text: "bin" },
-        { name: "dep.ts", relPath: "teaching-platform/node_modules/x/dep.ts", text: "dep" },
-        { name: "a.ts", relPath: "teaching-platform/src/a.ts", text: "export {};" },
+        {
+          name: "package.json",
+          relPath: "teaching-platform/package.json",
+          text: '{"name":"x"}',
+        },
+        {
+          name: "logo.png",
+          relPath: "teaching-platform/logo.png",
+          text: "bin",
+        },
+        {
+          name: "dep.ts",
+          relPath: "teaching-platform/node_modules/x/dep.ts",
+          text: "dep",
+        },
+        {
+          name: "a.ts",
+          relPath: "teaching-platform/src/a.ts",
+          text: "export {};",
+        },
       ]),
     );
     const paths = result.files.map((f) => f.path).sort();
@@ -231,8 +249,16 @@ describe("collectFromFileList（http 环境的 webkitdirectory 降级路径）",
     const { collectFromFileList } = await import("@/lib/collect-student-code");
     const result = await collectFromFileList(
       fakeFileList([
-        { name: "package.json", relPath: "teaching-platform/package.json", text: '{"name":"x"}' },
-        { name: "a.ts", relPath: "teaching-platform/src/a.ts", text: "export {};" },
+        {
+          name: "package.json",
+          relPath: "teaching-platform/package.json",
+          text: '{"name":"x"}',
+        },
+        {
+          name: "a.ts",
+          relPath: "teaching-platform/src/a.ts",
+          text: "export {};",
+        },
       ]),
     );
     expect(result.files.map((f) => f.path).sort()).toEqual([

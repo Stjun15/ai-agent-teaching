@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { REVIEW_THREAD, toAgentHistory, useFloatingChatStore } from "@/stores/floating-chat";
+import {
+  REVIEW_THREAD,
+  toAgentHistory,
+  useFloatingChatStore,
+} from "@/stores/floating-chat";
 
 /** node 环境没有 localStorage：挂最小 stub（persist 中间件需要它）。 */
 const storage = new Map<string, string>();
@@ -29,11 +33,17 @@ describe("Agent 对话持久化（按阶段分线程）", () => {
     expect(id).toBeTruthy();
 
     expect(useFloatingChatStore.getState().agentThreads[0]).toHaveLength(1);
-    expect(useFloatingChatStore.getState().agentThreads[0][0].role).toBe("student");
-    expect(useFloatingChatStore.getState().agentThreads[0][0].content).toBe("帮我验收启动台");
+    expect(useFloatingChatStore.getState().agentThreads[0][0].role).toBe(
+      "student",
+    );
+    expect(useFloatingChatStore.getState().agentThreads[0][0].content).toBe(
+      "帮我验收启动台",
+    );
     // 其他线程不被污染
     expect(useFloatingChatStore.getState().agentThreads[1]).toBeUndefined();
-    expect(useFloatingChatStore.getState().agentThreads[REVIEW_THREAD]).toBeUndefined();
+    expect(
+      useFloatingChatStore.getState().agentThreads[REVIEW_THREAD],
+    ).toBeUndefined();
   });
 
   it("appendAgentToken 只写入指定线程的 assistant turn", () => {
@@ -49,8 +59,12 @@ describe("Agent 对话持久化（按阶段分线程）", () => {
     expect(useFloatingChatStore.getState().agentThreads[0][0].content).toBe(
       "✓ package.json ✓ Next.js 依赖 又来一行",
     );
-    expect(useFloatingChatStore.getState().agentThreads[0][0].role).toBe("assistant");
-    expect(useFloatingChatStore.getState().agentThreads[2][0].content).toBe("幽灵");
+    expect(useFloatingChatStore.getState().agentThreads[0][0].role).toBe(
+      "assistant",
+    );
+    expect(useFloatingChatStore.getState().agentThreads[2][0].content).toBe(
+      "幽灵",
+    );
   });
 
   it("线程互不串台：线程 0 与线程 1 各自独立积累对话", () => {
@@ -62,11 +76,17 @@ describe("Agent 对话持久化（按阶段分线程）", () => {
 
     expect(useFloatingChatStore.getState().agentThreads[0]).toEqual([
       expect.objectContaining({ role: "student", content: "帮我验收启动台" }),
-      expect.objectContaining({ role: "assistant", content: "启动台 2/2 通过" }),
+      expect.objectContaining({
+        role: "assistant",
+        content: "启动台 2/2 通过",
+      }),
     ]);
     expect(useFloatingChatStore.getState().agentThreads[1]).toEqual([
       expect.objectContaining({ role: "student", content: "帮我验收对话骨架" }),
-      expect.objectContaining({ role: "assistant", content: "对话骨架 3/5 通过" }),
+      expect.objectContaining({
+        role: "assistant",
+        content: "对话骨架 3/5 通过",
+      }),
     ]);
   });
 
@@ -80,7 +100,11 @@ describe("Agent 对话持久化（按阶段分线程）", () => {
   it("agentThreads 覆盖 student / assistant / result 三种角色", () => {
     const store = useFloatingChatStore.getState();
     store.beginAgentTurn("评一下我的提交", REVIEW_THREAD);
-    store.appendAgentTurn("assistant", "正在按复刻项目的验收清单检查你的提交…", REVIEW_THREAD);
+    store.appendAgentTurn(
+      "assistant",
+      "正在按复刻项目的验收清单检查你的提交…",
+      REVIEW_THREAD,
+    );
     store.appendAgentResult(
       {
         totalScore: 88,

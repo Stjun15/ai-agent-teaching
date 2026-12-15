@@ -113,7 +113,9 @@ describe("六项子能力成长曲线", () => {
 
   it("trendDelta：不足两点返回 null，多点返回首尾差", () => {
     expect(trendDelta([])).toBeNull();
-    expect(trendDelta([{ date: "2026-10-01", score: 3, samples: 1 }])).toBeNull();
+    expect(
+      trendDelta([{ date: "2026-10-01", score: 3, samples: 1 }]),
+    ).toBeNull();
     expect(
       trendDelta([
         { date: "2026-10-01", score: 2, samples: 1 },

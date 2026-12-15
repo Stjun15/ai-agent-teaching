@@ -49,7 +49,11 @@ describe("草稿按讲隔离", () => {
     const store = useQaStore.getState();
     store.syncModule("ai-safety");
     store.beginValidation("安全优先");
-    store.resolveValidation({ totalScore: 60, level: "一般", feedback: "还差一点" });
+    store.resolveValidation({
+      totalScore: 60,
+      level: "一般",
+      feedback: "还差一点",
+    });
 
     store.syncModule("ai-safety");
     expect(useQaStore.getState().submittedAnswer).toBe("安全优先");

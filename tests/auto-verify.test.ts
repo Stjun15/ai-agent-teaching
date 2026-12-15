@@ -6,7 +6,11 @@ import {
   resolvePhaseIndex,
   verifyPhase,
 } from "@/lib/auto-verify";
-import { getPhaseRules, parsePhaseIndex, VERIFY_RULES } from "@/lib/verify-rules";
+import {
+  getPhaseRules,
+  parsePhaseIndex,
+  VERIFY_RULES,
+} from "@/lib/verify-rules";
 
 describe("verify-rules 常量", () => {
   it("六阶段规则齐全，phaseIndex 连续", () => {
@@ -64,7 +68,10 @@ describe("verifyPhase", () => {
   });
 
   it("路径候选命中任意一个即可（讲义里的合理变体）", () => {
-    const report = verifyPhase({ "app/api/chat/route.ts": "ReadableStream" }, 1)!;
+    const report = verifyPhase(
+      { "app/api/chat/route.ts": "ReadableStream" },
+      1,
+    )!;
     const routeCheck = report.checks.find((c) => c.label.includes("route.ts"));
     expect(routeCheck?.ok).toBe(true);
   });

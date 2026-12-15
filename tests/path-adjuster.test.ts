@@ -15,11 +15,7 @@ function hoursAgo(hours: number): string {
   return new Date(NOW - hours * 60 * 60 * 1000).toISOString();
 }
 
-function masteryOf(
-  conceptId: string,
-  score: number,
-  errorCount = 0,
-): Mastery {
+function masteryOf(conceptId: string, score: number, errorCount = 0): Mastery {
   return {
     studentId: "s1",
     conceptId,
@@ -31,7 +27,11 @@ function masteryOf(
   };
 }
 
-function errorOf(conceptId: string, hours: number, problems: string[]): ErrorRecord {
+function errorOf(
+  conceptId: string,
+  hours: number,
+  problems: string[],
+): ErrorRecord {
   return {
     id: `err-${conceptId}-${hours}`,
     studentId: "s1",
@@ -92,9 +92,9 @@ function inputOf(overrides: Partial<AdjusterInput>): AdjusterInput {
 
 describe("学习路径调整器：四条规则", () => {
   it("没有任何触发条件时返回空数组", () => {
-    expect(analyzePath(inputOf({ mastery: [masteryOf("ai-safety", 3)] }))).toEqual(
-      [],
-    );
+    expect(
+      analyzePath(inputOf({ mastery: [masteryOf("ai-safety", 3)] })),
+    ).toEqual([]);
   });
 
   it("规则 1：同概念 72 小时内 3 条错题 → 建议插入变式题，并摘录问题", () => {
@@ -139,9 +139,7 @@ describe("学习路径调整器：四条规则", () => {
     ]);
     const mastery = [masteryOf("llm-api", 5), masteryOf("ai-safety", 2)];
 
-    const hit = analyzePath(
-      inputOf({ conceptId: "ai-safety", path, mastery }),
-    );
+    const hit = analyzePath(inputOf({ conceptId: "ai-safety", path, mastery }));
     expect(hit[0].reason).toContain("掌握度从");
 
     // 差值只有 1 → 不算实质性下滑
@@ -185,9 +183,10 @@ describe("学习路径调整器：四条规则", () => {
       errorOf("ai-safety", 30, ["z"]),
     ];
     const first = analyzePath(inputOf({ errors }));
-    const path = pathOf([pathModule(0, "ai-safety", "in_progress")], [
-      { date: hoursAgo(1), reason: first[0].reason, action: first[0].action },
-    ]);
+    const path = pathOf(
+      [pathModule(0, "ai-safety", "in_progress")],
+      [{ date: hoursAgo(1), reason: first[0].reason, action: first[0].action }],
+    );
 
     expect(analyzePath(inputOf({ errors, path }))).toEqual([]);
   });
