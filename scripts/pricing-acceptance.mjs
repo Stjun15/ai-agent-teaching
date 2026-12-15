@@ -124,7 +124,7 @@ try {
     navOrder.join(" > "),
   );
 
-  // 页脚「定价」入口：占据原「设置」位置（末位）。
+  // 页脚「定价」入口：占据原「设置」位置（学习组末项，证书组之前）。
   const footerText = await anonPage.locator("footer").first().innerText();
   check("页脚有「定价」入口", footerText.includes("定价"));
   const pricingLink = anonPage.locator('footer a[href="/pricing"]');
@@ -133,8 +133,8 @@ try {
     .locator("footer nav a")
     .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
   check(
-    "页脚 /pricing 在原「设置」位置（末位）",
-    footerOrder.at(-1) === "/pricing",
+    "页脚 /pricing 在原「设置」位置（学习组末项）",
+    footerOrder.indexOf("/pricing") === footerOrder.indexOf("/certificate") - 1,
     footerOrder.join(" > "),
   );
 
