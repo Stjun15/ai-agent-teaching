@@ -33,7 +33,8 @@ export const metadata: Metadata = {
  *   加成覆盖的是内容制作、平台运营与持续维护，具体比例属商业判断，
  *   因此价格统一标注「建议价」，可随合作范围商议。
  *
- * 支付、多租户、班级管理尚未实现，页内明确标注「规划中」；
+ * 在线支付、多租户、班级管理尚未实现，页内明确标注「规划中」；
+ * 付费档的开通已落地为「运营方发一次性激活码 → 学员在页面兑换」，不冒充已实现收款。
  * 交付形态按真实能力写：一期班一台实例、单机即可交付。
  */
 export default function PricingPage() {
@@ -131,6 +132,8 @@ export default function PricingPage() {
             「模型档位」由部署方在环境变量里配置文本 / 视觉模型， 当前默认
             deepseek-v4.1-flash，不随账号档位变化。账号档位真实影响的是报告解锁范围：
             个人档看自己的成长数据，机构 / 企业档额外看到六维能力画像。
+            开通方式也已落地：个人档免费；机构 / 企业档凭一次性激活码开通，
+            付款后由运营方发码，在线支付本身仍在规划中。
           </p>
           <PlanSwitcher />
         </section>
@@ -150,9 +153,15 @@ export default function PricingPage() {
             单机部署即可运行，当前不需要多租户。
           </p>
           <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary">已实现</Badge>
+            <span className="text-sm text-muted-foreground">
+              一次性激活码：付款后由运营方发码，学员在上方输入即可开通对应档位。
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="muted">规划中</Badge>
             <span className="text-sm text-muted-foreground">
-              在线支付、班级管理与多租户隔离尚未实现。
+              在线支付、班级管理与多租户隔离尚未实现；当前不宣称已实现收款。
             </span>
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
