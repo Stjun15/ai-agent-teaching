@@ -30,6 +30,7 @@
 
 import type { SSEEvent } from "../sse-server";
 import {
+  HYBRID_CANDIDATES,
   retrieveHybrid,
   type KnowledgeCollection,
   type RetrievalMode,
@@ -43,6 +44,25 @@ const MIN_RELEVANCE = 0.15;
 
 /** 引用条数上限。API 侧的默认值，与 `DEFAULT_TOP_K` 解耦以便单独调整。 */
 export const DEFAULT_CITATION_COUNT = 3;
+
+/**
+ * 不对外展示的 Wiki 目录前缀。
+ *
+ * `validation/` 是各讲的评分标准、`assessments/` 是测验题：引用面板把它们的
+ * 原文片段发给学生的同时，也等于泄露了「这次按哪些维度打分 / 考什么」。
+ * 商业价值页对外说「AI 逐维度点评、评分有依据」，依据可以公开，但**评分标准
+ * 与测验原文不该出现在对话引用里**。检索照常召回（不影响排序），只在发事件
+ * 前把这两个目录过滤掉。
+ */
+const HIDDEN_SOURCE_PREFIXES = ["validation/", "assessments/"] as const;
+
+/** 一条引用是否可以展示给学生。纯函数，供守卫测试直接断言。 */
+export function isVisibleCitationSource(source: string): boolean {
+  const normalized = source.replace(/\\/g, "/").replace(/^\/+/, "");
+  return !HIDDEN_SOURCE_PREFIXES.some((prefix) =>
+    normalized.startsWith(prefix),
+  );
+}
 
 /**
  * 一条引用（未落库形态）。
@@ -102,9 +122,17 @@ export async function retrieveCitationsDetailed(
   mode: RetrievalMode;
   usedFallback: boolean;
 }> {
-  const result = await retrieveHybrid(question, topK, toRelevance, collection);
+  // 多取候选：retrieveHybrid 内部会先按传入的 topK 截断，若直接传 topK，
+  // 被隐藏的评分标准 / 测验页会白占名额，过滤后可见引用就不够 topK 条了。
+  const result = await retrieveHybrid(
+    question,
+    HYBRID_CANDIDATES,
+    toRelevance,
+    collection,
+  );
   return {
     drafts: result.drafts
+      .filter((draft) => isVisibleCitationSource(draft.source))
       .filter((draft) => draft.relevance >= MIN_RELEVANCE)
       .slice(0, topK),
     mode: result.mode,
