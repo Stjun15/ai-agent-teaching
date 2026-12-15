@@ -37,7 +37,7 @@ export const VALIDATE_MCP_SKILL: SkillDefinition = {
     "3. 检查错误处理回答：",
     "   - 是否联系了 Agent Loop 的 Observe 步骤",
     '   - 是否描述了正确路径：Observe 到 "File not found" → Think（路径错了还是没创建？）→ 先 listFiles 确认文件是否存在 → 再决定重试或创建',
-    "   - 是否体现了\"观察→思考→再行动\"的闭环",
+    '   - 是否体现了"观察→思考→再行动"的闭环',
     "4. 按 rubric_context 逐维度打分。",
     "5. 生成 issues 和 suggestions。",
     "6. 计算 total_score，判定 is_correct。",
