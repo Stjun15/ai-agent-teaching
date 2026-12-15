@@ -39,6 +39,10 @@
     "_backup",
     "_day0_test",
     "walkthrough-output",
-    "student-agent-output"
+    "student-agent-output",
+    ".rivet",
+    ".screenshots",
+    ".learn-by-doing",
+    "vibe_images"
   ]
 }

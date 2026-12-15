@@ -10,6 +10,22 @@ export default defineConfig([
   // 关闭所有与 Prettier 冲突的格式类规则，格式统一交给 Prettier。
   prettierFlat,
 
+  {
+    rules: {
+      // 下划线前缀表示「按签名占位、刻意不用」的参数/变量（如 mock 回调、
+      // 接口约定的未用实参）。其余未用变量仍按 warning 提示。
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+          ignoreRestSiblings: true,
+        },
+      ],
+    },
+  },
+
   globalIgnores([
     ".next/**",
     "out/**",
@@ -24,6 +40,11 @@ export default defineConfig([
     "_day0_test/**",
     // 走查会话的产物副本（不入库），不要让 lint 扫进去
     "walkthrough-output/**",
+    // 用户保留的未跟踪产物 / 本地截图脚本（不入库），不属于工程门禁范围
+    ".rivet/**",
+    ".screenshots/**",
+    ".learn-by-doing/**",
+    "vibe_images/**",
     // 学生 Agent / 扇出审计的证据目录（不入库）。里面的 .mjs .cjs 是
     // 子智能体当场写的探针脚本，不受本仓库的 TS 规则约束 —— 与
     // tsconfig.json 的 exclude 是同一份清单，两边必须同步改。
