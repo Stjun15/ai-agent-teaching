@@ -20,3 +20,9 @@ _day0_test
 
 # 走查会话的产物副本（不入库）
 walkthrough-output
+
+# 用户保留的未跟踪产物（不入库，勿格式化）
+.rivet
+.rivet.md
+.learn-by-doing
+vibe_images
