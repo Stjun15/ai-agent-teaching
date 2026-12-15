@@ -18,6 +18,7 @@
 
 import { resolveStudent } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-error";
+import { entitlementsFor } from "@/lib/plans";
 import {
   errorDb,
   learningPathDb,
@@ -146,6 +147,7 @@ export async function GET(request: Request): Promise<Response> {
     // 返回体用 `ReportResponse` 标注：报告页消费的就是这个类型，
     // 字段名或层级写错会在这里编译报错，而不是变成页面上的一块空白。
     const payload: ReportResponse = {
+      entitlements: entitlementsFor(auth.student.plan),
       overview: {
         completedModules,
         averageMastery,

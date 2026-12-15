@@ -64,6 +64,8 @@ export const RATE_LIMIT_RULES = {
   "forum-advice": { limit: 6, windowMs: 60_000 },
   // 账号展示资料写入（昵称 + 头像）：低频操作，按身份计数。
   "account-update": { limit: 5, windowMs: 60_000 },
+  // 合作档位切换：评委演示会来回点几档，10 次/分钟够用，同时挡住脚本刷写。
+  "plan-switch": { limit: 10, windowMs: 60_000 },
 } satisfies Record<string, RateLimitRule>;
 
 export type RateLimitScope = keyof typeof RATE_LIMIT_RULES;

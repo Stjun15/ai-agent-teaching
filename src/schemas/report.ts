@@ -34,6 +34,7 @@
  */
 
 import type { PathAdjustment } from "@/lib/db";
+import type { PlanEntitlements } from "@/lib/plans";
 import {
   SUB_ABILITY_KEYS,
   SUB_ABILITY_LABELS,
@@ -144,6 +145,11 @@ export interface ReportPromptDimension {
 }
 
 export interface ReportResponse {
+  /**
+   * 当前账号档位决定的报告权益（由服务端下发，前端不自己算档位能力）。
+   * 报告数字本身对所有档位都是真实的；档位只决定额外解锁哪些视图。
+   */
+  entitlements: PlanEntitlements;
   overview: ReportOverview;
   /** 六项子能力的分数（0~5；无证据为 null）。 */
   subAbilities: ReportSubAbilities;

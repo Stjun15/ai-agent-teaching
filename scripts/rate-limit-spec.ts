@@ -232,6 +232,8 @@ test("规则表覆盖全部受限端点，且额度与窗口为正", () => {
     "forum-advice",
     // 账号展示资料写入（昵称 + 头像），2026-12-08 补。
     "account-update",
+    // 合作档位切换，2026-12-15 补。
+    "plan-switch",
   ];
   assert.deepEqual(
     Object.keys(RATE_LIMIT_RULES).sort(),
@@ -281,6 +283,11 @@ const ROUTE_SCOPES: { file: string; scope: string; key: string }[] = [
   {
     file: "src/app/api/student/account/route.ts",
     scope: "account-update",
+    key: "身份",
+  },
+  {
+    file: "src/app/api/student/plan/route.ts",
+    scope: "plan-switch",
     key: "身份",
   },
 ];
