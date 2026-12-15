@@ -39,8 +39,13 @@ async function executeCheckFinal(): Promise<string> {
   let fail = 0;
 
   const check = (label: string, ok: boolean, fix?: string) => {
-    if (ok) { pass++; lines.push(`✓ ${label}`); }
-    else { fail++; lines.push(`✗ ${label}${fix ? " → " + fix : ""}`); }
+    if (ok) {
+      pass++;
+      lines.push(`✓ ${label}`);
+    } else {
+      fail++;
+      lines.push(`✗ ${label}${fix ? " → " + fix : ""}`);
+    }
   };
 
   // === 第一斧：对话骨架 ===
@@ -52,10 +57,19 @@ async function executeCheckFinal(): Promise<string> {
     check("SSE text/event-stream", rc.includes("text/event-stream"));
     check("ReadableStream", rc.includes("ReadableStream"));
     check("stream: true", rc.includes("stream: true"));
-    check("System Prompt 注入", rc.includes("system") && (rc.includes("SYSTEM") || rc.includes("Prompt")));
+    check(
+      "System Prompt 注入",
+      rc.includes("system") && (rc.includes("SYSTEM") || rc.includes("Prompt")),
+    );
   }
 
-  const panelPath = path.join(root, "src", "components", "chat", "chat-panel.tsx");
+  const panelPath = path.join(
+    root,
+    "src",
+    "components",
+    "chat",
+    "chat-panel.tsx",
+  );
   check("前端聊天面板", fs.existsSync(panelPath));
 
   // === 第二斧：Agent Loop ===
@@ -72,14 +86,20 @@ async function executeCheckFinal(): Promise<string> {
     check("tools 参数传入", lc.includes("tools"));
     check("tool_calls 判断", lc.includes("tool_calls"));
     check("tool_call_id 匹配", lc.includes("tool_call_id"));
-    check("最大步数限制", lc.includes("step <") || lc.includes("maxSteps") || lc.includes("MAX_"));
+    check(
+      "最大步数限制",
+      lc.includes("step <") || lc.includes("maxSteps") || lc.includes("MAX_"),
+    );
   }
 
   const toolFiles = [
     path.join(root, "src", "lib", "quiz-tool.ts"),
     path.join(root, "src", "lib", "tools", "quiz.ts"),
   ];
-  check("出题工具文件", toolFiles.some((p) => fs.existsSync(p)));
+  check(
+    "出题工具文件",
+    toolFiles.some((p) => fs.existsSync(p)),
+  );
 
   // === 第三斧：知识引擎 ===
   lines.push("\n--- 第三斧：知识引擎 ---");
@@ -87,19 +107,28 @@ async function executeCheckFinal(): Promise<string> {
     path.join(root, "src", "lib", "rag-inject.ts"),
     path.join(root, "src", "lib", "agent", "rag-inject.ts"),
   ];
-  check("RAG 注入", ragPaths.some((p) => fs.existsSync(p)));
+  check(
+    "RAG 注入",
+    ragPaths.some((p) => fs.existsSync(p)),
+  );
 
   const idxPaths = [
     path.join(root, "scripts", "index.ts"),
     path.join(root, "scripts", "embed.ts"),
   ];
-  check("离线索引脚本", idxPaths.some((p) => fs.existsSync(p)));
+  check(
+    "离线索引脚本",
+    idxPaths.some((p) => fs.existsSync(p)),
+  );
 
   const retPaths = [
     path.join(root, "src", "lib", "retrieve.ts"),
     path.join(root, "src", "lib", "agent", "retrieve.ts"),
   ];
-  check("混合检索", retPaths.some((p) => fs.existsSync(p)));
+  check(
+    "混合检索",
+    retPaths.some((p) => fs.existsSync(p)),
+  );
 
   if (fs.existsSync(routePath)) {
     const rc = fs.readFileSync(routePath, "utf-8");
@@ -108,9 +137,10 @@ async function executeCheckFinal(): Promise<string> {
 
   check("mastery 表 (SQLite)", fs.existsSync(path.join(root, "dev.db")));
 
-  check("点评路由 /api/validate", fs.existsSync(
-    path.join(root, "src", "app", "api", "validate", "route.ts")
-  ));
+  check(
+    "点评路由 /api/validate",
+    fs.existsSync(path.join(root, "src", "app", "api", "validate", "route.ts")),
+  );
 
   // === 第四斧：页面连线 ===
   lines.push("\n--- 第四斧：页面连线 ---");
@@ -127,10 +157,19 @@ async function executeCheckFinal(): Promise<string> {
   // === Git 档案 ===
   lines.push("\n--- Git 档案 ---");
   try {
-    const log = execSync("git log --oneline", { encoding: "utf-8", cwd: root }).trim();
+    const log = execSync("git log --oneline", {
+      encoding: "utf-8",
+      cwd: root,
+    }).trim();
     const count = log.split("\n").filter(Boolean).length;
     check(`Git 提交数（≥5）`, count >= 5, `当前 ${count} 条`);
-    lines.push(`  最近提交：\n${log.split("\n").slice(0, 5).map((l) => "  " + l).join("\n")}`);
+    lines.push(
+      `  最近提交：\n${log
+        .split("\n")
+        .slice(0, 5)
+        .map((l) => "  " + l)
+        .join("\n")}`,
+    );
   } catch {
     check("Git 仓库", false, "git init && git add -A && git commit");
   }
