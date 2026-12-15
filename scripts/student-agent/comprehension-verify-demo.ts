@@ -35,7 +35,10 @@ import {
 import type { StudentAction } from "@/lib/agent/student/types";
 import type { ComprehensionReport } from "@/lib/agent/student/comprehension-verifier";
 import type { ScreenDescriberOptions } from "@/lib/agent/student/types";
-import { DASHSCOPE_API_KEY_ENV, readDashScopeSettings } from "@/lib/agent/dashscope-config";
+import {
+  DASHSCOPE_API_KEY_ENV,
+  readDashScopeSettings,
+} from "@/lib/agent/dashscope-config";
 
 const OUT_DIR = path.resolve("student-agent-output");
 mkdirSync(OUT_DIR, { recursive: true });
