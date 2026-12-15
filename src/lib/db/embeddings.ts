@@ -117,6 +117,19 @@ function createEmbeddingStore(
         .get() as { c: number };
       return asNumber(row.c);
     },
+
+    /**
+     * 轻量版本标识：条数 + 最近写入时间。
+     *
+     * 供检索层判断内存里的向量缓存是否失效：整表重建会刷新 updated_at，
+     * 即使重建后条数没变也能识别出来。
+     */
+    version(): string {
+      const row = getDb()
+        .prepare(`SELECT count(*) AS c, max(updated_at) AS m FROM ${table}`)
+        .get() as { c: number; m: string | null };
+      return `${asNumber(row.c)}:${row.m ?? ""}`;
+    },
   };
 }
 

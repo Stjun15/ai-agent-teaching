@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { HYBRID_CANDIDATES, RRF_K, fuseRrf } from "@/lib/agent/rag-hybrid";
+import {
+  dotNormalized,
+  HYBRID_CANDIDATES,
+  normalizeVector,
+  RRF_K,
+  rankChunksByVector,
+  fuseRrf,
+} from "@/lib/agent/rag-hybrid";
 
 describe("RRF 融合", () => {
   it("两路都命中的文档排在只单路命中的前面", () => {
@@ -33,5 +40,54 @@ describe("RRF 融合", () => {
   it("常量与融合语义一致：K=60、每路多取候选", () => {
     expect(RRF_K).toBe(60);
     expect(HYBRID_CANDIDATES).toBeGreaterThan(1);
+  });
+});
+
+describe("向量缓存与归一化检索", () => {
+  it("normalizeVector 单位化且零向量返回零向量", () => {
+    const unit = normalizeVector(new Float32Array([3, 4]));
+    expect(unit[0]).toBeCloseTo(0.6, 6);
+    expect(unit[1]).toBeCloseTo(0.8, 6);
+    expect([...normalizeVector(new Float32Array([0, 0]))]).toEqual([0, 0]);
+  });
+
+  it("dotNormalized 对单位向量等于余弦，维度不一致按 0", () => {
+    expect(
+      dotNormalized(new Float32Array([1, 0]), new Float32Array([1, 0])),
+    ).toBeCloseTo(1, 6);
+    expect(
+      dotNormalized(new Float32Array([1, 0]), new Float32Array([0, 1])),
+    ).toBeCloseTo(0, 6);
+    expect(
+      dotNormalized(new Float32Array([1, 0]), new Float32Array([1, 0, 0])),
+    ).toBe(0);
+  });
+
+  it("rankChunksByVector 每页取最好块并按相似度降序截断", () => {
+    const chunks = [
+      {
+        pagePath: "a.md",
+        content: "a-low",
+        vector: normalizeVector(new Float32Array([0.8, 0.6])),
+      },
+      {
+        pagePath: "a.md",
+        content: "a-high",
+        vector: normalizeVector(new Float32Array([0.95, 0.05])),
+      },
+      {
+        pagePath: "b.md",
+        content: "b",
+        vector: normalizeVector(new Float32Array([0.5, 0.5])),
+      },
+    ];
+    const ranked = rankChunksByVector(
+      normalizeVector(new Float32Array([1, 0])),
+      chunks,
+      1,
+    );
+    expect(ranked).toHaveLength(1);
+    expect(ranked[0].path).toBe("a.md");
+    expect(ranked[0].snippet).toBe("a-high");
   });
 });

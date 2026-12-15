@@ -25,7 +25,7 @@ import { isReplicaDocPath } from "@/lib/replica-docs";
 
 import { getPage, listPagePaths, query, type WikiHit } from "@/wiki";
 
-import { cosine, embedTexts, readEmbeddingSettings } from "./embeddings";
+import { embedTexts, readEmbeddingSettings } from "./embeddings";
 
 /** 每路召回的候选数。融合前多取一些，融合后截到 topK。 */
 export const HYBRID_CANDIDATES = 8;
@@ -80,24 +80,80 @@ export function fuseRrf(
     .map(([source]) => source);
 }
 
-/** 向量路：查询向量化 → 与全部章节块算余弦 → 每页取最好块 → 排序。 */
-export async function vectorRank(
-  question: string,
-  candidates: number = HYBRID_CANDIDATES,
-  collection: KnowledgeCollection = "default",
-): Promise<{ path: string; snippet: string; cosine: number }[]> {
+/** 缓存里的章节块：向量已归一化，查询时只需一次点积。 */
+export interface CachedChunk {
+  pagePath: string;
+  content: string;
+  vector: Float32Array;
+}
+
+interface VectorCacheEntry {
+  version: string;
+  chunks: CachedChunk[];
+}
+
+/**
+ * 进程内向量缓存（按知识库分桶）。
+ *
+ * 此前每次检索都 `store.listAll()` 全表读取 + 每块重算余弦（含两次范数开方），
+ * 语料变大后每问都是 O(N) 的重复工作。索引运行期只读（见 db/embeddings.ts
+ * 头注释），所以按 `store.version()`（条数 + 最近写入时间）判断失效即可：
+ * 重建索引后版本变化会自动重新加载。
+ */
+const vectorCache = new Map<KnowledgeCollection, VectorCacheEntry>();
+
+/** 清空向量缓存（测试 / 手动失效用）。 */
+export function clearVectorCache(): void {
+  vectorCache.clear();
+}
+
+/** 单位化向量；零向量原样返回（没有方向的嵌入相似度按 0 处理）。 */
+export function normalizeVector(vector: Float32Array): Float32Array {
+  let norm = 0;
+  for (let i = 0; i < vector.length; i += 1) norm += vector[i] * vector[i];
+  if (norm === 0) return new Float32Array(vector.length);
+  const scale = 1 / Math.sqrt(norm);
+  const out = new Float32Array(vector.length);
+  for (let i = 0; i < vector.length; i += 1) out[i] = vector[i] * scale;
+  return out;
+}
+
+/** 两个已归一化向量的点积（= 余弦相似度）；维度不一致按 0。 */
+export function dotNormalized(a: Float32Array, b: Float32Array): number {
+  if (a.length !== b.length || a.length === 0) return 0;
+  let dot = 0;
+  for (let i = 0; i < a.length; i += 1) dot += a[i] * b[i];
+  return dot;
+}
+
+function loadCachedChunks(collection: KnowledgeCollection): CachedChunk[] {
   const store =
     collection === "replica" ? replicaEmbeddingDb : knowledgeEmbeddingDb;
-  const chunks = store.listAll();
-  if (chunks.length === 0) {
-    throw new Error("向量索引为空，请先运行 pnpm rag:index。");
-  }
-  const settings = readEmbeddingSettings();
-  const [queryVector] = await embedTexts([question], settings);
+  const version = store.version();
+  const cached = vectorCache.get(collection);
+  if (cached && cached.version === version) return cached.chunks;
 
+  const chunks: CachedChunk[] = store.listAll().map((chunk) => ({
+    pagePath: chunk.pagePath,
+    content: chunk.content,
+    vector: normalizeVector(chunk.embedding),
+  }));
+  vectorCache.set(collection, { version, chunks });
+  return chunks;
+}
+
+/**
+ * 纯函数：用已归一化的查询向量对章节块排序，每页取最好块。
+ * 抽出为纯函数便于单测，也避免在循环里重复计算范数。
+ */
+export function rankChunksByVector(
+  normalizedQuery: Float32Array,
+  chunks: readonly CachedChunk[],
+  candidates: number,
+): { path: string; snippet: string; cosine: number }[] {
   const bestPerPage = new Map<string, { snippet: string; cosine: number }>();
   for (const chunk of chunks) {
-    const similarity = cosine(queryVector, chunk.embedding);
+    const similarity = dotNormalized(normalizedQuery, chunk.vector);
     const known = bestPerPage.get(chunk.pagePath);
     if (!known || similarity > known.cosine) {
       bestPerPage.set(chunk.pagePath, {
@@ -114,6 +170,21 @@ export async function vectorRank(
     }))
     .sort((a, b) => b.cosine - a.cosine)
     .slice(0, candidates);
+}
+
+/** 向量路：查询向量化 → 与缓存中的章节块算余弦 → 每页取最好块 → 排序。 */
+export async function vectorRank(
+  question: string,
+  candidates: number = HYBRID_CANDIDATES,
+  collection: KnowledgeCollection = "default",
+): Promise<{ path: string; snippet: string; cosine: number }[]> {
+  const chunks = loadCachedChunks(collection);
+  if (chunks.length === 0) {
+    throw new Error("向量索引为空，请先运行 pnpm rag:index。");
+  }
+  const settings = readEmbeddingSettings();
+  const [queryVector] = await embedTexts([question], settings);
+  return rankChunksByVector(normalizeVector(queryVector), chunks, candidates);
 }
 
 /** 关键词 excerpts 索引：融合后给「关键词路见过的页」用它的原文摘录。 */
