@@ -168,7 +168,7 @@ async function auditModule(
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 15000 });
     reachable = true;
     console.log("     ✓ page.goto 完成");
-  } catch (err) {
+  } catch {
     add({
       moduleId,
       moduleName,

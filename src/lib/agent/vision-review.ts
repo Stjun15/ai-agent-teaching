@@ -16,7 +16,10 @@
  * 教学场景的代码截图评审，500 字内足以覆盖核心问题。过长回复会稀释重点。
  */
 
-import { DASHSCOPE_API_KEY_ENV, readDashScopeSettings } from "./dashscope-config";
+import {
+  DASHSCOPE_API_KEY_ENV,
+  readDashScopeSettings,
+} from "./dashscope-config";
 import { createSSEStream, sseResponse } from "../sse-server";
 
 /** 图片点评的系统提示词。只做教学点评，不做通用图片描述。 */
@@ -190,7 +193,6 @@ export async function runVisionReview(
       }
 
       const decoder = new TextDecoder();
-      let totalText = "";
 
       while (true) {
         const { done, value } = await reader.read();
@@ -217,7 +219,6 @@ export async function runVisionReview(
 
             const delta = parsed.choices?.[0]?.delta?.content;
             if (delta) {
-              totalText += delta;
               sse.send({
                 type: "token",
                 data: { content: delta, messageId },

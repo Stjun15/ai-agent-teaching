@@ -58,6 +58,12 @@ export function ExplainColdStart({
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [prompting, setPrompting] = useState(false);
+  // onStarted 常以行内箭头函数传入；用 ref 持有最新值，避免把它放进
+  // useCallback 依赖后导致回调每次渲染都变、进而触发多余重跑。
+  const onStartedRef = useRef(onStarted);
+  useEffect(() => {
+    onStartedRef.current = onStarted;
+  }, [onStarted]);
   const [expandedAxes, setExpandedAxes] = useState<Set<number>>(
     () => new Set([0]),
   );
@@ -79,7 +85,7 @@ export function ExplainColdStart({
     startedRef.current = true;
     setStarted(true);
     setPrompting(true);
-    onStarted?.();
+    onStartedRef.current?.();
     try {
       await send(
         {
