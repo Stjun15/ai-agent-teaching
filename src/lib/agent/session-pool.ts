@@ -21,7 +21,9 @@ export async function getOrCreateHandle(
   sessionId: string,
   options: Omit<CreateSessionOptions, "onEvent" | "signal">,
   onEvent: (event: AgentSessionEvent) => void,
-  _createSession?: (opts: Omit<CreateSessionOptions, "onEvent" | "signal">) => Promise<AgentSessionHandle>,
+  _createSession?: (
+    opts: Omit<CreateSessionOptions, "onEvent" | "signal">,
+  ) => Promise<AgentSessionHandle>,
 ): Promise<AgentSessionHandle> {
   const factory = _createSession ?? createSession;
   const toolDigest = [...(options.tools ?? [])].sort().join(",");
