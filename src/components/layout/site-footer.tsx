@@ -54,10 +54,10 @@ export function SiteFooter() {
               学习报告
             </Link>
             <Link
-              href="/settings"
+              href="/pricing"
               className="text-foreground/80 transition-colors hover:text-primary-ink"
             >
-              设置
+              定价
             </Link>
           </div>
           {/* 验证页此前只能从证书二维码与证书页进入：拿到证书编号的第三方

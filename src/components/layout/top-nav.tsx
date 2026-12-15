@@ -8,7 +8,7 @@ import {
   Home,
   LineChart,
   MessagesSquare,
-  Settings,
+  Tags,
 } from "lucide-react";
 
 import { PageContainer } from "@/components/ui/page-container";
@@ -29,7 +29,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { href: "/forum", label: "论坛", icon: MessagesSquare },
   { href: "/report", label: "学习报告", icon: LineChart },
   { href: "/certificate", label: "证书", icon: Award },
-  { href: "/settings", label: "设置", icon: Settings },
+  { href: "/pricing", label: "定价", icon: Tags },
 ];
 
 function isActive(pathname: string, href: string): boolean {
