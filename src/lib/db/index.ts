@@ -17,6 +17,8 @@
 export type * from "./types";
 
 export { studentDb } from "./students";
+// 激活码：付款后由运营方发一次性码，学员兑换后开通机构 / 企业档。
+export { activationCodeDb } from "./activation-codes";
 export { masteryDb } from "./mastery";
 export { learningPathDb } from "./learning-path";
 export { sessionDb } from "./sessions";

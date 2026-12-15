@@ -27,6 +27,23 @@ export interface Student {
   updatedAt: string;
 }
 
+/**
+ * 一次性激活码（017_activation_codes.sql）。
+ *
+ * 刻意没有明文 code 字段：明文只在发码脚本终端出现一次，
+ * 库里存的是规范化码的 SHA-256，避免库泄露直接放出未使用的码。
+ */
+export interface ActivationCode {
+  id: string;
+  plan: import("@/lib/plans").ActivatablePlanId;
+  status: "unused" | "used";
+  /** 运营备注，例如订单号或客户名；可为空。 */
+  note?: string;
+  createdAt: string;
+  redeemedAt?: string;
+  redeemedBy?: string;
+}
+
 export interface StudentProfile {
   studentId: string;
   programmingBackground: "zero" | "beginner" | "intermediate";
