@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import NextImage from "next/image";
 import {
   Code2,
   CornerDownLeft,
@@ -272,9 +273,12 @@ export function Composer({
               key={i}
               className="group relative size-16 shrink-0 overflow-hidden rounded-md border"
             >
-              <img
+              <NextImage
                 src={dataUrl}
                 alt={`截图 ${i + 1}`}
+                width={64}
+                height={64}
+                unoptimized
                 className="size-full object-cover"
               />
               <button

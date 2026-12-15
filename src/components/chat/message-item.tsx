@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import Image from "next/image";
 import {
   AlertTriangle,
   Bot,
@@ -145,9 +146,12 @@ export const MessageItem = memo(
                     rel="noreferrer"
                     className="block size-20 overflow-hidden rounded-md border-2 border-transparent transition-colors hover:border-primary/50"
                   >
-                    <img
+                    <Image
                       src={dataUrl}
                       alt={`截图 ${i + 1}`}
+                      width={80}
+                      height={80}
+                      unoptimized
                       className="size-full object-cover"
                     />
                   </a>
