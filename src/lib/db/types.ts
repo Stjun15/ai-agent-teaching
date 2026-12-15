@@ -18,6 +18,11 @@ export interface Student {
   email?: string;
   /** 头像 data URL；未设置时为 undefined，界面回退首字母占位。 */
   avatar?: string;
+  /**
+   * 合作档位（016_student_plan.sql）。取值见 `PLAN_IDS` 单一真源；
+   * 决定报告解锁范围。读取侧缺省回退 personal，绝不因为旧数据缺列而崩。
+   */
+  plan: import("@/lib/plans").PlanId;
   createdAt: string;
   updatedAt: string;
 }

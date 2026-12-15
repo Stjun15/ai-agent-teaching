@@ -15,6 +15,8 @@
  * 部署期的 PostgreSQL 驱动是异步的，接口形状保持一致才能只换实现、不动调用方。
  */
 
+import { DEFAULT_PLAN, isPlanId, type PlanId } from "@/lib/plans";
+
 import { getDb } from "./sqlite";
 import {
   asOptionalString,
@@ -35,6 +37,7 @@ const STUDENT_UPDATE: UpdateSpec = {
     nickname: "nickname",
     email: "email",
     avatar: "avatar",
+    plan: "plan",
   },
 };
 
@@ -51,6 +54,11 @@ const PROFILE_UPDATE: UpdateSpec = {
   },
 };
 
+/** 把库里的档位值收敛到合法取值；脏值/缺列一律回退默认档。 */
+function normalizePlan(value: unknown): PlanId {
+  return isPlanId(value) ? value : DEFAULT_PLAN;
+}
+
 function mapStudent(row: Row): Student {
   return {
     id: asString(row.id),
@@ -58,6 +66,8 @@ function mapStudent(row: Row): Student {
     email: asOptionalString(row.email),
     // 清空头像写的是空串：这里还原成 undefined，读取侧统一判空。
     avatar: asString(row.avatar) || undefined,
+    // 旧库未跑 016 迁移时缺列，回退默认档而不是让类型撒谎。
+    plan: normalizePlan(row.plan),
     createdAt: asString(row.created_at),
     updatedAt: asString(row.updated_at),
   };
@@ -113,6 +123,7 @@ export const studentDb = {
       id,
       nickname: username,
       email: undefined,
+      plan: DEFAULT_PLAN,
       createdAt: now,
       updatedAt: now,
     };
