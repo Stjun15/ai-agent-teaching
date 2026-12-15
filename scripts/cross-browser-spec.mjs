@@ -29,7 +29,6 @@ const PAGES = [
   { path: "/learn/llm-api", expect: "LLM API" },
   { path: "/learn/llm-api/explain", expect: "LLM API" },
   { path: "/report", expect: "学习报告" },
-  { path: "/settings", expect: "设置" },
 ];
 
 /** 在一个浏览器里跑完整套断言。 */
@@ -79,18 +78,18 @@ async function runSuite(browser, port) {
       JSON.stringify(css),
     );
 
-    // 交互 + 水合 + 持久化：点「深色」→ <html class="dark"> → localStorage 落值。
-    // ⚠ SSR 的 HTML 里按钮**本来就在**，还没水合时点了不触发任何 React 逻辑，
-    // 所以不能「点到就 break」—— 必须点完验证结果，不满足就重试到水合完成。
-    await session.send("Page.navigate", { url: `${APP}/settings` });
+    // 主题底座仍在：预置 localStorage 偏好 → 刷新 → ThemeBootstrap 把 <html> 切到深色。
+    // 设置页已移除，主题切换的 UI 入口不再存在，但底座（全站挂载）必须照常工作——
+    // 这里验证的是「偏好被读回并应用」，而不是某个页面上的按钮。
+    await session.send("Page.navigate", { url: `${APP}/` });
+    await session.evaluate(`
+      localStorage.setItem("${THEME_KEY}", "dark");
+      return true;`);
+    await session.send("Page.reload", { ignoreCache: true });
     let theme = {};
     let attempts = 0;
     for (let i = 0; i < 60; i++) {
       attempts = i + 1;
-      await session.evaluate(`
-        [...document.querySelectorAll("button,[role='radio'],[role='button']")]
-          .find((el) => el.innerText.trim() === "深色")?.click();
-        return true;`);
       await sleep(250);
       theme = JSON.parse(
         (await session.evaluate(`return JSON.stringify({
@@ -101,8 +100,12 @@ async function runSuite(browser, port) {
       if (theme.dark === true && theme.stored === "dark") break;
     }
     const detail = `第 ${attempts} 次尝试，${JSON.stringify(theme)}`;
-    record("主题交互生效（水合证据）", theme.dark === true, detail);
-    record("主题选择已持久化", theme.stored === "dark", String(theme.stored));
+    record("主题底座读回偏好（水合证据）", theme.dark === true, detail);
+    record(
+      "主题偏好仍在 localStorage",
+      theme.stored === "dark",
+      String(theme.stored),
+    );
 
     const errs = session.pageErrors;
     record("无页面级未捕获异常", errs.length === 0, errs[0] ?? "");
