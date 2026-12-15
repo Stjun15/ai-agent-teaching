@@ -74,6 +74,20 @@ export async function resolve(specifier, context, nextResolve) {
     }
   }
 
-  // 4) 都不行：重新抛出默认解析的错误，保留原始错误信息
+  // 4) 包内子路径省略扩展名（如 `next/image` → `next/image.js`）：
+  //    Next 的 exports 映射在原生 Node ESM 下不会自动补 `.js`，这里兜底试一次。
+  const isBarePackage =
+    !isRelative &&
+    !specifier.startsWith("@/") &&
+    !specifier.startsWith("node:");
+  if (isBarePackage && !hasExtension) {
+    try {
+      return await nextResolve(`${specifier}.js`, context);
+    } catch {
+      // 继续走默认错误
+    }
+  }
+
+  // 5) 都不行：重新抛出默认解析的错误，保留原始错误信息
   return nextResolve(specifier, context);
 }
