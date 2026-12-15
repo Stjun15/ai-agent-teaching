@@ -777,15 +777,18 @@ function main() {
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
       )
       .all();
-    for (const { name } of tables) {
-      const columns = db.prepare(`PRAGMA table_info("${name}")`).all();
-      if (columns.some((column) => column.name === "student_id")) {
-        db.prepare(`DELETE FROM "${name}" WHERE student_id = ?`).run(
-          RETIRED_STUDENT_ID,
-        );
+    const purgeStudent = (studentId) => {
+      for (const { name } of tables) {
+        const columns = db.prepare(`PRAGMA table_info("${name}")`).all();
+        if (columns.some((column) => column.name === "student_id")) {
+          db.prepare(`DELETE FROM "${name}" WHERE student_id = ?`).run(
+            studentId,
+          );
+        }
       }
-    }
-    db.prepare("DELETE FROM students WHERE id = ?").run(RETIRED_STUDENT_ID);
+      db.prepare("DELETE FROM students WHERE id = ?").run(studentId);
+    };
+    purgeStudent(RETIRED_STUDENT_ID);
 
     const upsertStudent = db.prepare(
       `INSERT INTO students (id, nickname, username, password_hash, email, created_at, updated_at)
@@ -799,6 +802,13 @@ function main() {
     );
 
     ACCOUNTS.forEach((account, accountIndex) => {
+      // 线上可能已有同名演示账号但用的是旧 id；先清掉旧行，
+      // 否则 username 唯一索引会让重跑种子直接失败。
+      const sameName = db
+        .prepare("SELECT id FROM students WHERE username = ?")
+        .get(account.username);
+      if (sameName && sameName.id !== account.id) purgeStudent(sameName.id);
+
       upsertStudent.run(
         account.id,
         account.nickname,
