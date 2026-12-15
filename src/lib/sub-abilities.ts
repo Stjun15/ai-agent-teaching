@@ -166,9 +166,10 @@ export function buildSubAbilityTimeline(
     .map((record) => ({
       conceptId: record?.conceptId,
       score: record?.score,
-      date: typeof record?.updatedAt === "string"
-        ? record.updatedAt.slice(0, 10)
-        : "",
+      date:
+        typeof record?.updatedAt === "string"
+          ? record.updatedAt.slice(0, 10)
+          : "",
     }))
     .filter(
       (record): record is { conceptId: string; score: number; date: string } =>
@@ -226,7 +227,9 @@ export function buildSubAbilityTimeline(
  * 曲线首尾变化量：`latest - first`，四舍五入到 2 位。
  * 点数不足 2 时返回 `null`（一个点构不成趋势，别画成 0 变化）。
  */
-export function trendDelta(points: readonly SubAbilityTrendPoint[]): number | null {
+export function trendDelta(
+  points: readonly SubAbilityTrendPoint[],
+): number | null {
   if (points.length < 2) return null;
   return round2(points[points.length - 1].score - points[0].score);
 }

@@ -43,9 +43,7 @@ export function parseAgentTool(markdown: string): AgentToolContent {
     codeSections.push({ title: match[1], code: match[2].trim() });
   }
 
-  const installMatch = md.match(
-    /## 安装步骤\n\n([\s\S]*?)(?=\n## 使用方法)/,
-  );
+  const installMatch = md.match(/## 安装步骤\n\n([\s\S]*?)(?=\n## 使用方法)/);
   const installSteps = installMatch?.[1]?.trim() ?? "";
 
   const usageMatch = md.match(/## 使用方法\n\n([\s\S]*?)$/);
@@ -71,14 +69,10 @@ export function parseStandaloneScript(
   const introMatch = md.match(/^# .+\n\n([\s\S]*?)(?=\n---\n)/);
   const intro = introMatch?.[1]?.trim() ?? "";
 
-  const scriptMatch = md.match(
-    /## 验收脚本\n\n```typescript\n([\s\S]*?)```/,
-  );
+  const scriptMatch = md.match(/## 验收脚本\n\n```typescript\n([\s\S]*?)```/);
   const script = scriptMatch?.[1]?.trim() ?? "";
 
-  const runMatch = md.match(
-    /## 怎么运行\n\n([\s\S]*?)(?=\n## 你会看到什么)/,
-  );
+  const runMatch = md.match(/## 怎么运行\n\n([\s\S]*?)(?=\n## 你会看到什么)/);
   const runInstructions = runMatch?.[1]?.trim() ?? "";
 
   const outputMatch = md.match(/## 你会看到什么\n\n([\s\S]*?)$/);

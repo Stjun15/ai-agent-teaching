@@ -42,10 +42,7 @@ const TAG_LABELS: Record<string, string> = {
  * 去重按**中文词**做：`safety` / `security` 都译成「安全」，
  * 不去重就会在同一个模块上出现两个「安全」。
  */
-export function visibleTagLabels(
-  tags: readonly string[],
-  limit = 2,
-): string[] {
+export function visibleTagLabels(tags: readonly string[], limit = 2): string[] {
   const labels: string[] = [];
 
   for (const tag of tags) {

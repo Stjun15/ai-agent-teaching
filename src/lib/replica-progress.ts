@@ -49,7 +49,9 @@ function normalize(raw: unknown): ReplicaProgress {
     if (!Number.isInteger(index) || index < 0) continue;
     const entry = value as { verifiedAt?: unknown; runtimeOk?: unknown };
     const runtimeOk = Array.isArray(entry?.runtimeOk)
-      ? entry.runtimeOk.filter((item): item is string => typeof item === "string")
+      ? entry.runtimeOk.filter(
+          (item): item is string => typeof item === "string",
+        )
       : [];
     out[index] = {
       verifiedAt:

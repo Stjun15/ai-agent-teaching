@@ -62,7 +62,11 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
         label: "teaching-platform 项目存在",
         paths: ["package.json"],
         patterns: [
-          { label: "Next.js 依赖", regex: "\"next\"\\s*:", fix: "package.json 里没有 next 依赖——按第一斧步骤补装" },
+          {
+            label: "Next.js 依赖",
+            regex: '"next"\\s*:',
+            fix: "package.json 里没有 next 依赖——按第一斧步骤补装",
+          },
         ],
         fix: "还没建项目——回到启动台第 2 步跑 npx create-next-app teaching-platform",
       },
@@ -70,11 +74,13 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
     runtime: [
       {
         label: "Node ≥ 22.5 与 dev server 可启动",
-        steps: "在你的终端跑 node --version（需 v22.5.0+），再跑 npm run dev 并打开 localhost:3000 看到 Next.js 欢迎页。",
+        steps:
+          "在你的终端跑 node --version（需 v22.5.0+），再跑 npm run dev 并打开 localhost:3000 看到 Next.js 欢迎页。",
       },
       {
         label: "Git 已存档",
-        steps: "在项目目录跑 git log --oneline，确认至少 1 条「空项目跑通」commit。",
+        steps:
+          "在项目目录跑 git log --oneline，确认至少 1 条「空项目跑通」commit。",
       },
     ],
   },
@@ -86,23 +92,68 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
         label: "API 路由 route.ts（SSE 流式）",
         paths: ["src/app/api/chat/route.ts", "app/api/chat/route.ts"],
         patterns: [
-          { label: "ReadableStream", regex: "ReadableStream", fix: "在 route.ts 中搜索 ReadableStream——SSE 需要 new ReadableStream 包住响应" },
-          { label: "text/event-stream", regex: "text/event-stream", fix: "响应头要有 Content-Type: text/event-stream" },
-          { label: "stream: true（关闭缓冲）", regex: "stream:\\s*true", fix: "调用模型时记得传 stream: true" },
-          { label: "System Prompt（角色定义）", regex: "system|role.*system", fix: "请求体里要有 role: system 的导师角色提示词" },
+          {
+            label: "ReadableStream",
+            regex: "ReadableStream",
+            fix: "在 route.ts 中搜索 ReadableStream——SSE 需要 new ReadableStream 包住响应",
+          },
+          {
+            label: "text/event-stream",
+            regex: "text/event-stream",
+            fix: "响应头要有 Content-Type: text/event-stream",
+          },
+          {
+            label: "stream: true（关闭缓冲）",
+            regex: "stream:\\s*true",
+            fix: "调用模型时记得传 stream: true",
+          },
+          {
+            label: "System Prompt（角色定义）",
+            regex: "system|role.*system",
+            fix: "请求体里要有 role: system 的导师角色提示词",
+          },
         ],
         fix: "新建 src/app/api/chat/route.ts——按第一斧讲义搭 SSE 端点",
       },
       {
         label: "前端组件 chat-panel.tsx（SSE 解码 + 打字机）",
-        paths: ["src/components/chat-panel.tsx", "app/chat-panel.tsx", "src/app/chat-panel.tsx", "components/chat-panel.tsx"],
+        paths: [
+          "src/components/chat-panel.tsx",
+          "app/chat-panel.tsx",
+          "src/app/chat-panel.tsx",
+          "components/chat-panel.tsx",
+        ],
         patterns: [
-          { label: "'use client'", regex: "[\"']use client[\"']", fix: "组件第一行加 'use client'" },
-          { label: "useState（messages）", regex: "useState", fix: "消息列表要用 useState 保存" },
-          { label: "fetch（POST /api/chat）", regex: "fetch\\(", fix: "要 fetch 你自己的 /api/chat" },
-          { label: "reader（SSE 解码）", regex: "\\.getReader|response\\.body", fix: "用 response.body.getReader() 读 SSE 流" },
-          { label: "TextDecoder", regex: "TextDecoder", fix: "用 TextDecoder 解码 SSE 字节流" },
-          { label: "打字机效果", regex: "setMessages|setStreaming", fix: "每收到一段 delta 就 setState 追加——打字机效果由此而来" },
+          {
+            label: "'use client'",
+            regex: "[\"']use client[\"']",
+            fix: "组件第一行加 'use client'",
+          },
+          {
+            label: "useState（messages）",
+            regex: "useState",
+            fix: "消息列表要用 useState 保存",
+          },
+          {
+            label: "fetch（POST /api/chat）",
+            regex: "fetch\\(",
+            fix: "要 fetch 你自己的 /api/chat",
+          },
+          {
+            label: "reader（SSE 解码）",
+            regex: "\\.getReader|response\\.body",
+            fix: "用 response.body.getReader() 读 SSE 流",
+          },
+          {
+            label: "TextDecoder",
+            regex: "TextDecoder",
+            fix: "用 TextDecoder 解码 SSE 字节流",
+          },
+          {
+            label: "打字机效果",
+            regex: "setMessages|setStreaming",
+            fix: "每收到一段 delta 就 setState 追加——打字机效果由此而来",
+          },
         ],
         fix: "新建对话组件（chat-panel.tsx）——按第一斧讲义实现打字机渲染",
       },
@@ -110,7 +161,8 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
     runtime: [
       {
         label: "对话实测",
-        steps: "在页面发一条消息，确认回答逐字出现（打字机），且 AI 被约束成导师口吻。",
+        steps:
+          "在页面发一条消息，确认回答逐字出现（打字机），且 AI 被约束成导师口吻。",
       },
     ],
   },
@@ -120,19 +172,43 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
     files: [
       {
         label: "Agent 循环（agent-loop）",
-        paths: ["src/lib/agent-loop.ts", "src/lib/agent/agent-loop.ts", "lib/agent-loop.ts"],
+        paths: [
+          "src/lib/agent-loop.ts",
+          "src/lib/agent/agent-loop.ts",
+          "lib/agent-loop.ts",
+        ],
         patterns: [
-          { label: "循环结构（while/for）", regex: "while|for\\s*\\(", fix: "Agent Loop 需要 while/for 包住模型调用" },
-          { label: "tools 参数", regex: "tools", fix: "模型调用要传 tools 数组" },
-          { label: "tool_calls 解析", regex: "tool_calls|toolCalls", fix: "要解析模型返回的 tool_calls 并执行" },
+          {
+            label: "循环结构（while/for）",
+            regex: "while|for\\s*\\(",
+            fix: "Agent Loop 需要 while/for 包住模型调用",
+          },
+          {
+            label: "tools 参数",
+            regex: "tools",
+            fix: "模型调用要传 tools 数组",
+          },
+          {
+            label: "tool_calls 解析",
+            regex: "tool_calls|toolCalls",
+            fix: "要解析模型返回的 tool_calls 并执行",
+          },
         ],
         fix: "新建 src/lib/agent-loop.ts——按第二斧讲义实现循环",
       },
       {
         label: "出题 Schema 校验",
-        paths: ["src/lib/question-schema.ts", "src/schemas/question.ts", "lib/question-schema.ts"],
+        paths: [
+          "src/lib/question-schema.ts",
+          "src/schemas/question.ts",
+          "lib/question-schema.ts",
+        ],
         patterns: [
-          { label: "zod/字段校验", regex: "zod|safeParse|options|answer", fix: "出题结果要用 Schema 校验（选项/答案/解析）" },
+          {
+            label: "zod/字段校验",
+            regex: "zod|safeParse|options|answer",
+            fix: "出题结果要用 Schema 校验（选项/答案/解析）",
+          },
         ],
         fix: "新建题目 Schema——第二斧讲义有完整的字段定义",
       },
@@ -140,7 +216,8 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
     runtime: [
       {
         label: "讲课三步实测",
-        steps: "对 Agent 说「讲一个概念」，确认输出顺序为：讲概念 → 给示范 → 出测验题。",
+        steps:
+          "对 Agent 说「讲一个概念」，确认输出顺序为：讲概念 → 给示范 → 出测验题。",
       },
     ],
   },
@@ -150,9 +227,17 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
     files: [
       {
         label: "RAG 注入函数",
-        paths: ["src/lib/rag-inject.ts", "src/lib/agent/rag-inject.ts", "lib/rag-inject.ts"],
+        paths: [
+          "src/lib/rag-inject.ts",
+          "src/lib/agent/rag-inject.ts",
+          "lib/rag-inject.ts",
+        ],
         patterns: [
-          { label: "注入函数导出", regex: "injectKnowledge|ragInject", fix: "要导出注入函数（如 injectKnowledge）" },
+          {
+            label: "注入函数导出",
+            regex: "injectKnowledge|ragInject",
+            fix: "要导出注入函数（如 injectKnowledge）",
+          },
         ],
         fix: "新建 src/lib/rag-inject.ts——按第三斧讲义注入检索到的知识",
       },
@@ -160,17 +245,38 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
         label: "向量索引脚本",
         paths: ["scripts/index.ts", "scripts/embed.ts", "script/index.ts"],
         patterns: [
-          { label: "Embedding 调用", regex: "embed|Embedding", fix: "索引脚本要调用 Embedding API" },
-          { label: "向量表", regex: "knowledge_embeddings|embeddings", fix: "向量要存进 knowledge_embeddings 表" },
+          {
+            label: "Embedding 调用",
+            regex: "embed|Embedding",
+            fix: "索引脚本要调用 Embedding API",
+          },
+          {
+            label: "向量表",
+            regex: "knowledge_embeddings|embeddings",
+            fix: "向量要存进 knowledge_embeddings 表",
+          },
         ],
         fix: "新建离线索引脚本 scripts/index.ts",
       },
       {
         label: "SQLite 持久化",
-        paths: ["src/lib/db.ts", "src/lib/db/index.ts", "lib/db.ts", "src/lib/store.ts"],
+        paths: [
+          "src/lib/db.ts",
+          "src/lib/db/index.ts",
+          "lib/db.ts",
+          "src/lib/store.ts",
+        ],
         patterns: [
-          { label: "node:sqlite / 数据库连接", regex: "node:sqlite|better-sqlite|DatabaseSync", fix: "用 Node 22.5 内置的 node:sqlite 建库" },
-          { label: "建表语句", regex: "CREATE TABLE", fix: "要有 CREATE TABLE（进度/点评结果）" },
+          {
+            label: "node:sqlite / 数据库连接",
+            regex: "node:sqlite|better-sqlite|DatabaseSync",
+            fix: "用 Node 22.5 内置的 node:sqlite 建库",
+          },
+          {
+            label: "建表语句",
+            regex: "CREATE TABLE",
+            fix: "要有 CREATE TABLE（进度/点评结果）",
+          },
         ],
         fix: "新建 src/lib/db.ts——按第三斧讲义建库建表",
       },
@@ -178,7 +284,8 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
     runtime: [
       {
         label: "持久化实测",
-        steps: "完成一次点评后 Ctrl+C 停服务再重启，确认进度与点评分数还在；可用 SQLite 工具查 dev.db 行数。",
+        steps:
+          "完成一次点评后 Ctrl+C 停服务再重启，确认进度与点评分数还在；可用 SQLite 工具查 dev.db 行数。",
       },
     ],
   },
@@ -189,32 +296,57 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
       {
         label: "首页 page.tsx",
         paths: ["src/app/page.tsx", "app/page.tsx"],
-        patterns: [{ label: "学习中心入口", regex: "learn|学习中心", fix: "首页要有通往 /learn 的入口" }],
+        patterns: [
+          {
+            label: "学习中心入口",
+            regex: "learn|学习中心",
+            fix: "首页要有通往 /learn 的入口",
+          },
+        ],
         fix: "确认 src/app/page.tsx 存在且有导航",
       },
       {
         label: "学习中心页",
         paths: ["src/app/learn/page.tsx", "app/learn/page.tsx"],
-        patterns: [{ label: "模块列表/入口", regex: "modules|模块|platform-replica", fix: "学习中心要列出十二讲模块" }],
+        patterns: [
+          {
+            label: "模块列表/入口",
+            regex: "modules|模块|platform-replica",
+            fix: "学习中心要列出十二讲模块",
+          },
+        ],
         fix: "新建 src/app/learn/page.tsx",
       },
       {
         label: "报告页",
         paths: ["src/app/report/page.tsx", "app/report/page.tsx"],
-        patterns: [{ label: "进度/掌握度数据", regex: "mastery|progress|掌握|进度", fix: "报告页要读学习进度数据" }],
+        patterns: [
+          {
+            label: "进度/掌握度数据",
+            regex: "mastery|progress|掌握|进度",
+            fix: "报告页要读学习进度数据",
+          },
+        ],
         fix: "新建 src/app/report/page.tsx",
       },
       {
         label: "设置页",
         paths: ["src/app/settings/page.tsx", "app/settings/page.tsx"],
-        patterns: [{ label: "学生身份/配置", regex: "identity|student|设置|身份", fix: "设置页要有身份或配置项" }],
+        patterns: [
+          {
+            label: "学生身份/配置",
+            regex: "identity|student|设置|身份",
+            fix: "设置页要有身份或配置项",
+          },
+        ],
         fix: "新建 src/app/settings/page.tsx",
       },
     ],
     runtime: [
       {
         label: "导航走查实测",
-        steps: "浏览器里从首页走到学习中心 → 工作区 → 报告 → 设置，每页都能打开且互相可达。",
+        steps:
+          "浏览器里从首页走到学习中心 → 工作区 → 报告 → 设置，每页都能打开且互相可达。",
       },
     ],
   },
@@ -232,11 +364,13 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
     runtime: [
       {
         label: "commit 数量",
-        steps: "跑 git log --oneline，确认 5 条以上有意义的 commit（过程留痕）。",
+        steps:
+          "跑 git log --oneline，确认 5 条以上有意义的 commit（过程留痕）。",
       },
       {
         label: "逐条对照验收清单",
-        steps: "把 8 条验收清单逐条过一遍，确认每条都有证据；然后在下方验收证据区补齐。",
+        steps:
+          "把 8 条验收清单逐条过一遍，确认每条都有证据；然后在下方验收证据区补齐。",
       },
     ],
   },
