@@ -274,7 +274,9 @@ async function extractCodeRegion(
   // 策略 2：如果 DOM 提取不到内容，用 VLM 分析截图中的代码区域
   if (content === "" && screenshotBase64) {
     const editorBounds = await getBounds(
-      page.locator("[data-slot='code-editor'], .cm-editor, textarea[aria-label='代码编辑区']"),
+      page.locator(
+        "[data-slot='code-editor'], .cm-editor, textarea[aria-label='代码编辑区']",
+      ),
     );
     if (editorBounds.width > 0) {
       content = await describeRegionWithVLM(
@@ -296,7 +298,9 @@ async function extractCodeRegion(
     errorCount > 0 ? `（代码中有 ${errorCount} 个错误/警告标记）` : "";
 
   const bounds = await getBounds(
-    page.locator("[data-slot='code-editor'], .cm-editor, textarea[aria-label='代码编辑区']"),
+    page.locator(
+      "[data-slot='code-editor'], .cm-editor, textarea[aria-label='代码编辑区']",
+    ),
   );
 
   return {

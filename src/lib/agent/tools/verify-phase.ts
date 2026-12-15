@@ -16,7 +16,11 @@
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
-import { formatReport, resolvePhaseIndex, verifyPhase } from "@/lib/auto-verify";
+import {
+  formatReport,
+  resolvePhaseIndex,
+  verifyPhase,
+} from "@/lib/auto-verify";
 
 export function createVerifyPhaseTool(
   collectedFiles: Record<string, string> | null,
@@ -24,60 +28,71 @@ export function createVerifyPhaseTool(
   phaseHint?: number,
 ) {
   return defineTool({
-  name: "verify_phase",
-  label: "自动核验阶段",
-  description:
-    "自动核验学生教学平台项目的指定阶段（0=启动台, 1=对话骨架, 2=多步Agent, " +
-    "3=知识+数据库+点评, 4=页面连线, 5=结算）。返回 ✓/✗ 逐条核验报告与修复指引。" +
-    "学生说「帮我验收 XX」时调用；学生未采集项目文件时提示先点「附带项目代码」。",
-  parameters: Type.Object({
-    phaseIndex: Type.Number({
-      description: "阶段序号 0-5",
+    name: "verify_phase",
+    label: "自动核验阶段",
+    description:
+      "自动核验学生教学平台项目的指定阶段（0=启动台, 1=对话骨架, 2=多步Agent, " +
+      "3=知识+数据库+点评, 4=页面连线, 5=结算）。返回 ✓/✗ 逐条核验报告与修复指引。" +
+      "学生说「帮我验收 XX」时调用；学生未采集项目文件时提示先点「附带项目代码」。",
+    parameters: Type.Object({
+      phaseIndex: Type.Number({
+        description: "阶段序号 0-5",
+      }),
     }),
-  }),
     execute: async (_toolCallId, params) => {
-    if (!collectedFiles || Object.keys(collectedFiles).length === 0) {
+      if (!collectedFiles || Object.keys(collectedFiles).length === 0) {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text:
+                "还没有采集到学生项目文件。请先在页面验收证据区点「附带项目代码」" +
+                "选择你的项目文件夹，采集完成后再对我说「帮我验收 XX」。",
+            },
+          ],
+          details: {
+            phaseIndex: params.phaseIndex,
+            verified: false,
+            passed: 0,
+            total: 0,
+          },
+        };
+      }
+      // phaseHint 纠偏：页面下发的 ?phase=N 是唯一真值，模型传值缺失/超范围/
+      // 冲突时以 hint 为准（模型不参与模块识别）。
+      const phaseIndex = resolvePhaseIndex(params.phaseIndex, phaseHint);
+      const report =
+        phaseIndex === null ? null : verifyPhase(collectedFiles, phaseIndex);
+      if (!report) {
+        return {
+          content: [
+            {
+              type: "text" as const,
+              text: `阶段序号 ${params.phaseIndex} 不存在（有效范围 0-5）。`,
+            },
+          ],
+          details: {
+            phaseIndex: params.phaseIndex,
+            verified: false,
+            passed: 0,
+            total: 0,
+          },
+        };
+      }
       return {
         content: [
           {
             type: "text" as const,
-            text:
-              "还没有采集到学生项目文件。请先在页面验收证据区点「附带项目代码」" +
-              "选择你的项目文件夹，采集完成后再对我说「帮我验收 XX」。",
+            text: formatReport(report),
           },
         ],
-        details: { phaseIndex: params.phaseIndex, verified: false, passed: 0, total: 0 },
-      };
-    }
-    // phaseHint 纠偏：页面下发的 ?phase=N 是唯一真值，模型传值缺失/超范围/
-    // 冲突时以 hint 为准（模型不参与模块识别）。
-    const phaseIndex = resolvePhaseIndex(params.phaseIndex, phaseHint);
-    const report = phaseIndex === null ? null : verifyPhase(collectedFiles, phaseIndex);
-    if (!report) {
-      return {
-        content: [
-          {
-            type: "text" as const,
-            text: `阶段序号 ${params.phaseIndex} 不存在（有效范围 0-5）。`,
-          },
-        ],
-        details: { phaseIndex: params.phaseIndex, verified: false, passed: 0, total: 0 },
-      };
-    }
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: formatReport(report),
+        details: {
+          phaseIndex: params.phaseIndex,
+          verified: true,
+          passed: report.passed,
+          total: report.total,
         },
-      ],
-      details: {
-        phaseIndex: params.phaseIndex,
-        verified: true,
-        passed: report.passed,
-        total: report.total,
-      },
-    };
-  },
+      };
+    },
   });
 }
