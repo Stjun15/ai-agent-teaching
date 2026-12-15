@@ -21,10 +21,10 @@ sudo DASHSCOPE_API_KEY=sk-xxx bash deploy.sh      # 交互式输入密钥时可�
 
 ## 两种构建路线
 
-| 场景 | 命令 | 说明 |
-|---|---|---|
-| 2G 以上内存 | `sudo bash deploy.sh` | 机上加 swap 后就地 `pnpm build` |
-| 1C1G 小机 | 先本地 `pnpm build` 再传 `.next`，然后 `sudo bash deploy.sh --no-build` | 机上构建会打进 swap 风暴，官方推荐这条 |
+| 场景        | 命令                                                                    | 说明                                   |
+| ----------- | ----------------------------------------------------------------------- | -------------------------------------- |
+| 2G 以上内存 | `sudo bash deploy.sh`                                                   | 机上加 swap 后就地 `pnpm build`        |
+| 1C1G 小机   | 先本地 `pnpm build` 再传 `.next`，然后 `sudo bash deploy.sh --no-build` | 机上构建会打进 swap 风暴，官方推荐这条 |
 
 传包时 zip 内路径必须带 `.next/` 前缀；解压后把 `required-server-files.json`
 里的本地绝对路径改成服务器上的路径，再跑脚本重启即可。

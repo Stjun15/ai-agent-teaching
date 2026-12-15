@@ -49,13 +49,13 @@
 | ---------------- | ---------------------------------------------------------- |
 | 框架             | Next.js 16（App Router）+ React 19 + TypeScript            |
 | 样式             | Tailwind CSS v4 + shadcn/ui                                |
-| 模型平台         | 百炼 DashScope（OpenAI 兼容端点 `compatible-mode/v1`）      |
+| 模型平台         | 百炼 DashScope（OpenAI 兼容端点 `compatible-mode/v1`）     |
 | 文本模型         | `deepseek-v4.1-flash`（环境变量 `DASHSCOPE_TEXT_MODEL`）   |
 | 视觉模型         | `deepseek-v4.1-flash`（环境变量 `DASHSCOPE_VISION_MODEL`） |
 | Agent 底座       | piagentSDK                                                 |
 | 知识层           | LLM Wiki + 轻量 RAG                                        |
 | 数据库（开发期） | SQLite + repository 抽象层                                 |
-| 数据库（部署期） | SQLite（当前部署实测形态；PG + pgvector 迁移为规划项） |
+| 数据库（部署期） | SQLite（当前部署实测形态；PG + pgvector 迁移为规划项）     |
 | 包管理器         | pnpm                                                       |
 | 代码规范         | ESLint + Prettier + TypeScript 严格模式                    |
 
