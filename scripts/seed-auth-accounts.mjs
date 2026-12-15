@@ -9,6 +9,7 @@
  *    登录走 /api/auth/login，不需要从 localStorage 读账号数组。
  *    另有 demo1 / demo2 两个**录制专用**账号（12 讲全通关、零提交记录），
  *    供两个人并行录制演示视频时各用各的，互不覆盖。
+ *    以及 tmp1~tmp6 六个**临时体验**账号（同样 12 讲全通关），给多人同时试用。
  * 2. 给 test 灌一份**全通关 + 完整记录**的演示数据（掌握度 / 答题记录 / 错题 /
  *    Prompt 历史 / 学习路径），它是评委的主账号：十二讲全部学完、报告页每一块都有内容。
  * 3. 清掉已下线的 eval 账号及其数据（旧版脚本种过，重复执行后库里只剩三个号）。
@@ -50,6 +51,50 @@ const ACCOUNTS = [
     nickname: "录制演示 (demo2)",
     password: "demo1234",
     email: "demo2@demo.local",
+  },
+  // 临时体验账号：给多人同时试用，数据形态与 demo1/demo2 一致
+  // （12 讲全通关、零提交记录），互不覆盖进度。
+  {
+    id: "aaaaaaaa-0000-4000-8000-000000000005",
+    username: "tmp1",
+    nickname: "临时账号 (tmp1)",
+    password: "tmp1234",
+    email: "tmp1@demo.local",
+  },
+  {
+    id: "aaaaaaaa-0000-4000-8000-000000000006",
+    username: "tmp2",
+    nickname: "临时账号 (tmp2)",
+    password: "tmp1234",
+    email: "tmp2@demo.local",
+  },
+  {
+    id: "aaaaaaaa-0000-4000-8000-000000000007",
+    username: "tmp3",
+    nickname: "临时账号 (tmp3)",
+    password: "tmp1234",
+    email: "tmp3@demo.local",
+  },
+  {
+    id: "aaaaaaaa-0000-4000-8000-000000000008",
+    username: "tmp4",
+    nickname: "临时账号 (tmp4)",
+    password: "tmp1234",
+    email: "tmp4@demo.local",
+  },
+  {
+    id: "aaaaaaaa-0000-4000-8000-00000000000a",
+    username: "tmp5",
+    nickname: "临时账号 (tmp5)",
+    password: "tmp1234",
+    email: "tmp5@demo.local",
+  },
+  {
+    id: "aaaaaaaa-0000-4000-8000-00000000000b",
+    username: "tmp6",
+    nickname: "临时账号 (tmp6)",
+    password: "tmp1234",
+    email: "tmp6@demo.local",
   },
 ];
 
@@ -157,6 +202,12 @@ function fullPassDemo() {
 const DEMO = {
   demo1: fullPassDemo(),
   demo2: fullPassDemo(),
+  tmp1: fullPassDemo(),
+  tmp2: fullPassDemo(),
+  tmp3: fullPassDemo(),
+  tmp4: fullPassDemo(),
+  tmp5: fullPassDemo(),
+  tmp6: fullPassDemo(),
   test: {
     mastery: [
       ["vibe-coding", 5, 0, "mastered"],
@@ -718,7 +769,7 @@ function main() {
   db.exec("BEGIN");
   try {
     // 已下线的评审账号：旧版脚本种过 eval，这里连它的演示数据一起清掉，
-    // 保证重复执行后库里只剩 test / demo1 / demo2 三个号。
+    // 保证重复执行后库里只剩当前 ACCOUNTS 里的账号。
     // 表名动态扫：凡是带 student_id 列的表都清一遍，不写死表清单。
     const RETIRED_STUDENT_ID = "aaaaaaaa-0000-4000-8000-000000000002";
     const tables = db
@@ -784,6 +835,9 @@ function main() {
 
 // 直接 `node scripts/seed-auth-accounts.mjs` 才执行；被测试 import 时不做任何副作用（
 // 否则那条「数据形状」的断言会顺带把演示数据写进 dev.db）。
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   main();
 }
