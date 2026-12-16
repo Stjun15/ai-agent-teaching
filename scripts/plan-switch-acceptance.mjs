@@ -1,11 +1,15 @@
 /**
- * 档位与激活码真生效验收：付费档不能直切 + API 兑换 + UI 兑换 + 报告解锁。
+ * 档位与激活码真生效验收：付费档不能直切 + UI/API 兑换 + 报告解锁 +
+ * 已激活档位关闭激活码入口 + 开通后固定停留在最高已开通档位。
  *
  * 前置：
- * 1. 服务已起；演示账号 test / test1234 可用；已跑 017 迁移。
- * 2. 生成两枚企业档激活码并传入（脚本本身不打印码）：
+ * 1. 服务已起；tmp1~tmp5 中至少有一个从未开通付费档；已跑 017 与 019 迁移。
+ * 2. 生成两枚企业码 + 两枚机构码并传入（脚本本身不打印码）：
  *      pnpm db:activation-codes --plan enterprise --count 2 --note acceptance
- *      ACTIVATION_CODES="码1,码2" APP_URL=http://localhost:3000 node scripts/plan-switch-acceptance.mjs
+ *      pnpm db:activation-codes --plan institution --count 2 --note acceptance
+ *      ACTIVATION_CODES="企1,企2,机1,机2" APP_URL=http://localhost:3000 node scripts/plan-switch-acceptance.mjs
+ *    机1 用于验证「机构档后默认选中企业档」，机2 用于不降级回归；
+ *    脚本自动挑一个仍是个人档的临时账号，避免污染已开通账号。
  */
 import { chromium } from "playwright";
 
@@ -13,10 +17,17 @@ const APP = process.env.APP_URL ?? "http://localhost:3000";
 const codes = (process.env.ACTIVATION_CODES ?? "")
   .split(/[\s,]+/)
   .filter(Boolean);
-if (codes.length < 2) {
+if (codes.length < 4) {
   console.error(
-    "缺少 ACTIVATION_CODES：请先生成两枚企业档激活码，再用逗号分隔传入。",
+    "缺少 ACTIVATION_CODES：请先生成两枚企业码 + 两枚机构码，再用逗号分隔传入。",
   );
+  process.exit(1);
+}
+if (
+  !codes[2].toUpperCase().startsWith("AIT-INS") ||
+  !codes[3].toUpperCase().startsWith("AIT-INS")
+) {
+  console.error("第三、四枚码必须是机构码（AIT-INS-...）。");
   process.exit(1);
 }
 
@@ -31,13 +42,31 @@ const check = (name, ok, detail = "") => {
 const browser = await chromium.launch({ headless: true });
 
 try {
-  const loginRes = await fetch(`${APP}/api/auth/login`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username: "test", password: "test1234" }),
-  });
-  if (!loginRes.ok) throw new Error(`登录失败 HTTP ${loginRes.status}`);
-  const auth = await loginRes.json();
+  // 找一个从未开通付费档的临时账号，保证 UI 兑换路径可走。
+  let auth = null;
+  let account = null;
+  for (const username of ["tmp1", "tmp2", "tmp3", "tmp4", "tmp5"]) {
+    const login = await fetch(`${APP}/api/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, password: "tmp1234" }),
+    });
+    if (!login.ok) continue;
+    const candidate = await login.json();
+    const detail = await (
+      await fetch(`${APP}/api/student/plan`, {
+        headers: { "x-auth-token": candidate.token },
+      })
+    ).json();
+    if (detail.activatedPlan === null) {
+      auth = candidate;
+      account = username;
+      break;
+    }
+  }
+  if (!auth)
+    throw new Error("tmp1~tmp5 均已开通付费档，没有可用于 UI 兑换的账号");
+  check("已选未开通付费档的临时账号", true, account);
 
   const context = await browser.newContext();
   await context.addInitScript((a) => {
@@ -65,6 +94,17 @@ try {
       headers: tokenHeaders,
       body: JSON.stringify({ code }),
     });
+  const redeemUI = async (code) => {
+    await page.locator("#activation-code").fill(code);
+    await page.locator('button[type="submit"]').click();
+    const status = page.locator('[role="status"]');
+    await status.waitFor({ timeout: 15000 });
+    return status.innerText();
+  };
+  const gotoPricing = async () => {
+    await page.goto(`${APP}/pricing`, { waitUntil: "domcontentloaded" });
+    await page.locator("[data-plan-card]").first().waitFor({ timeout: 15000 });
+  };
   const gotoReport = async () => {
     await page.goto(`${APP}/report`, { waitUntil: "domcontentloaded" });
     await page
@@ -72,8 +112,6 @@ try {
       .waitFor({ timeout: 15000 });
   };
 
-  // 先归一到个人档，避免历史状态影响断言。
-  await putPlan("personal");
   const before = await getPlan();
   check("初始档位 = 个人训练营", before.plan === "personal", before.plan);
   check("个人档未解锁能力画像", before.advancedReport === false);
