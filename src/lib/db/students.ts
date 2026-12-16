@@ -15,7 +15,12 @@
  * 部署期的 PostgreSQL 驱动是异步的，接口形状保持一致才能只换实现、不动调用方。
  */
 
-import { DEFAULT_PLAN, isPlanId, type PlanId } from "@/lib/plans";
+import {
+  DEFAULT_PLAN,
+  isPlanId,
+  normalizeActivatedPlan,
+  type PlanId,
+} from "@/lib/plans";
 
 import { getDb } from "./sqlite";
 import {
@@ -68,6 +73,8 @@ function mapStudent(row: Row): Student {
     avatar: asString(row.avatar) || undefined,
     // 旧库未跑 016 迁移时缺列，回退默认档而不是让类型撒谎。
     plan: normalizePlan(row.plan),
+    // 旧库未跑 019 迁移时缺列：按从未开通付费档处理。
+    activatedPlan: normalizeActivatedPlan(row.activated_plan),
     createdAt: asString(row.created_at),
     updatedAt: asString(row.updated_at),
   };
@@ -124,6 +131,7 @@ export const studentDb = {
       nickname: username,
       email: undefined,
       plan: DEFAULT_PLAN,
+      activatedPlan: null,
       createdAt: now,
       updatedAt: now,
     };

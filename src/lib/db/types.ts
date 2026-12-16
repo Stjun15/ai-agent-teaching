@@ -23,6 +23,11 @@ export interface Student {
    * 决定报告解锁范围。读取侧缺省回退 personal，绝不因为旧数据缺列而崩。
    */
   plan: import("@/lib/plans").PlanId;
+  /**
+   * 已凭激活码开通过的付费档位（019_student_activated_plan.sql）。
+   * 切回个人档后仍保留，允许账号免码切回；从未开通为 null。
+   */
+  activatedPlan: import("@/lib/plans").ActivatablePlanId | null;
   createdAt: string;
   updatedAt: string;
 }

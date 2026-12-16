@@ -22,7 +22,12 @@ import {
   normalizeActivationCode,
   parseActivationPlan,
 } from "@/lib/activation-codes";
-import { isActivatablePlanId, type ActivatablePlanId } from "@/lib/plans";
+import {
+  highestActivatedPlan,
+  isActivatablePlanId,
+  normalizeActivatedPlan,
+  type ActivatablePlanId,
+} from "@/lib/plans";
 
 import { asNullableString, asString, newId, nowIso, type Row } from "./helpers";
 import { getDb } from "./sqlite";
@@ -37,7 +42,10 @@ export interface IssuedActivationCode {
 export type RedeemFailure = { ok: false; reason: "invalid" };
 export type RedeemSuccess = {
   ok: true;
+  /** 兑换后账号档位 = 已开通的最高付费档（只升不降）。 */
   plan: ActivatablePlanId;
+  /** 账号的「已开通最高付费档位」。 */
+  activatedPlan: ActivatablePlanId;
   code: ActivationCode;
 };
 export type RedeemResult = RedeemSuccess | RedeemFailure;
@@ -158,9 +166,24 @@ export const activationCodeDb = {
         return { ok: false, reason: "invalid" };
       }
 
+      const studentRow = db
+        .prepare("SELECT activated_plan FROM students WHERE id = ?")
+        .get(studentId) as Row | undefined;
+      if (!studentRow) {
+        throw new Error("兑换时找不到该学员账号");
+      }
+      // 记住账号开通过的最高付费档：多次兑换只升不降，
+      // 且当前 plan 直接固定在该最高档（不支持切回个人档）。
+      const activatedPlan =
+        highestActivatedPlan(
+          normalizeActivatedPlan(studentRow.activated_plan),
+          parsedPlan,
+        ) ?? parsedPlan;
       const updatedStudent = db
-        .prepare("UPDATE students SET plan = ?, updated_at = ? WHERE id = ?")
-        .run(parsedPlan, now, studentId);
+        .prepare(
+          "UPDATE students SET plan = ?, activated_plan = ?, updated_at = ? WHERE id = ?",
+        )
+        .run(activatedPlan, activatedPlan, now, studentId);
       if (updatedStudent.changes !== 1) {
         throw new Error("兑换时找不到该学员账号");
       }
@@ -170,7 +193,10 @@ export const activationCodeDb = {
       // 不再回查：COMMIT 之后任何额外 IO 失败都不该把已成功的兑换报成错误。
       return {
         ok: true,
-        plan: parsedPlan,
+        // 对外返回的是兑换后的账号档位，不是这枚码本身的档位：
+        // 企业档用户兑换机构码时账号仍是企业档，反馈不能误报成机构档。
+        plan: activatedPlan,
+        activatedPlan,
         code: mapCode({
           ...row,
           status: "used",

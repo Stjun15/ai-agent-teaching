@@ -48,7 +48,10 @@ export async function POST(request: Request): Promise<Response> {
       return jsonError("INVALID_INPUT", "激活码无效或已被使用。");
     }
 
-    const body: RedeemActivationResponse = entitlementsFor(result.plan);
+    const body: RedeemActivationResponse = {
+      ...entitlementsFor(result.plan),
+      activatedPlan: result.activatedPlan,
+    };
     return Response.json(body, {
       headers: { "Cache-Control": "no-store" },
     });

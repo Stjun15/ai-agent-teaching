@@ -7,7 +7,7 @@
  * 纪律（与 `docs/商业价值*.md` 一致）：
  * - 价格是**建议价**（成本加成测算），不是标价、不是已实现收入；
  * - 能力项只写当前代码**真实具备**的：模型档位由部署方 env 配置、
- *   图片上传全档支持、报告解锁是本档位真正实现的差异；
+ *   图片上传仅机构 / 企业档支持、报告解锁是本档位真正实现的差异；
  * - 未实现能力（在线支付、班级管理、多租户）统一标「规划中」，不冒充已交付。
  *
  * 本文件被 Server Component（定价页 / 报告 API）与 Client Component
@@ -49,6 +49,49 @@ export function isPlanId(value: unknown): value is PlanId {
   );
 }
 
+/** 付费档位的高低顺序：用于多次兑换时保留更高的已开通权益。 */
+const ACTIVATABLE_PLAN_RANK: Record<ActivatablePlanId, number> = {
+  institution: 1,
+  enterprise: 2,
+};
+
+/** 把库里的 `activated_plan` 收敛为合法付费档；空值 / 脏值一律 null。 */
+export function normalizeActivatedPlan(
+  value: unknown,
+): ActivatablePlanId | null {
+  return isActivatablePlanId(value) ? value : null;
+}
+
+/** 取多个候选里最高的已开通档位（institution < enterprise）。 */
+export function highestActivatedPlan(
+  ...values: unknown[]
+): ActivatablePlanId | null {
+  let best: ActivatablePlanId | null = null;
+  for (const value of values) {
+    if (!isActivatablePlanId(value)) continue;
+    if (
+      best === null ||
+      ACTIVATABLE_PLAN_RANK[value] > ACTIVATABLE_PLAN_RANK[best]
+    ) {
+      best = value;
+    }
+  }
+  return best;
+}
+
+/**
+ * 是否允许把账号保持在目标档位。
+ *
+ * 档位由激活码决定，开通后固定停留在最高已开通档位：
+ * - 个人档：从未开通付费档时保持个人档；
+ * - 付费档：只能保持当前已开通的最高档，不允许降级到个人档。
+ *
+ * 实际可「切换」的目标只有当前档位本身；保留纯函数便于 API 与测试共用口径。
+ */
+export function canKeepPlan(target: PlanId, currentPlan: PlanId): boolean {
+  return target === currentPlan;
+}
+
 export interface PlanDefinition {
   id: PlanId;
   /** 展示名，与定价页卡片标题一致。 */
@@ -64,6 +107,16 @@ export interface PlanDefinition {
    * 数据仍来自该学员自己的真实掌握度，不编造横向排名或他人数据。
    */
   advancedReport: boolean;
+  /**
+   * 是否支持把截图交给视觉模型点评。
+   * 个人档不支持识图；机构 / 企业档才开放图片上传与视觉评审管线。
+   */
+  supportsVision: boolean;
+  /**
+   * 每一讲允许的 AI 追问次数；`null` = 不限次。
+   * 个人档免费但有成本上限，机构 / 企业档不限。
+   */
+  moduleFollowUpLimit: number | null;
   /** true = 不能自由点选，必须输入一次性激活码开通。 */
   requiresActivation: boolean;
 }
@@ -78,6 +131,8 @@ export const PLANS: readonly PlanDefinition[] = [
     detail: "面向自学者与小团队，一人一账号，完整走完 12 讲与通关证书。",
     reportScope: "个人学习报告",
     advancedReport: false,
+    supportsVision: false,
+    moduleFollowUpLimit: 5,
     requiresActivation: false,
   },
   {
@@ -89,6 +144,8 @@ export const PLANS: readonly PlanDefinition[] = [
       "面向培训机构，一个班一台实例，课程与点评随班交付。约合 ¥100 / 人（按 30 人计）。",
     reportScope: "个人学习报告 + 能力画像",
     advancedReport: true,
+    supportsVision: true,
+    moduleFollowUpLimit: null,
     requiresActivation: true,
   },
   {
@@ -100,6 +157,8 @@ export const PLANS: readonly PlanDefinition[] = [
       "面向企业用人方，用能力报告与可核验证书作为客观依据；范围与人数商议后报价。",
     reportScope: "个人报告 + 能力画像 + 评估摘要",
     advancedReport: true,
+    supportsVision: true,
+    moduleFollowUpLimit: null,
     requiresActivation: true,
   },
 ];
@@ -122,6 +181,10 @@ export interface PlanEntitlements {
   planTitle: string;
   reportScope: string;
   advancedReport: boolean;
+  /** 是否允许走视觉模型点评截图。个人档关闭。 */
+  supportsVision: boolean;
+  /** 每一讲 AI 追问上限；null = 不限次。 */
+  moduleFollowUpLimit: number | null;
 }
 
 export function entitlementsFor(id: unknown): PlanEntitlements {
@@ -131,6 +194,8 @@ export function entitlementsFor(id: unknown): PlanEntitlements {
     planTitle: plan.title,
     reportScope: plan.reportScope,
     advancedReport: plan.advancedReport,
+    supportsVision: plan.supportsVision,
+    moduleFollowUpLimit: plan.moduleFollowUpLimit,
   };
 }
 
@@ -139,6 +204,8 @@ export interface FeatureRow {
   name: string;
   note: string;
   cells: readonly [string, string, string];
+  /** 点开差异行后展示的「免费版 → 付费版」具体变化，给交互用。 */
+  difference: string;
   done: boolean;
 }
 
@@ -146,25 +213,41 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
   {
     name: "模型档位",
     note: "部署时经环境变量选高 / 低级模型（非学员自助切换）",
-    cells: ["标准档", "可选更高档", "可选更高档"],
+    cells: ["按部署配置", "按部署配置", "按部署配置"],
+    difference:
+      "三档共用同一套模型配置：档位本身不切换模型，部署方通过环境变量统一选择文本 / 视觉模型。",
     done: true,
   },
   {
     name: "上传图片点评",
-    note: "代码截图、报错、作品图交给视觉模型点评；PNG/JPG/WebP/GIF，单张 ≤2MB",
-    cells: ["支持", "支持", "支持"],
+    note: "个人档不支持识图；机构 / 企业档可把代码截图、报错、作品图交给视觉模型点评，PNG/JPG/WebP，单张 ≤2MB",
+    cells: ["不支持", "支持", "支持"],
+    difference:
+      "免费版：只能在文字里描述报错或作品；付费版：直接上传截图，视觉模型看图点评。开通后输入框的上传按钮才会放开。",
+    done: true,
+  },
+  {
+    name: "每讲 AI 追问",
+    note: "免费档每一讲最多 5 次 AI 追问；机构 / 企业档不限次",
+    cells: ["5 次 / 讲", "不限次", "不限次"],
+    difference:
+      "免费版：每一讲可追问 5 次，用完会提示开通；付费版：每一讲不限次追问，聊到弄懂为止。",
     done: true,
   },
   {
     name: "学习报告解锁",
     note: "按账号档位决定报告开放范围；个人档看成长数据，机构 / 企业档额外解锁能力画像",
     cells: ["个人报告", "个人 + 能力画像", "个人 + 评估摘要"],
+    difference:
+      "免费版：报告只呈现你自己的成长数据；付费版：额外看到六维能力画像摘要，数据仍来自本人真实掌握度，不与他人比较。",
     done: true,
   },
   {
     name: "开通方式",
     note: "付款后由运营方发放一次性激活码；在线支付尚未接入，不宣称已实现",
     cells: ["免费使用", "激活码开通", "激活码开通"],
+    difference:
+      "免费版：注册后直接使用；付费版：运营方发放一次性激活码，在上方输入区兑换，结果写入账号并长期保留。在线支付仍在规划中。",
     done: true,
   },
 ];
