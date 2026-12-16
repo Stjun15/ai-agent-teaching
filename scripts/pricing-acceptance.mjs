@@ -3,7 +3,7 @@
  *
  * 验证：
  *   1. 未登录访问 /pricing 不被弹回 /auth（两处登录门同步放行）；
- *   2. 三档给出成本加成建议价并标注性质；功能对比按代码现状标注；真实成本段列出实测 tokens、成本构成与官方单价换算；
+ *   2. 三档给出成本加成建议价并标注性质；功能对比按代码现状标注；「按功能区分」之后不再有其他板块；
  *   3. 顶栏与页脚的「定价」入口都放在原「设置」的位置；
  *   4. 需登录的核心页仍受保护（没有被误放开），核心功能页正常。
  * 档位切换单独由 scripts/plan-switch-acceptance.mjs 验收。
@@ -43,6 +43,16 @@ try {
   );
 
   const body = await anonPage.locator("body").innerText();
+  const guestActivation = await anonPage.locator("#activation").innerText();
+  check(
+    "匿名不显示激活码输入框",
+    (await anonPage.locator("#activation-code").count()) === 0,
+  );
+  check("匿名显示登录引导", guestActivation.includes("登录"));
+  check(
+    "匿名登录入口带定价页回跳",
+    (await anonPage.locator('#activation a[href^="/auth"]').count()) > 0,
+  );
   for (const title of ["个人训练营", "机构合作班", "企业内训 / 能力评估"]) {
     check(`档位标题「${title}」`, body.includes(title));
   }
@@ -53,7 +63,7 @@ try {
     .locator('section[aria-label="合作方式"] .text-2xl')
     .allInnerTexts();
   const planUnits = await anonPage
-    .locator('section[aria-label="合作方式"] .text-xs')
+    .locator('section[aria-label="合作方式"] [data-plan-unit]')
     .allInnerTexts();
   check(
     "三档给出具体建议价",
@@ -69,11 +79,49 @@ try {
     planUnits.join(" | "),
   );
 
-  // 功能对比：三项维度 + 真实能力标注（模型可配 / 图片上传 / 报告解锁）。
-  const featureSection = await anonPage
-    .locator('section[aria-label="功能对比"]')
-    .innerText();
-  for (const feature of ["模型档位", "上传图片点评", "学习报告解锁"]) {
+  // 功能对比：默认只看免费 / 付费差异，点开一行看具体怎么用。
+  const featureArea = anonPage.locator('section[aria-label="功能对比"]');
+  const defaultSection = await featureArea.innerText();
+  const initialFeatures = await anonPage
+    .locator("[data-feature-row]")
+    .evaluateAll((rows) => rows.map((row) => row.dataset.feature));
+  check(
+    "默认只看付费差异",
+    defaultSection.includes("只看差异") &&
+      !initialFeatures.includes("模型档位") &&
+      initialFeatures.includes("上传图片点评"),
+  );
+  check(
+    "差异行数与真实付费差异一致",
+    (await anonPage
+      .locator('[data-feature-row][data-is-difference="true"]')
+      .count()) === 4,
+  );
+
+  const visionRow = anonPage.locator(
+    '[data-feature-row][data-feature="上传图片点评"]',
+  );
+  await visionRow.locator("button").first().click();
+  check(
+    "点击差异行展开具体区别",
+    (await visionRow.innerText()).includes("免费版：只能在文字里描述"),
+  );
+  check(
+    "具体区别里可直接获取激活码",
+    (await visionRow
+      .locator("[data-activation-hint] a")
+      .getAttribute("href")) === "/pricing#activation",
+  );
+
+  // 切到「全部能力」后仍保留四项维度与真实能力标注。
+  await anonPage.locator('[data-diff-mode="all"]').click();
+  const featureSection = await featureArea.innerText();
+  for (const feature of [
+    "模型档位",
+    "上传图片点评",
+    "每讲 AI 追问",
+    "学习报告解锁",
+  ]) {
     check(`功能项「${feature}」`, featureSection.includes(feature));
   }
   for (const detail of [
@@ -81,6 +129,7 @@ try {
     "单张 ≤2MB",
     "按账号档位决定报告开放范围",
     "不随账号档位变化",
+    "最多 5 次",
   ]) {
     check(`功能口径「${detail}」`, featureSection.includes(detail));
   }
@@ -91,27 +140,30 @@ try {
     ),
   );
 
-  // 真实成本段：数字来自项目自身实测 + 百练官方单价（2026-12-15）。
-  const costSection = await anonPage
-    .locator('section[aria-label="真实成本"]')
-    .innerText();
-  for (const token of ["2459", "5118", "3454", "6349", "2957", "5734"]) {
-    check(`实测 token ${token} 在页面`, costSection.includes(token));
-  }
-  for (const price of ["¥0.052", "¥0.026", "¥0.62", "¥0.31"]) {
-    check(`实测成本 ${price} 在页面`, costSection.includes(price));
-  }
-  check("成本段标注非整期总成本", costSection.includes("不是一期班的总成本"));
-  // 详细成本构成：一次性缓存、每人边际成本、未量化项如实说明。
-  for (const item of [
-    "成本构成",
-    "一次性生成、全员复用",
-    "约 ¥0.33 / 人",
-    "没有公开账单",
-    "按成本加成给的建议价",
-  ]) {
-    check(`成本构成项「${item}」`, costSection.includes(item));
-  }
+  const modelRow = anonPage.locator(
+    '[data-feature-row][data-feature="模型档位"]',
+  );
+  await modelRow.locator("button").first().click();
+  check(
+    "三档一致项说明为何不是付费差异",
+    (await modelRow.innerText()).includes("三档共用同一套模型配置"),
+  );
+
+  // 「按功能区分」是最后一个板块：真实成本与关于价格与交付已移除。
+  check(
+    "已移除真实成本段",
+    (await anonPage.locator('section[aria-label="真实成本"]').count()) === 0 &&
+      !body.includes("真实成本"),
+  );
+  check(
+    "已移除「关于价格与交付」段",
+    !body.includes("关于价格与交付") && !body.includes("想先看教学本身"),
+  );
+  check(
+    "激活区排在档位详情之前",
+    (await anonPage.locator("#activation").boundingBox()).y <
+      (await anonPage.locator("#plans").boundingBox()).y,
+  );
 
   // 顶栏「定价」入口：放在原「设置」的位置（主导航末项，证书之后）。
   const navOrder = await anonPage
