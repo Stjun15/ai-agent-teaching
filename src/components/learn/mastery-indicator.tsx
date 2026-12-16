@@ -43,7 +43,7 @@ export function MasteryIndicator({
       aria-label="掌握度"
       className={cn("flex flex-col gap-2", className)}
     >
-      <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+      <h2 className="font-sans text-sm font-medium tracking-wide text-muted-foreground uppercase">
         掌握度
       </h2>
 

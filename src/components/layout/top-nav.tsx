@@ -48,13 +48,13 @@ export function TopNav() {
       >
         <Link
           href="/"
-          className="flex items-center gap-2.5"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-2.5"
           aria-label="返回首页"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary font-serif text-[22px] font-bold text-primary-foreground">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary font-serif text-22 font-bold text-primary-foreground">
             A
           </span>
-          <span className="hidden text-[17px] font-semibold sm:inline">
+          <span className="hidden text-17 font-semibold sm:inline">
             {siteConfig.name}
           </span>
         </Link>
@@ -81,7 +81,9 @@ export function TopNav() {
                 aria-current={active ? "page" : undefined}
                 title={item.label}
                 className={cn(
-                  "relative flex h-10 items-center justify-center gap-2 rounded-md px-2 text-15 transition-colors sm:justify-start sm:px-3",
+                  // 移动端只显示图标：44×44 的触控区靠 min-w/min-h 撑出来，
+                  // 桌面端（`sm` 起）文字回来，尺寸交给内容。
+                  "relative flex h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-15 transition-colors sm:h-10 sm:min-w-0 sm:justify-start sm:px-3",
                   active
                     ? "font-medium text-primary-ink"
                     : "text-muted-foreground hover:text-primary-ink",

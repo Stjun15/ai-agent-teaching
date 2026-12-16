@@ -68,12 +68,12 @@ function Hero() {
           <p className="text-base font-medium tracking-[0.08em] text-primary-ink">
             你的 AI 学习操作系统
           </p>
-          <h1 className="mt-3 max-w-[15em] font-sans text-[2.375rem] leading-[1.12] font-bold tracking-[-0.045em] text-balance text-foreground sm:text-[3.25rem]">
+          <h1 className="mt-3 max-w-[15em] text-[2.375rem] leading-[1.12] font-bold tracking-[-0.045em] text-balance text-foreground sm:text-[3.25rem]">
             不是学会几个工具，
             <span className="mt-1 block">而是让 Agent 完成工作。</span>
           </h1>
 
-          <p className="mt-4 max-w-[36em] text-[17px] leading-7 text-muted-foreground">
+          <p className="mt-4 max-w-[36em] text-17 leading-7 text-muted-foreground">
             12 个模块，7 步掌握式学习。每次练习都有真实点评，每个项目都能运行。
           </p>
 
@@ -260,7 +260,7 @@ function StepStar({ title }: { title: string }) {
     title.length > 3 ? [title.slice(0, 2), title.slice(2)] : [title];
 
   return (
-    <span className="relative flex size-16 items-center justify-center rounded-full border border-primary/30 bg-card text-center text-[11px] font-semibold text-muted-foreground shadow-[0_0_18px_-10px_var(--primary)] sm:size-14 sm:text-[10px] md:size-16 md:text-[11px] lg:size-20 lg:text-xs">
+    <span className="relative flex size-16 items-center justify-center rounded-full border border-primary/30 bg-card text-center text-sm font-semibold text-muted-foreground shadow-[0_0_18px_-10px_var(--primary)] sm:size-14 md:size-16 lg:size-20">
       <span className="px-1 leading-[1.25]">
         {lines.map((line) => (
           <span key={line} className="block">
@@ -277,7 +277,7 @@ function Flow() {
   return (
     <section aria-label="七步学习流程示意" className="mt-1">
       <PageContainer>
-        <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
+        <h2 className="text-26 leading-tight font-semibold tracking-[-0.02em] text-foreground">
           七步，走完一次真实交付
         </h2>
 
@@ -439,7 +439,7 @@ async function HomeCurriculum() {
   return (
     <section id="modules" className="mt-20 scroll-mt-24">
       <PageContainer>
-        <h2 className="font-sans text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">
+        <h2 className="text-26 leading-tight font-semibold tracking-[-0.02em] text-foreground">
           {modules.length} 讲加一篇序言，按依赖顺序排好
         </h2>
         <p className="mt-2 text-base leading-6 text-muted-foreground">

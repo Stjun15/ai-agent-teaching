@@ -49,7 +49,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
         // 为什么是 h2 而不是 h3：卡片在页面里几乎总是直接挂在 h1 之下
         // （学习中心、证书、设置都是「h1 → 卡片」），写 h3 会让标题层级从
         // 1 直接跳到 3，读屏的标题列表里会凭空少一层。
-        "font-sans text-[1.0625rem] leading-snug font-semibold",
+        "font-sans text-17 leading-snug font-semibold",
         className,
       )}
       {...props}

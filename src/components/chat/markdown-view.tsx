@@ -89,9 +89,9 @@ function renderInline(tokens: InlineToken[], keyPrefix: string): ReactNode[] {
  * h2 及以下与正文同号、只靠字重区分。
  */
 const HEADING_CLASS: Record<number, string> = {
-  1: "text-[clamp(14.5px,2vw,18px)] font-semibold",
-  2: "text-[clamp(14.5px,1.8vw,16px)] font-semibold",
-  3: "text-[clamp(14.5px,1.6vw,15px)] font-semibold",
+  1: "text-chat-h1 font-semibold",
+  2: "text-chat-h2 font-semibold",
+  3: "font-sans text-chat-h3 font-semibold",
   // h4~h6 原本写成 clamp(14.5px, …, 14px / 13px)：上限比下限还小，
   // 浏览器直接取下限，等于恒定 14.5px。写清楚就是「与正文同号」。
   4: "text-sm font-medium",
