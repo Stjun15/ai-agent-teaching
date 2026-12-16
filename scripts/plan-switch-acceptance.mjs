@@ -256,6 +256,15 @@ try {
       (await enterpriseChip.getAttribute("data-activated")) === "false",
   );
 
+  // 第 1 枚企业码：从定价页 UI 真实输入兑换。
+  const uiNotice = await redeemUI(codes[0]);
+  check("UI 兑换显示成功反馈", uiNotice.includes("已开通"), uiNotice);
+  const switched = await getPlan();
+  check(
+    "UI 兑换后档位与已开通档均为企业档",
+    switched.plan === "enterprise" && switched.activatedPlan === "enterprise",
+    JSON.stringify(switched),
+  );
   const reportRes = await fetch(`${APP}/api/report`, { headers: tokenHeaders });
   const reportJson = await reportRes.json();
   check(
@@ -264,76 +273,142 @@ try {
       reportJson.entitlements?.advancedReport === true,
     JSON.stringify(reportJson.entitlements),
   );
-
   await gotoReport();
   const reportBody = await page.locator("body").innerText();
   check("企业档报告页显示能力画像摘要", reportBody.includes("能力画像摘要"));
   check("报告页显示当前档位", reportBody.includes("企业内训 / 能力评估"));
+  check("企业档报告页不再提示获取激活码", (await abilityHint.count()) === 0);
 
-  // 定价页：登录后显示入口与输入区，付费档按钮不再承诺直接切换。
-  await page.goto(`${APP}/pricing`, { waitUntil: "domcontentloaded" });
-  await switcher.first().waitFor({ timeout: 15000 });
-  check("定价页出现三个档位按钮", (await switcher.count()) === 3);
+  await page.goto(`${APP}/learn/llm-api`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(
+    () => {
+      const button = document.querySelector('button[aria-label^="提交截图"]');
+      return button instanceof HTMLButtonElement && !button.disabled;
+    },
+    null,
+    { timeout: 15000 },
+  );
+  check("企业档识图入口不再提示获取激活码", (await visionHint.count()) === 0);
+  check("企业档识图按钮可用", await visionButton.isEnabled());
+
+  // 付费档开通后不能切回个人档。
+  const downgrade = await putPlan("personal");
   check(
-    "切换器高亮当前企业档",
-    (await page.locator('button[aria-pressed="true"]').count()) === 1 &&
-      (
-        await page.locator('button[aria-pressed="true"]').first().innerText()
-      ).includes("企业内训"),
+    "已开通付费档不能切回个人档",
+    downgrade.status === 403,
+    `status=${downgrade.status}`,
+  );
+  const afterDowngrade = await getPlan();
+  check(
+    "降级被拒后仍停留在最高已开通档位",
+    afterDowngrade.plan === "enterprise" &&
+      afterDowngrade.activatedPlan === "enterprise",
+    JSON.stringify(afterDowngrade),
+  );
+  await gotoReport();
+  check(
+    "降级被拒后报告仍解锁能力画像",
+    (await page.locator("body").innerText()).includes("能力画像摘要"),
+  );
+
+  // 定价页（企业档）：两个付费档都已激活，激活码入口关闭。
+  await gotoPricing();
+  check(
+    "当前企业档被标出",
+    (await page.locator('[data-plan-card][data-current="true"]').count()) ===
+      1 &&
+      (await enterpriseChip.innerText()).includes("企业内训") &&
+      (await enterpriseChip.innerText()).includes("当前档位"),
   );
   check(
-    "付费档按钮改为激活码入口",
-    (await switcher.nth(1).innerText()).includes("用激活码开通") &&
-      (await switcher.nth(2).innerText()).includes("用激活码开通"),
+    "已开通付费档仍保持高亮",
+    ((await enterpriseChip.getAttribute("class")) ?? "").includes(
+      "bg-primary/5",
+    ),
   );
   check(
-    "定价页出现激活码输入区",
-    (await page.locator("#activation-code").count()) === 1,
+    "已激活档位显示已激活标记",
+    (await institutionChip.getAttribute("data-activated")) === "true" &&
+      (await enterpriseChip.getAttribute("data-activated")) === "true" &&
+      (await institutionChip.innerText()).includes("已激活") &&
+      (await enterpriseChip.innerText()).includes("已激活"),
   );
   check(
-    "页面明说在线支付未实现",
-    (await page.locator("body").innerText()).includes("在线支付"),
+    "已激活档位的激活码入口关闭",
+    (await page.locator("#activation-code").isDisabled()) &&
+      (await page.locator('button[type="submit"]').innerText()) === "已激活" &&
+      (await page.locator('button[type="submit"]').isDisabled()) &&
+      (await page.locator("form:has(#activation-code)").innerText()).includes(
+        "已激活，无需重复开通",
+      ),
   );
+  await institutionChip.click();
+  check(
+    "点选已激活机构档后当前档位仍是企业档",
+    (await institutionChip.getAttribute("data-selected")) === "true" &&
+      (await enterpriseChip.getAttribute("data-current")) === "true" &&
+      (await page.locator("#activation-code").isDisabled()) &&
+      (await getPlan()).plan === "enterprise",
+  );
+  check(
+    "点选档位不出现未当前档位字样",
+    !(await switcher.allInnerTexts()).join("\n").includes("未当前档位"),
+  );
+  await enterpriseChip.click();
 
   // 同一枚码不能二次使用；格式合法但不存在的码也不能改档。
   const reused = await redeem(codes[0]);
   check("已用激活码被拒绝", reused.status >= 400, `status=${reused.status}`);
   check("重复兑换后档位不变", (await getPlan()).plan === "enterprise");
-
   const invalid = await redeem("AIT-ENT-AAAA-BBBB-CCCC");
   check("不存在的码被拒绝", invalid.status >= 400, `status=${invalid.status}`);
   check("无效码不改变档位", (await getPlan()).plan === "enterprise");
 
-  // 个人档是免费档，仍可直接切回并重新锁定画像。
-  const back = await putPlan("personal");
-  check("切回个人档成功", back.status === 200, `status=${back.status}`);
-  await gotoReport();
-  const personalBody = await page.locator("body").innerText();
-  check("切回个人档后能力画像消失", !personalBody.includes("能力画像摘要"));
-  check("个人档显示升级引导", personalBody.includes("机构 / 企业档可解锁"));
+  // 第 2 枚企业码：API 兑换，成功反馈必须显示最终企业档。
+  const apiRes = await redeem(codes[1]);
+  check(
+    "企业码 API 兑换成功",
+    apiRes.status === 200,
+    `status=${apiRes.status}`,
+  );
+  const apiJson = await apiRes.json();
+  check(
+    "API 兑换反馈显示企业档",
+    apiJson.plan === "enterprise" && apiJson.activatedPlan === "enterprise",
+    JSON.stringify(apiJson),
+  );
 
-  // 第 2 枚码：从定价页 UI 真实输入兑换，验证按钮不是摆设。
-  await page.goto(`${APP}/pricing`, { waitUntil: "domcontentloaded" });
-  await page.locator("#activation-code").waitFor({ timeout: 15000 });
-  await switcher.nth(2).click();
-  await page.locator("#activation-code").fill(codes[1]);
-  await page.locator('button[type="submit"]').click();
-  const status = page.locator('[role="status"]');
-  await status.waitFor({ timeout: 15000 });
-  const noticeText = await status.innerText();
-  check("UI 兑换显示成功反馈", noticeText.includes("已开通"), noticeText);
-  check("UI 兑换后档位 = 企业档", (await getPlan()).plan === "enterprise");
+  // 企业档兑机构码：不降级，反馈也不能误报机构档。
+  const lowerRes = await redeem(codes[3]);
+  check(
+    "机构码 API 兑换仍返回成功",
+    lowerRes.status === 200,
+    `status=${lowerRes.status}`,
+  );
+  const lowerJson = await lowerRes.json();
+  check(
+    "企业档兑机构码：反馈不误报机构档",
+    lowerJson.plan === "enterprise" && lowerJson.activatedPlan === "enterprise",
+    JSON.stringify(lowerJson),
+  );
+  const afterLower = await getPlan();
+  check(
+    "企业档兑机构码：账号仍保持在企业档",
+    afterLower.plan === "enterprise" &&
+      afterLower.activatedPlan === "enterprise",
+    JSON.stringify(afterLower),
+  );
 
-  await gotoReport();
-  const uiReportBody = await page.locator("body").innerText();
-  check("UI 兑换后报告解锁能力画像", uiReportBody.includes("能力画像摘要"));
-
-  // 非法档位仍被旧契约拒绝。
+  // 非法档位仍被契约拒绝。
   const bad = await putPlan("super-vip");
   check("非法档位被拒绝（非 2xx）", bad.status >= 400, `status=${bad.status}`);
 
-  // 收尾回个人档，不把演示账号留在付费档。
-  await putPlan("personal");
+  const finalPlan = await getPlan();
+  check(
+    "结束时账号保持在最高已开通档位",
+    finalPlan.plan === "enterprise" && finalPlan.activatedPlan === "enterprise",
+    JSON.stringify(finalPlan),
+  );
   await context.close();
 } finally {
   await browser.close();
