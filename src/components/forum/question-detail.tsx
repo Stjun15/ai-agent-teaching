@@ -13,6 +13,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
+  CornerDownRight,
   Eye,
   MessageCircle,
   RefreshCw,
@@ -27,6 +28,8 @@ import { cn } from "@/lib/utils";
 import {
   FORUM_AREA_LABELS,
   type ForumAnswer,
+  type ForumComment,
+  type ForumCommentVoteResult,
   type ForumQuestionDetail,
   type ForumVoteResult,
 } from "@/schemas";
@@ -61,6 +64,25 @@ export function QuestionDetail({
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState("");
   const [votingId, setVotingId] = React.useState<string | null>(null);
+
+  // 评论区：每个回答独立展开；草稿按「回答 id + 父评论 id」存放，
+  // 保证切到另一个回答或另一条回复时，已写的一半不会串到别处。
+  const [openComments, setOpenComments] = React.useState<string | null>(null);
+  const [commentDrafts, setCommentDrafts] = React.useState<
+    Record<string, string>
+  >({});
+  const [replyTo, setReplyTo] = React.useState<{
+    answerId: string;
+    commentId: string;
+    authorName: string;
+  } | null>(null);
+  const [commentSubmitting, setCommentSubmitting] = React.useState<
+    string | null
+  >(null);
+  const [commentVotingId, setCommentVotingId] = React.useState<string | null>(
+    null,
+  );
+  const [commentError, setCommentError] = React.useState("");
 
   const load = React.useCallback(
     (signal: AbortSignal): Promise<void> => {
@@ -157,6 +179,90 @@ export function QuestionDetail({
     }
   };
 
+  const commentDraftKey = (answerId: string, parentId: string | null) =>
+    `${answerId}:${parentId ?? "root"}`;
+
+  const submitComment = async (
+    event: React.FormEvent,
+    answerId: string,
+    parentId: string | null,
+  ) => {
+    event.preventDefault();
+    const key = commentDraftKey(answerId, parentId);
+    const body = (commentDrafts[key] ?? "").trim();
+    if (!body) return;
+    setCommentError("");
+    setCommentSubmitting(key);
+    try {
+      const result = await apiPost<{ comment: ForumComment }>(
+        `/api/forum/answers/${answerId}/comments`,
+        { body, parentId },
+      );
+      setCommentDrafts((current) => ({ ...current, [key]: "" }));
+      setReplyTo(null);
+      setState((current) =>
+        current.status === "ready"
+          ? {
+              status: "ready",
+              data: {
+                ...current.data,
+                answers: current.data.answers.map((answer) =>
+                  answer.id === answerId
+                    ? {
+                        ...answer,
+                        comments: [...answer.comments, result.comment],
+                      }
+                    : answer,
+                ),
+              },
+            }
+          : current,
+      );
+    } catch (cause) {
+      setCommentError(toApiError(cause).message);
+    } finally {
+      setCommentSubmitting(null);
+    }
+  };
+
+  const toggleCommentVote = async (commentId: string) => {
+    if (commentVotingId) return;
+    setCommentVotingId(commentId);
+    setCommentError("");
+    try {
+      const result = await apiPost<ForumCommentVoteResult>(
+        `/api/forum/comments/${commentId}/vote`,
+        {},
+      );
+      setState((current) =>
+        current.status === "ready"
+          ? {
+              status: "ready",
+              data: {
+                ...current.data,
+                answers: current.data.answers.map((answer) => ({
+                  ...answer,
+                  comments: answer.comments.map((comment) =>
+                    comment.id === result.commentId
+                      ? {
+                          ...comment,
+                          upvotes: result.upvotes,
+                          voted: result.voted,
+                        }
+                      : comment,
+                  ),
+                })),
+              },
+            }
+          : current,
+      );
+    } catch (cause) {
+      setCommentError(toApiError(cause).message);
+    } finally {
+      setCommentVotingId(null);
+    }
+  };
+
   const backHref =
     state.status === "ready"
       ? state.data.moduleId
@@ -177,7 +283,33 @@ export function QuestionDetail({
       </Link>
 
       {state.status === "loading" ? (
-        <p className="py-12 text-15 text-muted-foreground">正在加载讨论…</p>
+        // 骨架按详情页的形状搭（标题 / 元信息 / 正文 / 回答）：就绪时内容
+        // 原地替换，而不是先塌成一行字再撑开。文字留给读屏用户。
+        <div aria-busy="true" className="mt-5">
+          <p className="sr-only">正在加载讨论…</p>
+          <div aria-hidden className="border-b border-rule pb-7">
+            <div className="h-8 w-3/4 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+            <div className="mt-4 flex gap-4">
+              <div className="h-3 w-20 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+              <div className="h-3 w-16 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+              <div className="h-3 w-16 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+            </div>
+            <div className="mt-6 flex flex-col gap-2">
+              <div className="h-4 w-full animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+              <div className="h-4 w-full animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+            </div>
+          </div>
+          <div aria-hidden className="mt-7 flex flex-col gap-6">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div key={index} className="border-b border-rule pb-6">
+                <div className="h-3 w-24 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                <div className="mt-4 h-4 w-full animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                <div className="mt-2 h-4 w-5/6 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+              </div>
+            ))}
+          </div>
+        </div>
       ) : null}
 
       {state.status === "error" ? (
@@ -204,10 +336,10 @@ export function QuestionDetail({
       {state.status === "ready" ? (
         <div className="mt-5 grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
           <div className="min-w-0">
-            <article className="border-b border-rule pb-7">
-              <h2 className="text-[1.6rem] leading-tight font-semibold tracking-[-0.02em] text-foreground sm:text-[1.9rem]">
+            <article className="animate-in rounded-xl border border-rule bg-card px-4 py-6 duration-300 fade-in sm:px-6 sm:py-7">
+              <h1 className="text-26 leading-tight font-semibold tracking-[-0.02em] text-foreground sm:text-30">
                 {forumDisplayTitle(state.data, moduleNames)}
-              </h2>
+              </h1>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 <span>{state.data.authorName}</span>
                 <span>{forumRelativeTime(state.data.createdAt)}</span>
@@ -257,41 +389,365 @@ export function QuestionDetail({
                   还没有人回答。写下你的思路，哪怕只是一个排查方向。
                 </p>
               ) : (
-                <div className="mt-2">
-                  {state.data.answers.map((answer) => (
-                    <article
-                      key={answer.id}
-                      className="border-b border-rule py-6"
-                    >
-                      <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-                        <span className="text-15 font-medium text-foreground">
-                          {answer.authorName}
-                        </span>
-                        <span>{forumRelativeTime(answer.createdAt)}</span>
-                      </div>
-                      <p className="mt-3 text-base leading-[1.9] whitespace-pre-wrap text-foreground">
-                        {answer.body}
-                      </p>
-                      <ImageGallery images={answer.images} />
-                      <div className="mt-4">
-                        <button
-                          type="button"
-                          disabled={votingId === answer.id}
-                          aria-pressed={answer.voted}
-                          onClick={() => void toggleVote(answer.id)}
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors disabled:opacity-50",
-                            answer.voted
-                              ? "border-primary/40 bg-accent font-medium text-accent-foreground"
-                              : "border-rule text-muted-foreground hover:border-primary/30 hover:text-primary-ink",
-                          )}
-                        >
-                          <ThumbsUp className="size-3.5" />
-                          {answer.voted ? "已赞同" : "赞同"} · {answer.upvotes}
-                        </button>
-                      </div>
-                    </article>
-                  ))}
+                <div className="mt-3 flex flex-col gap-4">
+                  {state.data.answers.map((answer) => {
+                    const roots = answer.comments.filter(
+                      (comment) => comment.parentId === null,
+                    );
+                    const open = openComments === answer.id;
+                    return (
+                      <article
+                        key={answer.id}
+                        className="animate-in rounded-xl border border-rule bg-card px-4 py-5 duration-300 fade-in hover:border-primary/25 sm:px-6"
+                      >
+                        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                          <span className="flex items-center gap-2 text-15 font-medium text-foreground">
+                            <span
+                              aria-hidden
+                              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-ink"
+                            >
+                              {answer.authorName.slice(0, 1)}
+                            </span>
+                            {answer.authorName}
+                          </span>
+                          <span>{forumRelativeTime(answer.createdAt)}</span>
+                        </div>
+                        <p className="mt-3 text-base leading-[1.9] whitespace-pre-wrap text-foreground">
+                          {answer.body}
+                        </p>
+                        <ImageGallery images={answer.images} />
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={votingId === answer.id}
+                            aria-pressed={answer.voted}
+                            onClick={() => void toggleVote(answer.id)}
+                            className={cn(
+                              "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-all active:scale-95 disabled:opacity-50 sm:min-h-0",
+                              answer.voted
+                                ? "border-primary/40 bg-accent font-medium text-accent-foreground"
+                                : "border-rule text-muted-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-primary-ink",
+                            )}
+                          >
+                            <ThumbsUp
+                              className={cn(
+                                "size-3.5 transition-transform",
+                                answer.voted && "scale-110",
+                              )}
+                            />
+                            {answer.voted ? "已赞同" : "赞同"} ·{" "}
+                            {answer.upvotes}
+                          </button>
+                          <button
+                            type="button"
+                            aria-expanded={open}
+                            aria-label={`${answer.authorName} 的回答，${answer.comments.length} 条评论`}
+                            onClick={() => {
+                              setOpenComments(open ? null : answer.id);
+                              setReplyTo(null);
+                              setCommentError("");
+                            }}
+                            className={cn(
+                              "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-all active:scale-95 sm:min-h-0",
+                              open
+                                ? "border-primary/40 bg-accent font-medium text-accent-foreground"
+                                : "border-rule text-muted-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-primary-ink",
+                            )}
+                          >
+                            <MessageCircle className="size-3.5" />
+                            评论 · {answer.comments.length}
+                          </button>
+                        </div>
+
+                        {open ? (
+                          <div className="mt-4 animate-in border-t border-rule pt-4 duration-200 fade-in slide-in-from-top-1">
+                            {roots.length === 0 ? (
+                              <p className="text-15 text-muted-foreground">
+                                还没有评论。补一句追问或补充，讨论会更完整。
+                              </p>
+                            ) : (
+                              <ul className="flex flex-col gap-4">
+                                {roots.map((comment) => {
+                                  const replies = answer.comments.filter(
+                                    (item) => item.parentId === comment.id,
+                                  );
+                                  return (
+                                    <li key={comment.id}>
+                                      <div className="flex items-start justify-between gap-3">
+                                        <p className="min-w-0 text-15 leading-relaxed text-foreground">
+                                          <span className="font-medium">
+                                            {comment.authorName}
+                                          </span>
+                                          <span className="ml-2 text-sm text-muted-foreground">
+                                            {forumRelativeTime(
+                                              comment.createdAt,
+                                            )}
+                                          </span>
+                                        </p>
+                                        <div className="flex shrink-0 items-center gap-1">
+                                          <button
+                                            type="button"
+                                            disabled={
+                                              commentVotingId === comment.id
+                                            }
+                                            aria-pressed={comment.voted}
+                                            aria-label={`赞同 ${comment.authorName} 的评论`}
+                                            onClick={() =>
+                                              void toggleCommentVote(comment.id)
+                                            }
+                                            className={cn(
+                                              "inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-sm transition-all active:scale-95 disabled:opacity-50 sm:min-h-0",
+                                              comment.voted
+                                                ? "font-medium text-primary-ink"
+                                                : "text-muted-foreground hover:text-primary-ink",
+                                            )}
+                                          >
+                                            <ThumbsUp className="size-3.5" />
+                                            {comment.upvotes}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            aria-label={`回复 ${comment.authorName}`}
+                                            onClick={() => {
+                                              setReplyTo((current) =>
+                                                current?.commentId ===
+                                                comment.id
+                                                  ? null
+                                                  : {
+                                                      answerId: answer.id,
+                                                      commentId: comment.id,
+                                                      authorName:
+                                                        comment.authorName,
+                                                    },
+                                              );
+                                              setCommentError("");
+                                            }}
+                                            className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground transition-all hover:text-primary-ink active:scale-95 sm:min-h-0"
+                                          >
+                                            <CornerDownRight className="size-3.5" />
+                                            回复
+                                          </button>
+                                        </div>
+                                      </div>
+                                      <p className="mt-1 text-15 leading-relaxed whitespace-pre-wrap text-foreground">
+                                        {comment.body}
+                                      </p>
+                                      {replies.length ? (
+                                        <ul className="mt-3 flex flex-col gap-3 border-l-2 border-rule pl-4">
+                                          {replies.map((reply) => (
+                                            <li key={reply.id}>
+                                              <div className="flex items-start justify-between gap-3">
+                                                <p className="min-w-0 text-15 leading-relaxed text-foreground">
+                                                  <span className="font-medium">
+                                                    {reply.authorName}
+                                                  </span>
+                                                  <span className="ml-2 text-sm text-muted-foreground">
+                                                    {forumRelativeTime(
+                                                      reply.createdAt,
+                                                    )}
+                                                  </span>
+                                                </p>
+                                                <button
+                                                  type="button"
+                                                  disabled={
+                                                    commentVotingId === reply.id
+                                                  }
+                                                  aria-pressed={reply.voted}
+                                                  aria-label={`赞同 ${reply.authorName} 的回复`}
+                                                  onClick={() =>
+                                                    void toggleCommentVote(
+                                                      reply.id,
+                                                    )
+                                                  }
+                                                  className={cn(
+                                                    "inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-sm transition-colors disabled:opacity-50 sm:min-h-0",
+                                                    reply.voted
+                                                      ? "font-medium text-primary-ink"
+                                                      : "text-muted-foreground hover:text-primary-ink",
+                                                  )}
+                                                >
+                                                  <ThumbsUp className="size-3.5" />
+                                                  {reply.upvotes}
+                                                </button>
+                                              </div>
+                                              <p className="mt-1 text-15 leading-relaxed whitespace-pre-wrap text-foreground">
+                                                {reply.body}
+                                              </p>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      ) : null}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            )}
+
+                            {replyTo?.answerId === answer.id ? (
+                              <form
+                                onSubmit={(event) =>
+                                  void submitComment(
+                                    event,
+                                    answer.id,
+                                    replyTo.commentId,
+                                  )
+                                }
+                                className="mt-4 rounded-md border border-rule bg-muted/30 p-3"
+                              >
+                                <p className="text-sm text-muted-foreground">
+                                  回复 {replyTo.authorName}
+                                </p>
+                                <textarea
+                                  value={
+                                    commentDrafts[
+                                      commentDraftKey(
+                                        answer.id,
+                                        replyTo.commentId,
+                                      )
+                                    ] ?? ""
+                                  }
+                                  onChange={(event) =>
+                                    setCommentDrafts((current) => ({
+                                      ...current,
+                                      [commentDraftKey(
+                                        answer.id,
+                                        replyTo.commentId,
+                                      )]: event.target.value,
+                                    }))
+                                  }
+                                  rows={2}
+                                  maxLength={200}
+                                  required
+                                  aria-label={`回复 ${replyTo.authorName} 的内容`}
+                                  placeholder="写下你的回复…"
+                                  className="mt-2 w-full rounded-md border border-input bg-background px-3 py-2 text-15 leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
+                                />
+                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                  <Button
+                                    type="submit"
+                                    size="sm"
+                                    className="w-fit"
+                                    disabled={
+                                      commentSubmitting ===
+                                        commentDraftKey(
+                                          answer.id,
+                                          replyTo.commentId,
+                                        ) ||
+                                      (
+                                        commentDrafts[
+                                          commentDraftKey(
+                                            answer.id,
+                                            replyTo.commentId,
+                                          )
+                                        ] ?? ""
+                                      ).trim().length === 0
+                                    }
+                                  >
+                                    {commentSubmitting ===
+                                    commentDraftKey(
+                                      answer.id,
+                                      replyTo.commentId,
+                                    )
+                                      ? "发布中…"
+                                      : "发布回复"}
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-fit"
+                                    onClick={() => setReplyTo(null)}
+                                  >
+                                    取消
+                                  </Button>
+                                </div>
+                              </form>
+                            ) : null}
+
+                            <form
+                              onSubmit={(event) =>
+                                void submitComment(event, answer.id, null)
+                              }
+                              className="mt-4 flex flex-col gap-2"
+                            >
+                              <label
+                                htmlFor={`comment-${answer.id}`}
+                                className="text-sm text-muted-foreground"
+                              >
+                                写评论
+                              </label>
+                              <textarea
+                                id={`comment-${answer.id}`}
+                                value={
+                                  commentDrafts[
+                                    commentDraftKey(answer.id, null)
+                                  ] ?? ""
+                                }
+                                onChange={(event) =>
+                                  setCommentDrafts((current) => ({
+                                    ...current,
+                                    [commentDraftKey(answer.id, null)]:
+                                      event.target.value,
+                                  }))
+                                }
+                                rows={2}
+                                maxLength={200}
+                                required
+                                aria-label={`评论 ${answer.authorName} 的回答`}
+                                placeholder="补充一个追问，或指出回答里可以改进的地方…"
+                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-15 leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
+                              />
+                              <div className="flex items-center justify-between text-sm text-muted-foreground">
+                                <span>评论限 1~200 字，只支持文字</span>
+                                <span
+                                  className="tabular-nums"
+                                  aria-live="polite"
+                                >
+                                  {
+                                    (
+                                      commentDrafts[
+                                        commentDraftKey(answer.id, null)
+                                      ] ?? ""
+                                    ).length
+                                  }{" "}
+                                  / 200
+                                </span>
+                              </div>
+                              <Button
+                                type="submit"
+                                size="sm"
+                                className="w-fit"
+                                disabled={
+                                  commentSubmitting ===
+                                    commentDraftKey(answer.id, null) ||
+                                  (
+                                    commentDrafts[
+                                      commentDraftKey(answer.id, null)
+                                    ] ?? ""
+                                  ).trim().length === 0
+                                }
+                              >
+                                {commentSubmitting ===
+                                commentDraftKey(answer.id, null)
+                                  ? "发布中…"
+                                  : "发布评论"}
+                              </Button>
+                            </form>
+
+                            {commentError ? (
+                              <p
+                                role="alert"
+                                className="mt-3 flex items-start gap-2 text-15 text-destructive-ink"
+                              >
+                                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                {commentError}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -305,7 +761,7 @@ export function QuestionDetail({
               </h3>
               <form
                 onSubmit={submitAnswer}
-                className="mt-3 flex flex-col gap-3"
+                className="mt-3 flex flex-col gap-3 rounded-xl border border-rule bg-card px-4 py-5 sm:px-6"
               >
                 <textarea
                   value={draft}
@@ -347,7 +803,7 @@ export function QuestionDetail({
             </section>
           </div>
 
-          <aside className="text-sm leading-relaxed text-muted-foreground lg:sticky lg:top-[calc(var(--nav-h)+1.5rem)] lg:self-start">
+          <aside className="rounded-lg border border-rule bg-card p-4 text-sm leading-relaxed text-muted-foreground lg:sticky lg:top-[calc(var(--nav-h)+1.5rem)] lg:self-start">
             <p className="text-15 font-semibold text-foreground">
               好的回答长什么样
             </p>
