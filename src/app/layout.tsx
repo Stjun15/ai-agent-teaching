@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Script from "next/script";
+
 import { AppChrome } from "@/components/layout/app-chrome";
 import { AuthGate } from "@/components/auth/auth-gate";
 import { StudentBootstrap } from "@/components/student/student-bootstrap";
@@ -35,9 +37,8 @@ export default function RootLayout({
   return (
     <html lang={siteConfig.locale}>
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
+        <Script id="auth-gate-inline" strategy="beforeInteractive">
+          {`
 (function() {
   var path = window.location.pathname;
   // /pricing（定价）与 /verify（证书公开核验）面向评委与访客，
@@ -55,9 +56,8 @@ export default function RootLayout({
   var dest = path === "/" ? "/auth" : "/auth?redirect=" + encodeURIComponent(path);
   window.location.replace(dest);
 })();
-            `.trim(),
-          }}
-        />
+          `.trim()}
+        </Script>
       </head>
       <body className="flex min-h-dvh flex-col antialiased">
         <ThemeBootstrap />
