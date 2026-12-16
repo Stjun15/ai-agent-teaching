@@ -60,6 +60,7 @@ export const EXPECTED_MIGRATION_IDS = [
   "018_forum_course_seed_time.sql",
   "019_student_activated_plan.sql",
   "020_chat_usage.sql",
+  "021_forum_comments.sql",
 ] as const;
 
 /** 返回「仓库应有但库里尚未应用」的迁移 id 列表（按清单顺序）。 */

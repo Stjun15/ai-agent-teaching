@@ -80,10 +80,27 @@ export const CreateForumAnswerSchema = z.object({
   imageIds: ForumImageIdsSchema,
 });
 
+/**
+ * 写评论：1~200 字，纯文字（不带图片）。
+ *
+ * 比回答更短 —— 评论是补充、追问或纠正，一屏内能读完才不会被当成第二条回答。
+ * parentId 非空 = 对某条顶层评论的回复；为空/缺省 = 直接评论这条回答。
+ * 「parent 必须属于同一回答且本身是顶层」由 repository 校验，schema 只管形状。
+ */
+export const CreateForumCommentSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "评论至少 1 个字")
+    .max(200, "评论最多 200 个字"),
+  parentId: z.string().min(1).nullish(),
+});
+
 export type CreateForumQuestionInput = z.infer<
   typeof CreateForumQuestionSchema
 >;
 export type CreateForumAnswerInput = z.infer<typeof CreateForumAnswerSchema>;
+export type CreateForumCommentInput = z.infer<typeof CreateForumCommentSchema>;
 
 /** 「最新 / 热榜」排序；标签与关键词筛选都在服务端完成。 */
 export const ForumSortSchema = z.enum(["new", "hot"]).catch("new");
@@ -126,6 +143,19 @@ export interface ForumListResponse {
   total: number;
 }
 
+/** 回答下的评论。parentId 为 null = 顶层；否则 = 回复某条顶层评论（只做两层）。 */
+export interface ForumComment {
+  id: string;
+  answerId: string;
+  parentId: string | null;
+  authorName: string;
+  body: string;
+  upvotes: number;
+  /** 当前登录学生是否已赞。 */
+  voted: boolean;
+  createdAt: string;
+}
+
 export interface ForumAnswer {
   id: string;
   authorName: string;
@@ -135,6 +165,14 @@ export interface ForumAnswer {
   /** 当前登录学生是否已赞。 */
   voted: boolean;
   createdAt: string;
+  /** 这条回答下的评论（按时间正序，含楼中楼回复）。 */
+  comments: ForumComment[];
+}
+
+export interface ForumCommentVoteResult {
+  commentId: string;
+  upvotes: number;
+  voted: boolean;
 }
 
 export interface ForumQuestionDetail extends Omit<
