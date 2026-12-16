@@ -16,6 +16,7 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ChevronDown,
   Image as ImageIcon,
   MessageCircle,
   RefreshCw,
@@ -186,27 +187,35 @@ export function ForumHome({
   };
 
   const questionRow = (question: ForumQuestionSummary) => (
+    // 全站卡片语言：发丝边、无阴影。问题行在纸卡内只做「底色 + 强调色」两级
+    // 反馈：hover 时整行泛起淡底色、标题转绿；-mx-3 把底色铺到卡片内边缘，
+    // 但不越出卡片，避免行与卡片之间露出一道割裂的白缝。
     <article
       key={question.id}
-      className="border-b border-rule py-5 first:border-t"
+      className="group -mx-2 rounded-lg border-b border-rule px-2 py-4 transition-colors last:border-b-0 hover:bg-accent/50 sm:-mx-3 sm:px-3"
     >
       <Link
         href={`/forum/${question.id}`}
-        className="text-[1.0625rem] leading-snug font-semibold text-foreground hover:text-primary-ink"
+        className="text-17 leading-snug font-semibold text-foreground transition-colors group-hover:text-primary-ink"
       >
         {forumDisplayTitle(question, moduleNames)}
       </Link>
       <p className="mt-2 line-clamp-2 text-15 leading-relaxed text-muted-foreground">
         {forumExcerpt(question.excerpt)}
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
         <span>{question.authorName}</span>
         <span>{forumRelativeTime(question.createdAt)}</span>
-        <span className="inline-flex items-center gap-1">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5",
+            question.answerCount > 0 && "font-medium text-foreground",
+          )}
+        >
           <MessageCircle className="size-3.5" />
           {question.answerCount} 回答
         </span>
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5">
           <ThumbsUp className="size-3.5" />
           {question.upvotes}
         </span>
@@ -230,7 +239,7 @@ export function ForumHome({
               key={item}
               type="button"
               onClick={() => setTag(item)}
-              className="rounded-md bg-muted px-2 py-1 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              className="rounded-md border border-transparent bg-muted px-2 py-0.5 text-sm text-muted-foreground transition-colors hover:border-primary/30 hover:bg-card hover:text-primary-ink"
             >
               {item}
             </button>
@@ -250,44 +259,74 @@ export function ForumHome({
       byModule.set(key, list);
     }
     const ordered = [...modules].sort((a, b) => a.order - b.order);
-    const general = byModule.get("") ?? [];
+    // 课程区只展示归属某一讲的讨论；不带讲次的历史帖由查询层过滤掉，
+    // 这里不再为它们单独成组。
     const rest = [...byModule.keys()]
       .filter((id) => id && !modules.some((module) => module.id === id))
       .sort();
 
     return (
       <>
-        {/* 课程区里也有不带讲次的通用提问；它们不属于任何一讲，单独成组。 */}
-        {general.length ? (
-          <section className="mt-7 first:mt-0">
-            <h3 className="border-b border-rule pb-2 text-base font-semibold">
-              课程通用讨论
-            </h3>
-            {general.map(questionRow)}
-          </section>
-        ) : null}
         {ordered
           .filter((module) => (byModule.get(module.id)?.length ?? 0) > 0)
           .map((module) => (
-            <section key={module.id} className="mt-7 first:mt-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-2">
-                <h3 className="text-base font-semibold">{module.name}</h3>
-                <Link
-                  href={`/forum?module=${module.id}`}
-                  className="text-sm text-muted-foreground hover:text-primary-ink"
-                >
-                  进入本节讨论区 →
-                </Link>
-              </div>
-              {(byModule.get(module.id) ?? []).map(questionRow)}
+            <section key={module.id} className="mt-6 first:mt-0">
+              <details open className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-2 border-l-2 border-primary/50 py-1 pl-3 [&::-webkit-details-marker]:hidden">
+                  <ChevronDown className="size-4 shrink-0 -rotate-90 text-muted-foreground transition-transform duration-200 group-open:rotate-0" />
+                  <h3 className="text-15 font-semibold">{module.name}</h3>
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">
+                    {byModule.get(module.id)?.length ?? 0}
+                  </span>
+                  <span
+                    aria-hidden
+                    className="ml-auto text-xs text-muted-foreground transition-opacity group-open:opacity-0"
+                  >
+                    点击收起
+                  </span>
+                </summary>
+                <div className="mt-1 flex justify-end">
+                  <Link
+                    href={`/forum?module=${module.id}`}
+                    className="group/enter inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary-ink"
+                  >
+                    进入本节讨论区
+                    <span
+                      aria-hidden
+                      className="transition-transform duration-300 group-hover/enter:translate-x-0.5"
+                    >
+                      →
+                    </span>
+                  </Link>
+                </div>
+                <div className="mt-1">
+                  {(byModule.get(module.id) ?? []).map(questionRow)}
+                </div>
+              </details>
             </section>
           ))}
         {rest.map((id) => (
-          <section key={id} className="mt-7 first:mt-0">
-            <h3 className="border-b border-rule pb-2 text-base font-semibold">
-              {moduleNames[id] ?? id}
-            </h3>
-            {(byModule.get(id) ?? []).map(questionRow)}
+          <section key={id} className="mt-6 first:mt-0">
+            <details open className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-2 border-l-2 border-primary/50 py-1 pl-3 [&::-webkit-details-marker]:hidden">
+                <ChevronDown className="size-4 shrink-0 -rotate-90 text-muted-foreground transition-transform duration-200 group-open:rotate-0" />
+                <h3 className="text-15 font-semibold">
+                  {moduleNames[id] ?? id}
+                </h3>
+                <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">
+                  {(byModule.get(id) ?? []).length}
+                </span>
+                <span
+                  aria-hidden
+                  className="ml-auto text-xs text-muted-foreground transition-opacity group-open:opacity-0"
+                >
+                  点击收起
+                </span>
+              </summary>
+              <div className="mt-1">
+                {(byModule.get(id) ?? []).map(questionRow)}
+              </div>
+            </details>
           </section>
         ))}
       </>
@@ -315,7 +354,7 @@ export function ForumHome({
                 "-mb-px shrink-0 border-b-2 px-4 py-2.5 text-15 transition-colors",
                 selected
                   ? "border-primary font-medium text-primary-ink"
-                  : "border-transparent text-muted-foreground hover:text-foreground",
+                  : "border-transparent text-muted-foreground hover:border-primary/30 hover:text-foreground",
               )}
             >
               {FORUM_AREA_LABELS[item]}
@@ -350,10 +389,10 @@ export function ForumHome({
                   aria-selected={sort === value}
                   onClick={() => setSort(value)}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-15 transition-colors",
+                    "min-h-11 rounded-md px-3 py-1.5 text-15 transition-all active:scale-[0.97] sm:min-h-0",
                     sort === value
                       ? "bg-accent font-medium text-accent-foreground"
-                      : "text-muted-foreground hover:text-foreground",
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {value === "new" ? "最新" : "热榜"}
@@ -363,7 +402,7 @@ export function ForumHome({
                 <button
                   type="button"
                   onClick={() => setTag("")}
-                  className="ml-2 rounded-md border border-rule px-2.5 py-1 text-sm text-muted-foreground hover:text-foreground"
+                  className="ml-2 min-h-11 rounded-md border border-rule px-2.5 py-1 text-sm text-muted-foreground hover:text-foreground sm:min-h-0"
                 >
                   标签：{tag} ×
                 </button>
@@ -393,25 +432,24 @@ export function ForumHome({
                 onChange={(event) => setQueryInput(event.target.value)}
                 placeholder="搜索问题、标签"
                 aria-label="搜索论坛问题"
-                className="h-9"
               />
               <Button
                 type="submit"
                 variant="outline"
                 size="sm"
                 aria-label="搜索"
+                // 只有图标的按钮宽度由内容决定：移动端实测 38px，不够 44。
+                className="min-w-11 sm:min-w-0"
               >
                 <Search />
               </Button>
             </form>
           </div>
-
           {notice ? (
             <p className="mt-4 rounded-md border border-rule bg-accent px-4 py-3 text-15 text-accent-foreground">
               {notice}
             </p>
           ) : null}
-
           {composing ? (
             <form
               onSubmit={submitQuestion}
@@ -544,16 +582,38 @@ export function ForumHome({
               </div>
             </form>
           ) : null}
-
-          <div className="mt-1">
+          {/* 列表收在一张纸卡里：整屏只有一种卡片语言（发丝边、无阴影）。
+              分组标题与问题行都落在同一张纸上，靠强调条和底色分层，而不是
+              给每一行都套一张卡 —— 那会把长列表切碎成几十个小方块。 */}
+          <div className="mt-4 rounded-xl border border-rule bg-card p-2 sm:p-3">
             {state.status === "loading" ? (
-              <p className="py-10 text-15 text-muted-foreground">
-                正在加载讨论…
-              </p>
+              // 骨架按问题行的形状搭（标题 / 摘要两行 / 一排数据）：加载态与
+              // 就绪态占同样的高度，内容到达时列表不会整体下跳。文字仍留给
+              // 读屏用户，视觉上由骨架承担 —— 只留一行「正在加载讨论…」时，
+              // 页面先塌成一小块再撑开，正是要消掉的那种跳动。
+              <div aria-busy="true">
+                <p className="sr-only">正在加载讨论…</p>
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <div
+                    key={index}
+                    aria-hidden
+                    className="border-b border-rule px-2 py-4 last:border-b-0 sm:px-3"
+                  >
+                    <div className="h-5 w-3/5 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+                    <div className="mt-3 h-4 w-full animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                    <div className="mt-2 h-4 w-4/5 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                    <div className="mt-3 flex gap-4">
+                      <div className="h-3 w-16 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                      <div className="h-3 w-12 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                      <div className="h-3 w-12 animate-pulse rounded bg-muted/70 motion-reduce:animate-none" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : null}
 
             {state.status === "error" ? (
-              <div className="flex max-w-xl flex-col gap-3 py-10">
+              <div className="flex max-w-xl flex-col gap-3 px-2 py-10 sm:px-3">
                 <p className="flex items-start gap-2 text-15 text-destructive-ink">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                   {state.error.message}（{state.error.code}）
@@ -574,7 +634,7 @@ export function ForumHome({
             ) : null}
 
             {state.status === "ready" && state.data.questions.length === 0 ? (
-              <div className="py-12">
+              <div className="px-2 py-12 sm:px-3">
                 <p className="text-base font-medium">这里还没有匹配的讨论</p>
                 <p className="mt-2 text-15 text-muted-foreground">
                   换个关键词，或者成为第一个提问的人。
@@ -601,7 +661,7 @@ export function ForumHome({
                     type="button"
                     onClick={() => setTag(item.name === tag ? "" : item.name)}
                     className={cn(
-                      "rounded-md px-2 py-1 text-sm transition-colors",
+                      "rounded-md px-2 py-1 text-sm transition-all hover:-translate-y-px",
                       item.name === tag
                         ? "bg-accent font-medium text-accent-foreground"
                         : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground",
@@ -616,7 +676,7 @@ export function ForumHome({
             )}
           </div>
 
-          <div className="text-sm leading-relaxed text-muted-foreground">
+          <div className="rounded-lg border border-rule bg-card p-4 text-sm leading-relaxed text-muted-foreground">
             <p className="text-15 font-semibold text-foreground">提问须知</p>
             <ul className="mt-3 flex list-disc flex-col gap-2 pl-4">
               <li>标题写清具体症状，别只写「求助」。</li>
