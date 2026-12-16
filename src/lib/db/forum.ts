@@ -17,6 +17,8 @@ import { forumImageDb } from "./forum-images";
 import type {
   ForumAnswer,
   ForumArea,
+  ForumComment,
+  ForumCommentVoteResult,
   ForumListResponse,
   ForumQuestionDetail,
   ForumQuestionSummary,
@@ -89,6 +91,20 @@ function mapAnswer(row: Row): ForumAnswer {
     upvotes: asNumber(row.upvotes),
     voted: asBool(row.voted),
     createdAt: asString(row.created_at),
+    comments: [],
+  };
+}
+
+function mapComment(row: Row): ForumComment {
+  return {
+    id: asString(row.id),
+    answerId: asString(row.answer_id),
+    parentId: row.parent_id == null ? null : asString(row.parent_id),
+    authorName: asString(row.author_name),
+    body: asString(row.body),
+    upvotes: asNumber(row.upvotes),
+    voted: asBool(row.voted),
+    createdAt: asString(row.created_at),
   };
 }
 
@@ -122,6 +138,15 @@ export interface ForumAnswerSeed {
   imageIds?: readonly string[];
 }
 
+export interface ForumCommentSeed {
+  studentId: string;
+  authorName: string;
+  answerId: string;
+  /** 非空 = 回复某条顶层评论；repository 会校验它属于同一回答且本身是顶层。 */
+  parentId?: string | null;
+  body: string;
+}
+
 export const forumDb = {
   /**
    * 问题列表 + 标签云。筛选在内存里做：论坛当前规模是几十条，
@@ -138,6 +163,11 @@ export const forumDb = {
       if (options.moduleId && question.moduleId !== options.moduleId)
         return false;
       if (options.area && question.area !== options.area) return false;
+      // 课程区只展示归属某一讲的帖：提问表单本就强制选讲次，
+      // 不带讲次的历史种子帖不再单独成组，直接在这里过滤，
+      // 让列表 / 总数 / 标签云口径一致（详情页与精选仍可访问这些帖）。
+      if (options.area === "course" && !options.moduleId && !question.moduleId)
+        return false;
       if (tag && !question.tags.includes(tag)) return false;
       if (!query) return true;
       const haystack = [question.title, question.excerpt, ...question.tags]
@@ -198,9 +228,30 @@ export const forumDb = {
       )
       .all(viewerId, id) as Row[];
 
-    const answerImages = forumImageDb.listByAnswers(
-      answers.map((answer) => asString(answer.id)),
-    );
+    const answerIds = answers.map((answer) => asString(answer.id));
+    const answerImages = forumImageDb.listByAnswers(answerIds);
+
+    // 评论按回答分组一次查回，避免「N 条回答各查一次评论」的 N+1。
+    const commentRows = answerIds.length
+      ? (getDb()
+          .prepare(
+            `SELECT c.*,
+                    EXISTS(SELECT 1 FROM forum_comment_votes v
+                           WHERE v.comment_id = c.id AND v.student_id = ?) AS voted
+             FROM forum_comments c
+             WHERE c.answer_id IN (${answerIds.map(() => "?").join(",")})
+             ORDER BY c.created_at ASC, c.rowid ASC`,
+          )
+          .all(viewerId, ...answerIds) as Row[])
+      : [];
+    const commentsByAnswer = new Map<string, ForumComment[]>();
+    for (const row of commentRows) {
+      const comment = mapComment(row);
+      const list = commentsByAnswer.get(comment.answerId) ?? [];
+      list.push(comment);
+      commentsByAnswer.set(comment.answerId, list);
+    }
+
     const detail = mapSummary(row);
 
     return {
@@ -220,6 +271,7 @@ export const forumDb = {
       answers: answers.map((answer) => ({
         ...mapAnswer(answer),
         images: answerImages.get(asString(answer.id)) ?? [],
+        comments: commentsByAnswer.get(asString(answer.id)) ?? [],
       })),
     };
   },
@@ -326,7 +378,119 @@ export const forumDb = {
       upvotes: 0,
       voted: false,
       createdAt: now,
+      comments: [],
     };
+  },
+
+  /**
+   * 给回答写评论。只做两层：parentId 指向的必须是同一回答下的顶层评论，
+   * 否则一律按「直接评论回答」处理（parentId 置 null）—— 既挡住跨回答乱挂，
+   * 也避免第三层嵌套。回答不存在时抛错，由路由映射成 404。
+   */
+  async createComment(seed: ForumCommentSeed): Promise<ForumComment> {
+    const db = getDb();
+    const answer = db
+      .prepare("SELECT id FROM forum_answers WHERE id = ?")
+      .get(seed.answerId);
+    if (!answer) throw new Error("回答不存在或已被删除。");
+
+    let parentId: string | null = null;
+    if (seed.parentId) {
+      const parent = db
+        .prepare(
+          "SELECT id, parent_id FROM forum_comments WHERE id = ? AND answer_id = ?",
+        )
+        .get(seed.parentId, seed.answerId) as
+        { id: string; parent_id: string | null } | undefined;
+      // 只挂到顶层评论；指向一条回复时拉平到它所在的顶层，全程不出现第三层。
+      if (parent) {
+        parentId = parent.parent_id == null ? parent.id : parent.parent_id;
+      }
+    }
+
+    const id = newId();
+    const now = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO forum_comments
+         (id, answer_id, parent_id, author_id, author_name, body, upvotes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    ).run(
+      id,
+      seed.answerId,
+      parentId,
+      seed.studentId,
+      seed.authorName,
+      seed.body,
+      now,
+      now,
+    );
+
+    return {
+      id,
+      answerId: seed.answerId,
+      parentId,
+      authorName: seed.authorName,
+      body: seed.body,
+      upvotes: 0,
+      voted: false,
+      createdAt: now,
+    };
+  },
+
+  /**
+   * 评论赞同 / 取消，与回答赞同同构：投票行与派生计数在同一事务维护。
+   */
+  async toggleCommentVote(
+    commentId: string,
+    studentId: string,
+  ): Promise<ForumCommentVoteResult | null> {
+    const db = getDb();
+    db.exec("BEGIN");
+    try {
+      const comment = db
+        .prepare("SELECT upvotes FROM forum_comments WHERE id = ?")
+        .get(commentId) as { upvotes: number } | undefined;
+      if (!comment) {
+        db.exec("ROLLBACK");
+        return null;
+      }
+
+      const existing = db
+        .prepare(
+          "SELECT 1 FROM forum_comment_votes WHERE comment_id = ? AND student_id = ?",
+        )
+        .get(commentId, studentId);
+      const now = new Date().toISOString();
+
+      if (existing) {
+        db.prepare(
+          "DELETE FROM forum_comment_votes WHERE comment_id = ? AND student_id = ?",
+        ).run(commentId, studentId);
+        db.prepare(
+          "UPDATE forum_comments SET upvotes = MAX(0, upvotes - 1) WHERE id = ?",
+        ).run(commentId);
+      } else {
+        db.prepare(
+          "INSERT INTO forum_comment_votes (comment_id, student_id, created_at) VALUES (?, ?, ?)",
+        ).run(commentId, studentId, now);
+        db.prepare(
+          "UPDATE forum_comments SET upvotes = upvotes + 1 WHERE id = ?",
+        ).run(commentId);
+      }
+      db.exec("COMMIT");
+
+      const updated = db
+        .prepare("SELECT upvotes FROM forum_comments WHERE id = ?")
+        .get(commentId) as { upvotes: number };
+      return {
+        commentId,
+        upvotes: asNumber(updated.upvotes),
+        voted: !existing,
+      };
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
   },
 
   /**
