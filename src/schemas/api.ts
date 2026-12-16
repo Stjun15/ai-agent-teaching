@@ -209,6 +209,11 @@ export const ChatRequestSchema = z.object({
    */
   followUp: z.boolean().optional(),
   /**
+   * 自动开讲 / 缓存讲稿不是学生追问，不计入免费档每讲额度。
+   * 缺省 = 学生主动发送，按追问计数。
+   */
+  silent: z.boolean().optional(),
+  /**
    * 复刻项目的当前阶段上下文（仅复刻工作区携带）。
    *
    * 复刻是 6 阶段的项目实践，同一句「我卡住了」发生在启动台还是在第三斧，

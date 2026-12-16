@@ -23,6 +23,8 @@ export { masteryDb } from "./mastery";
 export { learningPathDb } from "./learning-path";
 export { sessionDb } from "./sessions";
 export { messageDb } from "./messages";
+// 免费档每讲追问额度：按学生 + 模块持久化，超额不调用模型。
+export { chatUsageDb } from "./chat-usage";
 export { traceDb } from "./traces";
 // 这三张表（errors / prompt_history / projects）的 repository 文档未定义签名，
 // 按同层风格补齐，供 Phase 5 的学生类端点使用。只有读 —— 写入点在编排层。

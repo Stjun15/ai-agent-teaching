@@ -16,8 +16,8 @@
  * - **不落库**。会话与消息的持久化是 Phase 5 的 `feat(api): add SSE message endpoint`。
  *   `06-execution-plan.md` 明确写了这条边界。这里不建 session、不写 message，
  *   否则 Phase 5 会变成「再实现一遍同样的落库逻辑」。
- * - **不做鉴权**。`api-spec.md` 的鉴权列标的是「是」，但本项目还没有登录体系；
- *   强行加一个假鉴权只会污染后续设计。属于后续 Phase（Phase 5 的 API 层）。
+ * - **文本对话不做鉴权**。`api-spec.md` 的鉴权列标的是「是」，但本项目长期没有登录体系；
+ *   只有图片分支要按档位放行识图能力，才解析一次身份做权益校验，文本链路保持原边界。
  * - **不 import SDK**。本文件只依赖 `runAgentLoop` 与纯逻辑模块 —— 与 `/api/health`
  *   同一个理由：路由层的依赖图越窄，构建产物越干净。
  *
@@ -48,7 +48,10 @@ import {
   resolveFollowUpPrompt,
 } from "@/lib/agent/step-prompt";
 import { runVisionReview } from "@/lib/agent/vision-review";
+import { resolveStudent } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-error";
+import { chatUsageDb } from "@/lib/db";
+import { entitlementsFor } from "@/lib/plans";
 import { clientKeyFrom, enforceRateLimit } from "@/lib/security/rate-limit";
 import { isReplicaDocPath } from "@/lib/replica-docs";
 import { buildTeachingScript, parseSections } from "@/lib/teaching-script";
@@ -157,14 +160,52 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  // 图片评审分支：学生提交了截图 → 走多模态视觉模型独立管线，
-  // 不经过 loop.ts 的 pi SDK 文本管线。
+  // 图片评审分支：学生提交了截图 → 先按档位校验识图权益，再走多模态视觉模型。
+  // 个人档不支持识图；前端会禁用上传按钮，这里做后端硬拦截防止绕过 UI。
   if (parsed.data.images && parsed.data.images.length > 0) {
+    const auth = await resolveStudent(req);
+    if (!auth.ok) return auth.response;
+    if (!entitlementsFor(auth.student.plan).supportsVision) {
+      return jsonError(
+        "FORBIDDEN",
+        "个人档不支持识图，请到定价页获取激活码开通机构 / 企业档后使用。",
+      );
+    }
+
     const visionImages = parsed.data.images.map((dataUrl, i) => ({
       data: dataUrl,
       name: `screenshot-${i + 1}`,
     }));
     return runVisionReview(parsed.data.content, visionImages, req.signal);
+  }
+
+  // 免费档每讲追问额度：调用模型之前原子扣减，超额直接拒绝，不烧 token。
+  // 自动开讲（silent）与演练场（无 moduleId）不属于「按讲追问」，不计数。
+  if (parsed.data.silent !== true && parsed.data.moduleId !== undefined) {
+    const auth = await resolveStudent(req);
+    if (!auth.ok) return auth.response;
+
+    const limit = entitlementsFor(auth.student.plan).moduleFollowUpLimit;
+    if (limit !== null) {
+      try {
+        const usage = await chatUsageDb.consume(
+          auth.student.id,
+          parsed.data.moduleId,
+          limit,
+        );
+        if (!usage.allowed) {
+          return jsonError(
+            "FORBIDDEN",
+            `免费档每一讲最多追问 ${limit} 次（本讲已用 ${usage.used} 次）。开通机构 / 企业档后不限次。`,
+          );
+        }
+      } catch (error) {
+        return jsonError(
+          "DB_ERROR",
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+    }
   }
 
   // 身份层按学习步骤选（2026-09-19 修正）。与落库端点

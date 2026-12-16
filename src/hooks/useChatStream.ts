@@ -119,6 +119,9 @@ export function useChatStream(
       const controller = new AbortController();
       activeController.current = controller;
 
+      // 自动开讲要显式告诉后端「这不是学生追问，不扣每讲额度」。
+      if (options?.silent === true) request = { ...request, silent: true };
+
       const session = useSessionStore.getState();
       // 模块切换时清空上一模块的对话态（含中止在途流）—— 跨模块的
       // 讲稿/问答不允许串台（2026-09-19「每个模块不要套用其他模块」）。
