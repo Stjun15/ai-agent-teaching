@@ -34,9 +34,30 @@ import {
   radarAxisPoint,
   radarRingPath,
 } from "@/lib/sub-ability-radar";
-import type { ReportResponse } from "@/schemas";
+import type { ReportResponse, ReportSubAbilityEvidence } from "@/schemas";
 
 const NOT_MEASURED = "未测评";
+
+/** 只取有真实证据的能力项：未测评不参与平均、不写 0 分。 */
+type MeasuredAbility = ReportSubAbilityEvidence & { score: number };
+
+function measuredAbilities(report: ReportResponse): MeasuredAbility[] {
+  return report.subAbilityEvidence.filter(
+    (item): item is MeasuredAbility => item.score !== null,
+  );
+}
+
+/** 有证据的能力按分数降序；高低两头的口径与报告页一致。 */
+function rankedAbilities(report: ReportResponse) {
+  const ranked = [...measuredAbilities(report)].sort(
+    (a, b) => b.score - a.score,
+  );
+  return {
+    stronger: ranked.slice(0, 2),
+    weaker: ranked.slice(-2).reverse(),
+    measuredCount: ranked.length,
+  };
+}
 
 interface OverviewRow {
   label: string;
@@ -102,6 +123,77 @@ function mdCell(text: string): string {
   return text.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 }
 
+/**
+ * 付费权益区块（Markdown）——与页面 `PlanGatedReport` 同一口径。
+ *
+ * 个人档返回空数组：导出的报告不泄露付费视图，与页面「个人档看不到画像 /
+ * 摘要、只看到获取激活码引导」一致。机构档拿到能力画像摘要；企业档再拿到
+ * 能力评估摘要。所有数字都来自 `ReportResponse` 里已有的真实数据，不新增
+ * 推断分数、不与他人比较，未测评的能力不参与平均、不写 0 分。
+ */
+function paidMarkdownSections(report: ReportResponse): string[] {
+  const { advancedReport, advancedAssessment } = report.entitlements;
+  if (!advancedReport) return [];
+
+  const lines: string[] = [];
+  const { stronger, weaker, measuredCount } = rankedAbilities(report);
+
+  lines.push("## 能力画像摘要（付费解锁）", "");
+  lines.push(
+    "> 面向用人方的六项能力维度，数据来自本人真实掌握度聚合，满分 " +
+      `${MASTERY_MAX_SCORE}；未测评如实标注、不填 0 分、不与他人比较。`,
+    "",
+  );
+  lines.push("| 能力 | 分数 | 证据 | 来源模块 |", "| --- | --- | --- | --- |");
+  for (const item of report.subAbilityEvidence) {
+    const score =
+      item.score === null
+        ? NOT_MEASURED
+        : `${item.score} / ${MASTERY_MAX_SCORE}（${masteryToPercent(item.score)} / 100）`;
+    const evidence =
+      item.score === null
+        ? `学完 ${item.modules.join("、")} 后产生证据`
+        : `${item.samples} 条掌握度记录`;
+    lines.push(
+      `| ${mdCell(item.label)} | ${score} | ${mdCell(evidence)} | ${mdCell(item.modules.join("、"))} |`,
+    );
+  }
+  lines.push("");
+
+  if (advancedAssessment) {
+    const { overview } = report;
+    lines.push("## 能力评估摘要（企业档专属）", "");
+    lines.push(
+      "> 只汇总本人已有的真实学习记录：未测评的能力不参与平均，不与他人比较，也不推断未产生的分数。",
+      "",
+    );
+    lines.push("| 指标 | 数值 |", "| --- | --- |");
+    lines.push(
+      `| 平均掌握度 | ${overview.averageMastery.toFixed(1)} / ${MASTERY_MAX_SCORE}（${masteryToPercent(overview.averageMastery)} / 100） |`,
+      `| 达标模块 | ${overview.completedModules} 个 |`,
+      `| 有证据能力 | ${measuredCount} / 6 项 |`,
+      `| 累计答题 | ${overview.totalQuestions} 条 |`,
+    );
+    lines.push("");
+    if (measuredCount >= 4) {
+      lines.push(
+        `**当前得分较高**：${stronger.map((item) => `${item.label} ${item.score.toFixed(1)} / ${MASTERY_MAX_SCORE}`).join("、")}。`,
+      );
+      lines.push(
+        `**可优先补强**：${weaker.map((item) => `${item.label} ${item.score.toFixed(1)} / ${MASTERY_MAX_SCORE}`).join("、")}。`,
+        "",
+      );
+    } else {
+      lines.push(
+        "> 有真实证据的能力不足 4 项，暂不做高低对比；先看上面的已测分数与对应模块。",
+        "",
+      );
+    }
+  }
+
+  return lines;
+}
+
 export function buildReportMarkdown(
   report: ReportResponse,
   generatedAt: Date,
@@ -112,6 +204,7 @@ export function buildReportMarkdown(
   lines.push("# 学习报告", "");
   lines.push(
     `> 生成时间：${timeStamp(generatedAt)} · ${siteConfig.name}`,
+    `> 档位：${mdCell(report.entitlements.planTitle)} · 报告范围：${mdCell(report.entitlements.reportScope)}`,
     "> 所有数字来自真实学习记录；「未测评」不等于 0 分。",
     "",
   );
@@ -137,6 +230,8 @@ export function buildReportMarkdown(
     );
   }
   lines.push("", "> 六边形雷达图见 HTML / PDF 导出；数值与本表同源。", "");
+
+  lines.push(...paidMarkdownSections(report));
 
   lines.push("## 评分维度（Prompt）", "");
   if (report.promptDimensions.length === 0) {
@@ -282,6 +377,117 @@ function subAbilityRadarSvg(report: ReportResponse): string {
   </div>`;
 }
 
+/**
+ * 付费权益区块（HTML）——与 `paidMarkdownSections` 同源同口径，供 PDF 复用。
+ * 个人档返回空串：导出不泄露付费视图，与页面门控一致。
+ */
+function paidHtmlSections(report: ReportResponse): string {
+  const { advancedReport, advancedAssessment } = report.entitlements;
+  if (!advancedReport) return "";
+
+  const { stronger, weaker, measuredCount } = rankedAbilities(report);
+
+  const abilityRows = report.subAbilityEvidence
+    .map((item) => {
+      const percent = item.score === null ? null : masteryToPercent(item.score);
+      const score =
+        percent === null
+          ? NOT_MEASURED
+          : `${item.score} / ${MASTERY_MAX_SCORE} · ${percent} / 100`;
+      const evidence =
+        item.score === null
+          ? `学完 ${item.modules.join("、")} 后产生证据`
+          : `${item.samples} 条掌握度记录`;
+      return `<tr>
+        <td>${escapeHtml(item.label)}</td>
+        <td class="num">${escapeHtml(score)}</td>
+        <td class="muted">${escapeHtml(evidence)}</td>
+      </tr>`;
+    })
+    .join("\n");
+
+  let html = `<section class="paid">
+  <h2>能力画像摘要 <span class="tier-badge">付费解锁</span></h2>
+  <p class="meta">面向用人方的六项能力维度，数据来自本人真实掌握度聚合，满分 ${MASTERY_MAX_SCORE}；未测评如实标注、不填 0 分、不与他人比较。</p>
+  <table>
+    <thead><tr><th>能力</th><th>分数</th><th>证据</th></tr></thead>
+    <tbody>
+${abilityRows}
+    </tbody>
+  </table>
+</section>`;
+
+  if (advancedAssessment) {
+    const { overview } = report;
+    const stats = [
+      {
+        label: "平均掌握度",
+        value: `${overview.averageMastery.toFixed(1)} / ${MASTERY_MAX_SCORE}`,
+        note: `百分制 ${masteryToPercent(overview.averageMastery)} / 100`,
+      },
+      {
+        label: "达标模块",
+        value: `${overview.completedModules} 个`,
+        note: `掌握度 ≥ ${MASTERY_PASS_SCORE}`,
+      },
+      {
+        label: "有证据能力",
+        value: `${measuredCount} / 6 项`,
+        note: "未测评不计入",
+      },
+      {
+        label: "累计答题",
+        value: `${overview.totalQuestions} 条`,
+        note: "真实答题记录",
+      },
+    ]
+      .map(
+        (row) => `<div class="stat">
+          <div class="stat-label">${escapeHtml(row.label)}</div>
+          <div class="stat-value">${escapeHtml(row.value)}</div>
+          <div class="stat-note">${escapeHtml(row.note)}</div>
+        </div>`,
+      )
+      .join("\n");
+
+    const comparison =
+      measuredCount >= 4
+        ? `<div class="split">
+          <div>
+            <h3>当前得分较高</h3>
+            <ul>${stronger
+              .map(
+                (item) =>
+                  `<li>${escapeHtml(item.label)} · ${item.score.toFixed(1)} / ${MASTERY_MAX_SCORE}</li>`,
+              )
+              .join("\n")}</ul>
+          </div>
+          <div>
+            <h3>可优先补强</h3>
+            <ul>${weaker
+              .map(
+                (item) =>
+                  `<li>${escapeHtml(item.label)} · ${item.score.toFixed(1)} / ${MASTERY_MAX_SCORE}</li>`,
+              )
+              .join("\n")}</ul>
+          </div>
+        </div>`
+        : `<p class="meta">有真实证据的能力不足 4 项，暂不做高低对比；先看上面的已测分数与对应模块。</p>`;
+
+    html += `
+<section class="paid">
+  <h2>能力评估摘要 <span class="tier-badge">企业档专属</span></h2>
+  <p class="meta">只汇总本人已有的真实学习记录：未测评的能力不参与平均，不与他人比较，也不推断未产生的分数。</p>
+  <div class="stats">
+${stats}
+  </div>
+  ${comparison}
+</section>`;
+  }
+
+  return html;
+}
+
 export function buildReportHtml(
   report: ReportResponse,
   generatedAt: Date,
@@ -416,9 +622,16 @@ export function buildReportHtml(
   li { margin: 4px 0; }
   code { background: #eef1ec; border-radius: 4px; padding: 1px 5px; font-size: 14.5px; }
   footer { margin-top: 40px; border-top: 1px solid #e1e6e0; padding-top: 14px; }
+  .paid { border: 1px solid #32945a; border-radius: 10px; padding: 16px 18px 6px; margin: 16px 0; background: #fbfdfb; }
+  .paid h2 { margin-top: 0; color: #236b41; font-size: 17px; }
+  .tier-badge { display: inline-block; font-size: 12.5px; color: #236b41; border: 1px solid #32945a; border-radius: 999px; padding: 1px 9px; vertical-align: middle; font-weight: 500; }
+  .paid .stat { background: #fff; }
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+  .split h3 { font-size: 14.5px; margin: 0 0 8px; color: #202622; }
   @media print {
     body { background: #fff; padding: 0; max-width: none; }
     .stat, td, th { break-inside: avoid; }
+    .paid, .split { break-inside: avoid; }
     @page { margin: 14mm; }
   }
 </style>
@@ -427,6 +640,7 @@ export function buildReportHtml(
 <header>
   <h1>学习报告</h1>
   <p class="meta">生成时间：${timeStamp(generatedAt)} · ${escapeHtml(siteConfig.name)}<br />
+  档位：${escapeHtml(report.entitlements.planTitle)} · 报告范围：${escapeHtml(report.entitlements.reportScope)}<br />
   所有数字来自真实学习记录；「未测评」不等于 0 分。</p>
 </header>
 
@@ -443,6 +657,7 @@ ${subAbilityRadarSvg(report)}
 ${abilities}
   </tbody>
 </table>
+${paidHtmlSections(report)}
 
 <h2>评分维度（Prompt）</h2>
 ${dimensions}

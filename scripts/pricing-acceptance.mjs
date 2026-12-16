@@ -58,7 +58,7 @@ try {
   }
   check("明示建议价非已实现收入", body.includes("不是已实现的收入"));
   check("未实现能力标「规划中」", body.includes("规划中"));
-  // 三档给出具体建议价，且每档都标注「建议价」性质（成本加成测算）。
+  // 三档计费口径：个人档免费；付费两档标注「建议价」（成本加成测算）。
   const planPrices = await anonPage
     .locator('section[aria-label="合作方式"] .text-2xl')
     .allInnerTexts();
@@ -66,16 +66,19 @@ try {
     .locator('section[aria-label="合作方式"] [data-plan-unit]')
     .allInnerTexts();
   check(
-    "三档给出具体建议价",
+    "个人档免费且付费档给出建议价",
     planPrices.length === 3 &&
-      planPrices[0].includes("¥199") &&
+      planPrices[0].includes("免费") &&
       planPrices[1].includes("¥2,999") &&
       planPrices[2].includes("按项目报价"),
     planPrices.join(" | "),
   );
   check(
-    "三档均标注建议价",
-    planUnits.length === 3 && planUnits.every((u) => u.includes("建议价")),
+    "个人档无需激活码且付费档标注建议价",
+    planUnits.length === 3 &&
+      planUnits[0].includes("无需激活码") &&
+      planUnits[1].includes("建议价") &&
+      planUnits[2].includes("建议价"),
     planUnits.join(" | "),
   );
 
@@ -130,6 +133,7 @@ try {
     "按账号档位决定报告开放范围",
     "不随账号档位变化",
     "最多 5 次",
+    "企业档再加评估摘要",
   ]) {
     check(`功能口径「${detail}」`, featureSection.includes(detail));
   }

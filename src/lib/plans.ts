@@ -5,7 +5,7 @@
  * 都从这一份定义取值——避免「页面写一套、后端判一套」的口径漂移。
  *
  * 纪律（与 `docs/商业价值*.md` 一致）：
- * - 价格是**建议价**（成本加成测算），不是标价、不是已实现收入；
+ * - 个人档免费；机构 / 企业档价格是**建议价**（成本加成测算），不是标价、不是已实现收入；
  * - 能力项只写当前代码**真实具备**的：模型档位由部署方 env 配置、
  *   图片上传仅机构 / 企业档支持、报告解锁是本档位真正实现的差异；
  * - 未实现能力（在线支付、班级管理、多租户）统一标「规划中」，不冒充已交付。
@@ -108,6 +108,18 @@ export interface PlanDefinition {
    */
   advancedReport: boolean;
   /**
+   * 企业档额外解锁「能力评估摘要」；机构档只有能力画像，没有汇总判断。
+   * 摘要数据仍只来自本人真实掌握度，不与他人比较。
+   */
+  advancedAssessment: boolean;
+  /**
+   * 是否允许导出学习报告（PDF / HTML / Markdown）。
+   * 个人档可在页面查看自己的报告，但不能带走文件；机构 / 企业档开放导出。
+   * 导出在浏览器本地生成，这是体验层门控而非安全边界——只控制入口与引导，
+   * 不宣称能阻止拿到报告数据的人自行生成文件。
+   */
+  canExportReport: boolean;
+  /**
    * 是否支持把截图交给视觉模型点评。
    * 个人档不支持识图；机构 / 企业档才开放图片上传与视觉评审管线。
    */
@@ -126,11 +138,13 @@ export const PLANS: readonly PlanDefinition[] = [
   {
     id: "personal",
     title: "个人训练营",
-    price: "¥199",
-    unit: "建议价 / 人 / 期",
+    price: "免费",
+    unit: "注册即可使用 · 无需激活码",
     detail: "面向自学者与小团队，一人一账号，完整走完 12 讲与通关证书。",
     reportScope: "个人学习报告",
     advancedReport: false,
+    advancedAssessment: false,
+    canExportReport: false,
     supportsVision: false,
     moduleFollowUpLimit: 5,
     requiresActivation: false,
@@ -144,6 +158,8 @@ export const PLANS: readonly PlanDefinition[] = [
       "面向培训机构，一个班一台实例，课程与点评随班交付。约合 ¥100 / 人（按 30 人计）。",
     reportScope: "个人学习报告 + 能力画像",
     advancedReport: true,
+    advancedAssessment: false,
+    canExportReport: true,
     supportsVision: true,
     moduleFollowUpLimit: null,
     requiresActivation: true,
@@ -157,6 +173,8 @@ export const PLANS: readonly PlanDefinition[] = [
       "面向企业用人方，用能力报告与可核验证书作为客观依据；范围与人数商议后报价。",
     reportScope: "个人报告 + 能力画像 + 评估摘要",
     advancedReport: true,
+    advancedAssessment: true,
+    canExportReport: true,
     supportsVision: true,
     moduleFollowUpLimit: null,
     requiresActivation: true,
@@ -181,6 +199,10 @@ export interface PlanEntitlements {
   planTitle: string;
   reportScope: string;
   advancedReport: boolean;
+  /** 是否解锁企业档的能力评估摘要。 */
+  advancedAssessment: boolean;
+  /** 是否允许导出 PDF / HTML / Markdown。个人档关闭，点击给出开通引导。 */
+  canExportReport: boolean;
   /** 是否允许走视觉模型点评截图。个人档关闭。 */
   supportsVision: boolean;
   /** 每一讲 AI 追问上限；null = 不限次。 */
@@ -194,6 +216,8 @@ export function entitlementsFor(id: unknown): PlanEntitlements {
     planTitle: plan.title,
     reportScope: plan.reportScope,
     advancedReport: plan.advancedReport,
+    advancedAssessment: plan.advancedAssessment,
+    canExportReport: plan.canExportReport,
     supportsVision: plan.supportsVision,
     moduleFollowUpLimit: plan.moduleFollowUpLimit,
   };
@@ -236,10 +260,18 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
   },
   {
     name: "学习报告解锁",
-    note: "按账号档位决定报告开放范围；个人档看成长数据，机构 / 企业档额外解锁能力画像",
-    cells: ["个人报告", "个人 + 能力画像", "个人 + 评估摘要"],
+    note: "按账号档位决定报告开放范围；个人档看成长数据，机构档加能力画像，企业档再加评估摘要",
+    cells: ["个人报告", "个人 + 能力画像", "个人 + 能力画像 + 评估摘要"],
     difference:
-      "免费版：报告只呈现你自己的成长数据；付费版：额外看到六维能力画像摘要，数据仍来自本人真实掌握度，不与他人比较。",
+      "免费版：报告只呈现你自己的成长数据；机构档：额外看到六维能力画像摘要；企业档：再多一份评估汇总（达标模块、有证据能力与相对高低维度），仍只用本人真实数据，不与他人比较。",
+    done: true,
+  },
+  {
+    name: "报告导出",
+    note: "把学习报告下载为 PDF / HTML / Markdown；个人档可在页面查看，导出需付费档",
+    cells: ["不支持", "支持", "支持"],
+    difference:
+      "免费版：报告只能在线查看，导出按钮会提示开通方式；机构 / 企业档：一键导出 PDF / HTML / Markdown，导出内容与页面同档位口径。",
     done: true,
   },
   {

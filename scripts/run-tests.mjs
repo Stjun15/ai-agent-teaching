@@ -81,6 +81,11 @@ const SUITES = [
     model: false,
   },
   {
+    name: "报告导出分级",
+    file: "scripts/report-export-spec.ts",
+    model: false,
+  },
+  {
     name: "提交点评接线",
     file: "scripts/validate-wiring-spec.ts",
     model: false,
@@ -307,6 +312,7 @@ const CI_SUITE_FILES = new Set([
   "scripts/security-spec.ts",
   "scripts/rate-limit-spec.ts",
   "scripts/replica-check-spec.ts",
+  "scripts/report-export-spec.ts",
   "scripts/teaching-step-spec.ts",
   "scripts/lecture-cache-spec.ts",
   "scripts/auth-flow-spec.ts",

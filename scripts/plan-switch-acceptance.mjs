@@ -256,6 +256,15 @@ try {
       (await enterpriseChip.getAttribute("data-activated")) === "false",
   );
 
+  await gotoReport();
+  const institutionReport = await page.locator("body").innerText();
+  check(
+    "机构档只有能力画像，没有评估摘要",
+    institutionReport.includes("能力画像摘要") &&
+      !institutionReport.includes("能力评估摘要"),
+  );
+  await gotoPricing();
+
   // 第 1 枚企业码：从定价页 UI 真实输入兑换。
   const uiNotice = await redeemUI(codes[0]);
   check("UI 兑换显示成功反馈", uiNotice.includes("已开通"), uiNotice);
@@ -270,12 +279,18 @@ try {
   check(
     "报告 API 同步企业档权益",
     reportJson.entitlements?.plan === "enterprise" &&
-      reportJson.entitlements?.advancedReport === true,
+      reportJson.entitlements?.advancedReport === true &&
+      reportJson.entitlements?.advancedAssessment === true,
     JSON.stringify(reportJson.entitlements),
   );
   await gotoReport();
   const reportBody = await page.locator("body").innerText();
   check("企业档报告页显示能力画像摘要", reportBody.includes("能力画像摘要"));
+  check("企业档报告页显示能力评估摘要", reportBody.includes("能力评估摘要"));
+  check(
+    "评估摘要是独立区块",
+    (await page.locator("[data-assessment-summary]").count()) === 1,
+  );
   check("报告页显示当前档位", reportBody.includes("企业内训 / 能力评估"));
   check("企业档报告页不再提示获取激活码", (await abilityHint.count()) === 0);
 
