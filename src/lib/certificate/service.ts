@@ -33,6 +33,7 @@ import {
 import type { LedgerEntry, LedgerVerification } from "./ledger";
 import {
   ChainConfigError,
+  describeChainError,
   explorerTxUrl,
   issueOnChain,
   readEvmChainConfig,
@@ -543,8 +544,16 @@ export interface ChainVerification {
   onChain: OnChainCertificate | null;
   /** 链上内容与本地 payload、状态是否一致。 */
   matches: boolean;
-  /** 链上读取失败的原因；成功为 null。 */
+  /**
+   * 链上读取失败的**可读**说明；成功为 null。
+   *
+   * 这里刻意不放原始错误文本：viem 的 message 含 RPC 地址、完整请求体与依赖
+   * 版本，核验页是公开页，原样渲染既泄露内部拓扑又会在窄容器里横向溢出。
+   * 原始错误只在服务端日志里（见 `buildChainVerification` 的 console.error）。
+   */
   error: string | null;
+  /** 与 `error` 对应的稳定错误码；成功为 null。 */
+  errorCode: string | null;
 }
 
 export interface PublicCertificateView {
@@ -569,12 +578,14 @@ async function buildChainVerification(
   try {
     config = readEvmChainConfig();
   } catch (error) {
+    const info = describeChainError(error);
     return {
       configured: true,
       explorerUrl: null,
       onChain: null,
       matches: false,
-      error: error instanceof Error ? error.message : String(error),
+      error: info.message,
+      errorCode: info.code,
     };
   }
   if (config === null) {
@@ -584,6 +595,7 @@ async function buildChainVerification(
       onChain: null,
       matches: false,
       error: null,
+      errorCode: null,
     };
   }
 
@@ -606,14 +618,19 @@ async function buildChainVerification(
       onChain,
       matches,
       error: null,
+      errorCode: null,
     };
   } catch (error) {
+    // 原始错误只进服务端日志；页面拿可读文案 + 错误码。
+    console.error("[certificate] 链上核对读取失败：", error);
+    const info = describeChainError(error);
     return {
       configured: true,
       explorerUrl: null,
       onChain: null,
       matches: false,
-      error: error instanceof Error ? error.message : String(error),
+      error: info.message,
+      errorCode: info.code,
     };
   }
 }

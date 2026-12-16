@@ -8,6 +8,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import {
+  describeChainError,
   getChainTransaction,
   readEvmChainConfig,
   type ChainTransactionEvidence,
@@ -102,11 +103,12 @@ export default async function ChainTransactionPage({
   }
 
   let evidence: ChainTransactionEvidence | null = null;
-  let readError: string | null = null;
+  let readFailure: ReturnType<typeof describeChainError> | null = null;
   try {
     evidence = await getChainTransaction(config, hash as `0x${string}`);
   } catch (error) {
-    readError = error instanceof Error ? error.message : String(error);
+    // 原始错误含 RPC 地址与请求体，只留可读文案 + 错误码。
+    readFailure = describeChainError(error);
   }
 
   return (
@@ -128,15 +130,19 @@ export default async function ChainTransactionPage({
           />
         </div>
 
-        {readError ? (
-          <p className="mt-8 rounded-xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-warn-ink">
-            读取链上交易失败：{readError}
-          </p>
+        {readFailure ? (
+          <div className="mt-8 rounded-xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-warn-ink">
+            <p className="font-medium">读取链上交易失败</p>
+            <p className="mt-1 break-words">{readFailure.message}</p>
+            <p className="mt-1 font-mono text-xs break-all">
+              错误码：{readFailure.code}
+            </p>
+          </div>
         ) : null}
 
-        {!readError && evidence === null ? (
+        {!readFailure && evidence === null ? (
           <p className="mt-8 rounded-xl border border-rule bg-card px-5 py-4 text-sm text-muted-foreground">
-            当前链上没有找到这笔交易。请确认交易哈希与链配置是否匹配。
+            链上节点已连通，但没有找到这笔交易。请确认交易哈希与链配置是否匹配。
           </p>
         ) : null}
 

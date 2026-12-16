@@ -68,7 +68,7 @@ function verdictOf(view: PublicCertificateView) {
       return {
         tone: "danger" as const,
         title: "链上读取失败",
-        detail: chain.error,
+        detail: `${chain.error}（错误码 ${chain.errorCode ?? "CHAIN_READ_FAILED"}）`,
       };
     }
     if (chain.onChain === null) {
@@ -126,9 +126,11 @@ function CheckRow({
         }
         aria-hidden
       />
-      <span>
+      <span className="min-w-0">
         <span className="font-medium">{label}</span>
-        <span className="ml-1.5 text-muted-foreground">— {detail}</span>
+        <span className="ml-1.5 break-words text-muted-foreground">
+          — {detail}
+        </span>
       </span>
     </li>
   );
@@ -153,7 +155,7 @@ export function VerifyResult({ view }: { view: PublicCertificateView }) {
           />
           {verdict.title}
         </p>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 text-sm leading-relaxed break-words text-muted-foreground">
           {verdict.detail}
         </p>
       </section>
@@ -222,7 +224,7 @@ export function VerifyResult({ view }: { view: PublicCertificateView }) {
       </section>
 
       <section className="rounded-xl border border-rule bg-card px-5 py-5">
-        <h2 className="text-sm font-semibold">核对项</h2>
+        <h2 className="font-sans text-sm font-semibold">核对项</h2>
         <ul className="mt-3 flex flex-col gap-2.5">
           <CheckRow
             ok={view.hashMatches}
@@ -245,11 +247,11 @@ export function VerifyResult({ view }: { view: PublicCertificateView }) {
           />
           {chain.configured ? (
             <CheckRow
-              ok={chain.matches}
-              label="链上记录一致"
+              ok={!chain.error && chain.matches}
+              label="链上记录"
               detail={
                 chain.error
-                  ? chain.error
+                  ? `读取失败：${chain.error}（错误码 ${chain.errorCode ?? "CHAIN_READ_FAILED"}）`
                   : chain.matches
                     ? "链上哈希、密钥版本、签发时间与吊销状态均与本地一致"
                     : "链上记录与本地证书不一致或尚未找到"

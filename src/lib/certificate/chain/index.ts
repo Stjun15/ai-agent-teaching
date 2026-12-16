@@ -28,6 +28,12 @@
 import {
   BaseError,
   ContractFunctionRevertedError,
+  HttpRequestError,
+  SocketClosedError,
+  TimeoutError,
+  TransactionNotFoundError,
+  TransactionReceiptNotFoundError,
+  WebSocketRequestError,
   createPublicClient,
   createWalletClient,
   decodeEventLog,
@@ -91,6 +97,104 @@ export class ChainConfigError extends Error {
     super(message);
     this.name = "ChainConfigError";
   }
+}
+
+/**
+ * 链上读取失败的分类。
+ *
+ * 为什么需要它
+ * ------------
+ * viem 的原始错误会把 RPC 地址、完整请求体、依赖版本一起塞进 `message`。
+ * 这些内容一旦原样渲染到页面（核验页是公开页），既把内部拓扑泄露出去，
+ * 又因为没有空格而在窄容器里横向溢出。所以页面只拿「可读文案 + 错误码」，
+ * 原始错误留在服务端日志里。
+ */
+export type ChainErrorKind =
+  "config" | "unreachable" | "timeout" | "reverted" | "unknown";
+
+export interface ChainErrorInfo {
+  kind: ChainErrorKind;
+  /** 稳定错误码：页面展示与日志检索都用它。 */
+  code: string;
+  /** 面向用户的可读说明，不含 RPC 地址、请求体与依赖版本。 */
+  message: string;
+}
+
+const CHAIN_ERROR_TEXT: Record<
+  ChainErrorKind,
+  { code: string; message: string }
+> = {
+  config: {
+    code: "CHAIN_CONFIG_INVALID",
+    message: "链上存证配置不完整，无法读取链上记录。",
+  },
+  unreachable: {
+    code: "CHAIN_RPC_UNREACHABLE",
+    message: "链上节点暂时无法访问，本次读取未完成。",
+  },
+  timeout: {
+    code: "CHAIN_RPC_TIMEOUT",
+    message: "链上节点响应超时，本次读取未完成。",
+  },
+  reverted: {
+    code: "CHAIN_CONTRACT_REVERTED",
+    message: "链上合约调用被回滚，本次读取未完成。",
+  },
+  unknown: {
+    code: "CHAIN_READ_FAILED",
+    message: "链上读取失败，本次读取未完成。",
+  },
+};
+
+/** 沿 cause 链找第一个满足条件的错误（viem 的 `walk` 只在 BaseError 上可用）。 */
+function findCause(
+  error: unknown,
+  predicate: (cause: unknown) => boolean,
+): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 16 && current != null; depth += 1) {
+    if (predicate(current)) return true;
+    current =
+      typeof current === "object" && "cause" in current
+        ? (current as { cause?: unknown }).cause
+        : undefined;
+  }
+  return false;
+}
+
+/** 交易 / 回执在链上确实不存在（不是节点连不上）。 */
+export function isTransactionNotFoundError(error: unknown): boolean {
+  return findCause(
+    error,
+    (cause) =>
+      cause instanceof TransactionNotFoundError ||
+      cause instanceof TransactionReceiptNotFoundError,
+  );
+}
+
+/** 把链层异常归类成「可读文案 + 错误码」。原始错误不外泄。 */
+export function describeChainError(error: unknown): ChainErrorInfo {
+  let kind: ChainErrorKind = "unknown";
+  if (error instanceof ChainConfigError) {
+    kind = "config";
+  } else if (findCause(error, (cause) => cause instanceof TimeoutError)) {
+    kind = "timeout";
+  } else if (
+    findCause(
+      error,
+      (cause) =>
+        cause instanceof HttpRequestError ||
+        cause instanceof SocketClosedError ||
+        cause instanceof WebSocketRequestError,
+    )
+  ) {
+    kind = "unreachable";
+  } else if (
+    findCause(error, (cause) => cause instanceof ContractFunctionRevertedError)
+  ) {
+    kind = "reverted";
+  }
+  return { kind, ...CHAIN_ERROR_TEXT[kind] };
 }
 
 function env(name: string): string {
@@ -414,18 +518,33 @@ export interface ChainTransactionEvidence {
  *
  * 只读、不签名：任何人拿到交易哈希都能看，和区块浏览器的语义一致。
  * FISCO 的 Web3 RPC 与 EVM 测试网都走这套接口。
+ *
+ * 返回 null **只表示「链上确实没有这笔交易」**。节点连不上、超时、合约回滚
+ * 一律抛错，由调用方显示「读取失败」—— 早先这里用 `.catch(() => null)` 把
+ * 所有失败都吞成「不存在」，于是 RPC 挂掉时页面会骗人说链上没有这笔交易。
  */
 export async function getChainTransaction(
   config: EvmChainConfig,
   hash: Hash,
 ): Promise<ChainTransactionEvidence | null> {
   const { publicClient } = createClients(config);
-  const tx = await publicClient.getTransaction({ hash }).catch(() => null);
-  if (!tx) return null;
+  let tx: Awaited<ReturnType<PublicClient["getTransaction"]>>;
+  try {
+    tx = await publicClient.getTransaction({ hash });
+  } catch (error) {
+    if (isTransactionNotFoundError(error)) return null;
+    throw error;
+  }
 
-  const receipt = await publicClient
-    .getTransactionReceipt({ hash })
-    .catch(() => null);
+  // 回执拿不到是正常的（交易还在内存池里），只有「确实没有回执」才当 pending。
+  let receipt: Awaited<
+    ReturnType<PublicClient["getTransactionReceipt"]>
+  > | null = null;
+  try {
+    receipt = await publicClient.getTransactionReceipt({ hash });
+  } catch (error) {
+    if (!isTransactionNotFoundError(error)) throw error;
+  }
 
   let functionName: string | null = null;
   let args: readonly unknown[] | null = null;

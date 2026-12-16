@@ -42,12 +42,19 @@ export async function CertificateSheet({
   const { certificate, ledger, chain } = view;
   const status = STATUS_META[certificate.status];
   const modules = certificate.payload?.modules ?? [];
-  const qrSvg = await QRCode.toString(verifyUrl, {
-    type: "svg",
-    margin: 1,
-    width: 112,
-    errorCorrectionLevel: "M",
-  });
+  // 二维码用矩阵数据自己拼 SVG 元素，不走 dangerouslySetInnerHTML：
+  // 注入面能不开就不开，哪怕内容此刻完全由本机生成。
+  const qr = QRCode.create(verifyUrl, { errorCorrectionLevel: "M" });
+  const qrSize = qr.modules.size;
+  const qrPath = (() => {
+    const parts: string[] = [];
+    for (let row = 0; row < qrSize; row += 1) {
+      for (let col = 0; col < qrSize; col += 1) {
+        if (qr.modules.get(row, col)) parts.push(`M${col} ${row}h1v1h-1z`);
+      }
+    }
+    return parts.join("");
+  })();
 
   return (
     <article className="overflow-hidden rounded-2xl border border-rule bg-card">
@@ -84,11 +91,17 @@ export async function CertificateSheet({
             它换成 --card 会让整块二维码融进深底，实测扫不出来。
             所以两个主题都固定白色，注释写在这里防止后来者「顺手改成 bg-card」。
           */}
-          <div
-            className="rounded-lg border border-rule bg-white p-2 [&_svg]:block [&_svg]:size-28"
-            // 内容由 qrcode 从上面这个由证书编号拼出的 URL 生成，不含外部输入。
-            dangerouslySetInnerHTML={{ __html: qrSvg }}
-          />
+          <div className="rounded-lg border border-rule bg-white p-2">
+            <svg
+              viewBox={`-1 -1 ${qrSize + 2} ${qrSize + 2}`}
+              className="block size-28 text-black"
+              role="img"
+              aria-label="扫码打开验证页"
+              shapeRendering="crispEdges"
+            >
+              <path d={qrPath} fill="currentColor" />
+            </svg>
+          </div>
           <p className="text-xs text-muted-foreground">扫码打开验证页</p>
         </div>
       </header>
@@ -230,10 +243,10 @@ export async function CertificateSheet({
             : `校验失败 —— ${ledger.message}`}
         </p>
         {chain.configured ? (
-          <p className="mt-2">
+          <p className="mt-2 break-words">
             链上核对：
             {chain.error
-              ? `读取失败 —— ${chain.error}`
+              ? `读取失败 —— ${chain.error}（错误码 ${chain.errorCode ?? "CHAIN_READ_FAILED"}）`
               : chain.matches
                 ? "链上记录与本地证书一致。"
                 : "链上记录与本地证书不一致或尚未找到。"}
