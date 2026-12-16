@@ -26,6 +26,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { SkeletonGrid } from "@/components/ui/skeleton-card";
 import { ApiError, apiGet, apiPost } from "@/lib/client-api";
 import { forumRelativeTime } from "@/lib/forum-view";
 import { isAbortError } from "@/lib/sse";
@@ -137,10 +138,13 @@ export function DigestView() {
 
   if (state.status === "loading") {
     return (
-      <Card className="items-center py-16">
-        <Sparkles className="size-5 animate-pulse text-primary-ink" />
-        <p className="text-15 text-muted-foreground">正在抓取最近七天的讨论…</p>
-      </Card>
+      // 与报告 / 证书页同口径：骨架占住版式，内容到达时原地替换。
+      // 早先这里是一张居中卡片 + 一行字，抓取完成的那一下整页会跳。
+      <div aria-busy="true" className="flex flex-col gap-6">
+        <p className="sr-only">正在抓取最近七天的讨论…</p>
+        <SkeletonGrid count={2} className="xl:grid-cols-2" />
+        <SkeletonGrid count={2} className="xl:grid-cols-2" />
+      </div>
     );
   }
 
@@ -394,7 +398,7 @@ function HighlightCard({
       {highlight.entry ? (
         <SelectedEntry entry={highlight.entry} />
       ) : (
-        <p className="rounded-lg border border-dashed border-rule px-4 py-8 text-center text-15 text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-muted-foreground/80 px-4 py-8 text-center text-15 text-muted-foreground">
           本窗口内该区没有达到「至少 1 赞」的回复。
         </p>
       )}

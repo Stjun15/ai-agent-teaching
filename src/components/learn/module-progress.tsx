@@ -22,6 +22,14 @@ import { selectMastery, useStudentStore } from "@/stores";
  * 无填充、`aria-hidden`），文案只写「未测评」。0 分与还没测过是两件事
  * （同 `AGENTS.md`「不要为看起来完整造兜底」），而且空槽让 12 张卡的版式
  * 保持一致 —— 早先整条不渲染，测过的卡比没测过的多一行。
+ *
+ * 加载中不等于未测评
+ * ----------------
+ * `loaded` 为 false 时数据还在路上（`StudentBootstrap` 正在拉三个端点）。
+ * 这时渲染「未测评」是把**加载中**当成了**最终态**：学生看到 12 张卡全是
+ * 「未测评」，会以为掌握度被清空了。所以三态分开：
+ * 加载中 → 骨架 + `aria-busy`；取到了但没这条 → 未测评；取失败 → 未测评
+ * （失败时拿不到真相，只能显示未测评，但不能让骨架永远挂着）。
  */
 export function ModuleProgress({
   moduleId,
@@ -31,6 +39,23 @@ export function ModuleProgress({
   moduleName: string;
 }) {
   const mastery = useStudentStore((state) => selectMastery(state, moduleId));
+  const loaded = useStudentStore((state) => state.loaded);
+  const loadFailed = useStudentStore((state) => state.loadFailed);
+
+  if (!loaded && !loadFailed) {
+    return (
+      <div className="flex flex-col gap-1.5" aria-busy="true">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm text-muted-foreground">掌握度</span>
+          <span className="text-sm text-muted-foreground">读取中…</span>
+        </div>
+        <div
+          aria-hidden
+          className="h-1.5 w-full animate-pulse rounded-full bg-muted motion-reduce:animate-none"
+        />
+      </div>
+    );
+  }
 
   if (mastery === null) {
     return (
