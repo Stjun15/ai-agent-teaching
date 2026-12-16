@@ -37,6 +37,11 @@ interface FetchCall {
 
 let fetchCalls: FetchCall[] = [];
 
+/** 本组只断言聊天发送请求；Composer 的档位查询不计入。 */
+function chatCalls(): FetchCall[] {
+  return fetchCalls.filter((call) => call.url.includes("/api/chat"));
+}
+
 beforeEach(() => {
   fetchCalls = [];
 
@@ -103,10 +108,14 @@ test("发送消息时请求体携带 moduleId 与 step", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  assert.equal(fetchCalls.length, 1, "应发送一次请求");
-  assert.equal(fetchCalls[0].body.moduleId, "ts-basics", "请求体应含 moduleId");
-  assert.equal(fetchCalls[0].body.step, "explain", "请求体应含 step");
-  assert.equal(fetchCalls[0].body.content, "偷懒版", "请求体应含用户输入");
+  assert.equal(chatCalls().length, 1, "应发送一次聊天请求");
+  assert.equal(
+    chatCalls()[0].body.moduleId,
+    "ts-basics",
+    "请求体应含 moduleId",
+  );
+  assert.equal(chatCalls()[0].body.step, "explain", "请求体应含 step");
+  assert.equal(chatCalls()[0].body.content, "偷懒版", "请求体应含用户输入");
 });
 
 test("不带 moduleId 的 Composer 不发送该字段", async () => {
@@ -133,9 +142,9 @@ test("不带 moduleId 的 Composer 不发送该字段", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  assert.equal(fetchCalls.length, 1);
+  assert.equal(chatCalls().length, 1);
   assert.ok(
-    !("moduleId" in (fetchCalls[0].body as Record<string, unknown>)),
+    !("moduleId" in (chatCalls()[0].body as Record<string, unknown>)),
     "不带 moduleId 的 Composer 不应发送该字段",
   );
 });
@@ -171,10 +180,10 @@ test("按 Enter 键（不含 Shift）发送消息，请求体携带 moduleId 与
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  assert.equal(fetchCalls.length, 1, "Enter 应触发一次发送");
-  assert.equal(fetchCalls[0].body.moduleId, "ts-basics");
-  assert.equal(fetchCalls[0].body.step, "explain");
-  assert.equal(fetchCalls[0].body.content, "偷懒版");
+  assert.equal(chatCalls().length, 1, "Enter 应触发一次发送");
+  assert.equal(chatCalls()[0].body.moduleId, "ts-basics");
+  assert.equal(chatCalls()[0].body.step, "explain");
+  assert.equal(chatCalls()[0].body.content, "偷懒版");
 });
 
 // ---------------------------------------------------------------------------
@@ -247,7 +256,7 @@ test("流控：发送中重复点击不会发出第二次请求", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  assert.equal(fetchCalls.length, 1, "发送中重复点击不应发出第二次请求");
+  assert.equal(chatCalls().length, 1, "发送中重复点击不应发出第二次聊天请求");
 });
 
 // ---------------------------------------------------------------------------
@@ -354,7 +363,7 @@ test("点击停止后可再次发送消息", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  assert.equal(fetchCalls.length, 1, "停止后第二次发送应成功");
-  assert.equal(fetchCalls[0].body.content, "第二条");
-  assert.equal(fetchCalls[0].body.moduleId, "ts-basics");
+  assert.equal(chatCalls().length, 1, "停止后第二次发送应成功");
+  assert.equal(chatCalls()[0].body.content, "第二条");
+  assert.equal(chatCalls()[0].body.moduleId, "ts-basics");
 });

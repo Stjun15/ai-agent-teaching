@@ -20,6 +20,11 @@ import { useSessionStore } from "@/stores";
 
 let fetchCalls: Array<{ url: string; body: Record<string, unknown> }> = [];
 
+/** 本组只断言聊天发送请求；Composer 的档位查询不计入。 */
+function chatCalls(): Array<{ url: string; body: Record<string, unknown> }> {
+  return fetchCalls.filter((call) => call.url.includes("/api/chat"));
+}
+
 beforeEach(() => {
   fetchCalls = [];
 
@@ -78,8 +83,8 @@ test("Shift+Enter → 插入换行，不发送", async () => {
     fireEvent.change(textarea, { target: { value: "第一行\n第二行" } });
   });
 
-  // 断言：没有发出 fetch
-  assert.equal(fetchCalls.length, 0, "Shift+Enter 不应触发发送");
+  // 断言：没有发出聊天请求（档位查询不属于发送）
+  assert.equal(chatCalls().length, 0, "Shift+Enter 不应触发发送");
 
   // 再按普通 Enter 发送：先手动拼第三行 \n，再 keyDown Enter
   await act(async () => {
@@ -95,10 +100,10 @@ test("Shift+Enter → 插入换行，不发送", async () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  assert.equal(fetchCalls.length, 1, "普通 Enter 应触发发送");
+  assert.equal(chatCalls().length, 1, "普通 Enter 应触发发送");
 
   // 校验内容含换行符
-  const content = (fetchCalls[0].body as { content: string }).content;
+  const content = (chatCalls()[0].body as { content: string }).content;
   assert.ok(
     content.includes("\n"),
     `发送内容应含换行符，实际: ${JSON.stringify(content)}`,

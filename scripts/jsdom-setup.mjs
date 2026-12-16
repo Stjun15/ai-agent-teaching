@@ -14,6 +14,10 @@ const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
 
 globalThis.document = dom.window.document;
 globalThis.window = dom.window;
+// next/link 的 useIntersection 会走 request-idle-callback.js，其内部 fallback
+// 直接引用 self.setTimeout；JSDOM 没有把 self 挂到 Node 全局，补上避免
+// 组件里新增 Link 时 node:test 直接抛 "self is not defined"。
+globalThis.self = dom.window;
 globalThis.localStorage = dom.window.localStorage;
 globalThis.sessionStorage = dom.window.sessionStorage;
 globalThis.HTMLElement = dom.window.HTMLElement;
