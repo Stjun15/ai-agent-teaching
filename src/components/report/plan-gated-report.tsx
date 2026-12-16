@@ -5,14 +5,14 @@
  *
  * - 档位横幅：所有档位都显示当前档位与报告范围，让评委一眼看到切换生效；
  * - 能力画像摘要：机构 / 企业档才解锁，数据来自该学员自己的真实六维能力
- *   （`subAbilityEvidence`），不是横向排名、不是他人数据、不编造结论。
+ *   （`subAbilityEvidence`），不是横向排名、不是他人数据、不编造结论；
+ *   个人档看到统一的「获取激活码」引导，而不是只显示「不支持」。
  *
  * 权益来自服务端下发的 `report.entitlements`，前端不自己判档位能力——
  * 前后端同一口径，避免「页面显示解锁、API 却没给数据」的漂移。
  */
 
-import Link from "next/link";
-
+import { ActivationHint } from "@/components/plan/activation-hint";
 import { Badge } from "@/components/ui/badge";
 import { MASTERY_MAX_SCORE } from "@/lib/scores";
 import type { ReportResponse } from "@/schemas";
@@ -33,12 +33,7 @@ export function PlanGatedReport({ report }: { report: ReportResponse }) {
         {advancedReport ? (
           <Badge variant="outline">能力画像已解锁</Badge>
         ) : (
-          <Link
-            href="/pricing"
-            className="ml-auto text-xs text-primary-ink underline-offset-4 hover:underline"
-          >
-            机构 / 企业档可解锁能力画像 →
-          </Link>
+          <ActivationHint feature="能力画像" compact className="ml-auto" />
         )}
       </div>
 

@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import NextImage from "next/image";
 import {
   Code2,
@@ -14,10 +21,13 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ActivationHint } from "@/components/plan/activation-hint";
 import { useChatStream } from "@/hooks/useChatStream";
 import { useElapsed } from "@/hooks/use-elapsed";
 import { useCodeStore, useSessionStore } from "@/stores";
+import { apiGet } from "@/lib/client-api";
 import type { StepType } from "@/lib/db";
+import type { ChatUsageResponse, PlanResponse } from "@/schemas";
 import { cn } from "@/lib/utils";
 
 /** 图片上传限制 */
@@ -80,6 +90,11 @@ function compressImage(file: File): Promise<string> {
  * （可被 `DASHSCOPE_VISION_MODEL` 覆盖）做点评。前端只负责采集 + 压缩 + 预览
  * —— 不调模型、不做 OCR。
  *
+ * 档位门槛（2026-12-15）：个人档不支持识图。组件按 `/api/student/plan`
+ * 下发的 `supportsVision` 禁用上传按钮（默认关闭，拿到权益后才放开），
+ * 并在输入区给出「获取激活码」引导，指向定价页真实兑换入口；
+ * 后端 `/api/chat` 图片分支再做一次硬校验，防止绕过 UI 直接 POST。
+ *
  * 「附带代码」为什么放在这里
  * ----------------------
  * 教学流程第 3 步「动手模仿」要求学生写 Prompt / 工具定义 / 核心逻辑，
@@ -113,6 +128,48 @@ export function Composer({
   const [showCode, setShowCode] = useState(false);
   const [images, setImages] = useState<string[]>([]);
   const [imageError, setImageError] = useState<string | null>(null);
+  // 默认关闭：拿到账号权益后才放开识图，避免个人档先看到按钮再被后端拒绝。
+  const [supportsVision, setSupportsVision] = useState(false);
+  // null = 付费档不限次；读到免费档后才拉本讲已用次数。
+  const [followUpLimit, setFollowUpLimit] = useState<number | null>(null);
+  const [usedFollowUps, setUsedFollowUps] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiGet<PlanResponse>("/api/student/plan", controller.signal).then(
+      (detail) => {
+        setSupportsVision(detail.supportsVision === true);
+        setFollowUpLimit(detail.moduleFollowUpLimit ?? null);
+      },
+      () => {
+        setSupportsVision(false);
+        setFollowUpLimit(null);
+      },
+    );
+    return () => controller.abort();
+  }, []);
+
+  const loadUsage = useCallback(
+    (signal?: AbortSignal) => {
+      if (followUpLimit === null || moduleId === undefined) {
+        return Promise.resolve();
+      }
+      return apiGet<ChatUsageResponse>(
+        `/api/student/chat-usage?moduleId=${moduleId}`,
+        signal,
+      ).then(
+        (usage) => setUsedFollowUps(usage.used),
+        () => setUsedFollowUps(0),
+      );
+    },
+    [followUpLimit, moduleId],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadUsage(controller.signal);
+    return () => controller.abort();
+  }, [loadUsage]);
 
   // 语音输入入口已整体撤下（2026-10-23）：生产的 `http://` 明文页面上，
   // Chrome / Edge 按安全上下文策略**不允许**发起麦克风请求，点了只会弹一句
@@ -123,7 +180,12 @@ export function Composer({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const streaming = status === "streaming";
-  const canSend = (text.trim() !== "" || images.length > 0) && !streaming;
+  const usableImages = supportsVision ? images.length : 0;
+  const remainingFollowUps =
+    followUpLimit === null ? null : Math.max(0, followUpLimit - usedFollowUps);
+  const quotaExhausted = remainingFollowUps === 0;
+  const canSend =
+    (text.trim() !== "" || usableImages > 0) && !streaming && !quotaExhausted;
   const elapsed = useElapsed(streaming);
 
   /**
@@ -149,6 +211,10 @@ export function Composer({
   }, [imageError]);
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>): void {
+    if (!supportsVision) {
+      resetFileInput();
+      return;
+    }
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
@@ -193,6 +259,7 @@ export function Composer({
   }
 
   function openFilePicker(): void {
+    if (!supportsVision) return;
     fileInputRef.current?.click();
   }
 
@@ -215,10 +282,10 @@ export function Composer({
         ...(showCode && code.trim() !== ""
           ? { code: code.trim(), language }
           : {}),
-        ...(images.length > 0 ? { images } : {}),
+        ...(supportsVision && images.length > 0 ? { images } : {}),
       },
       { moduleId },
-    );
+    ).then(() => loadUsage());
     setText("");
     setImages([]);
   }
@@ -300,6 +367,33 @@ export function Composer({
         </p>
       ) : null}
 
+      {!supportsVision ? (
+        <p className="text-15 text-muted-foreground">
+          <ActivationHint id="vision-activation-hint" feature="识图" />
+          开通后即可上传代码截图、报错或作品图让导师点评。
+        </p>
+      ) : null}
+
+      {followUpLimit !== null && moduleId !== undefined ? (
+        <p
+          data-follow-up-quota=""
+          data-remaining={remainingFollowUps}
+          className="text-15 text-muted-foreground"
+        >
+          {quotaExhausted ? (
+            <>
+              本讲免费追问已用完（{usedFollowUps}/{followUpLimit}）。
+              <ActivationHint feature="不限次追问" compact />
+            </>
+          ) : (
+            <>
+              本讲免费追问还可 {remainingFollowUps} 次（共 {followUpLimit}{" "}
+              次）。
+            </>
+          )}
+        </p>
+      ) : null}
+
       <input
         ref={fileInputRef}
         type="file"
@@ -317,7 +411,7 @@ export function Composer({
           onKeyDown={handleKeyDown}
           rows={2}
           placeholder={
-            images.length > 0
+            usableImages > 0
               ? "想对截图说什么？（可选，直接发图也行）"
               : "说说你的思路，或问一个具体的问题…（Enter 发送）"
           }
@@ -331,8 +425,18 @@ export function Composer({
               variant="outline"
               size="sm"
               onClick={openFilePicker}
-              disabled={images.length >= MAX_IMAGES}
-              aria-label="提交截图"
+              disabled={!supportsVision || images.length >= MAX_IMAGES}
+              aria-label={
+                supportsVision ? "提交截图" : "提交截图（个人档不支持识图）"
+              }
+              aria-describedby={
+                supportsVision ? undefined : "vision-activation-hint"
+              }
+              title={
+                supportsVision
+                  ? "提交截图"
+                  : "个人档不支持识图，请到定价页获取激活码开通机构 / 企业档"
+              }
             >
               <ImagePlus className="size-4" />
               {images.length > 0 ? images.length : ""}
