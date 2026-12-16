@@ -113,36 +113,148 @@ try {
   };
 
   const before = await getPlan();
-  check("初始档位 = 个人训练营", before.plan === "personal", before.plan);
-  check("个人档未解锁能力画像", before.advancedReport === false);
+  check(
+    "初始档位与已开通档位一致",
+    before.plan === "personal" && before.activatedPlan === null,
+    JSON.stringify({ plan: before.plan, activatedPlan: before.activatedPlan }),
+  );
 
-  // 付费档直切必须被后端拒绝（前端绕过也不行）。
+  // 未开通的付费档不能通过 API 直切。
   const directPaid = await putPlan("enterprise");
   check(
-    "付费档不能通过 plan API 直切",
+    "未开通付费档不能通过 plan API 直切",
     directPaid.status === 403,
     `status=${directPaid.status}`,
   );
-  check("被拒后档位仍为个人", (await getPlan()).plan === "personal");
+  check("被拒后档位保持不变", (await getPlan()).plan === "personal");
 
-  // 第 1 枚码：API 兑换后写库、下发权益、报告解锁。
-  const redeemedRes = await redeem(codes[0]);
-  check(
-    "激活码 API 兑换成功",
-    redeemedRes.status === 200,
-    `status=${redeemedRes.status}`,
+  // 个人档碰到付费能力时，必须给出「获取激活码」的下一步。
+  await gotoReport();
+  const abilityHint = page.locator(
+    'section[aria-label="档位与解锁"] [data-activation-hint][data-feature="能力画像"]',
   );
-  const switched = await redeemedRes.json();
-  check("兑换后档位 = 企业档", switched.plan === "enterprise", switched.plan);
-  check("企业档解锁能力画像", switched.advancedReport === true);
   check(
-    "企业档报告范围正确",
-    switched.reportScope.includes("评估摘要"),
-    switched.reportScope,
+    "个人档报告页提示获取激活码",
+    (await abilityHint.count()) === 1 &&
+      (await abilityHint.innerText()).includes("获取激活码"),
+  );
+  check(
+    "报告提示指向激活码表单锚点",
+    (await abilityHint.locator("a").getAttribute("href")) ===
+      "/pricing#activation",
   );
 
-  const persisted = await getPlan();
-  check("兑换结果已持久化（重读仍为企业档）", persisted.plan === "enterprise");
+  await page.goto(`${APP}/learn/llm-api`, { waitUntil: "domcontentloaded" });
+  const visionHint = page.locator(
+    '[data-activation-hint][data-feature="识图"]',
+  );
+  await visionHint.first().waitFor({ timeout: 15000 });
+  check(
+    "个人档识图入口提示获取激活码",
+    (await visionHint.count()) >= 1 &&
+      (await visionHint.first().innerText()).includes("获取激活码"),
+  );
+  check(
+    "识图提示指向激活码表单锚点",
+    (await visionHint.first().locator("a").getAttribute("href")) ===
+      "/pricing#activation",
+  );
+  const visionButton = page.locator('button[aria-label^="提交截图"]');
+  check(
+    "个人档识图按钮保持禁用",
+    (await visionButton.count()) === 1 && (await visionButton.isDisabled()),
+  );
+  check(
+    "识图按钮关联开通提示",
+    (await visionButton.getAttribute("aria-describedby")) ===
+      "vision-activation-hint",
+  );
+
+  // 定价页（个人档）：付费档均未激活，激活码表单可用。
+  await gotoPricing();
+  const switcher = page.locator("[data-plan-card]");
+  const personalChip = switcher.nth(0);
+  const institutionChip = switcher.nth(1);
+  const enterpriseChip = switcher.nth(2);
+  check("定价页列出三个档位", (await switcher.count()) === 3);
+  check(
+    "三档顺序与个人/机构/企业一致",
+    (await personalChip.getAttribute("data-plan-id")) === "personal" &&
+      (await institutionChip.getAttribute("data-plan-id")) === "institution" &&
+      (await enterpriseChip.getAttribute("data-plan-id")) === "enterprise",
+  );
+  check(
+    "个人档被标出且付费档未标已激活",
+    (await personalChip.getAttribute("data-current")) === "true" &&
+      (await personalChip.innerText()).includes("当前档位") &&
+      (await institutionChip.getAttribute("data-activated")) === "false" &&
+      (await enterpriseChip.getAttribute("data-activated")) === "false",
+  );
+  const personalClass = (await personalChip.getAttribute("class")) ?? "";
+  check(
+    "个人档作为默认档不高亮",
+    !personalClass.includes("bg-primary/5") &&
+      !personalClass.includes("bg-primary/10"),
+    personalClass,
+  );
+  check(
+    "定价页不提供切回个人档入口",
+    !(await switcher.allInnerTexts()).join("\n").includes("切回个人档") &&
+      !(await switcher.allInnerTexts()).join("\n").includes("切换回"),
+  );
+
+  await institutionChip.click();
+  check(
+    "点选机构档只改选择不改当前档位",
+    (await institutionChip.getAttribute("data-selected")) === "true" &&
+      (await personalChip.getAttribute("data-current")) === "true" &&
+      (await page.locator("#activation-code").isEnabled()) &&
+      (
+        await page.locator("#activation-code").getAttribute("placeholder")
+      )?.startsWith("AIT-INS-") &&
+      (await page.locator("form:has(#activation-code)").innerText()).includes(
+        "待开通档位：机构合作班",
+      ),
+  );
+  await enterpriseChip.click();
+  check(
+    "点选企业档前缀同步且表单可用",
+    (await enterpriseChip.getAttribute("data-selected")) === "true" &&
+      (await page.locator("#activation-code").isEnabled()) &&
+      (
+        await page.locator("#activation-code").getAttribute("placeholder")
+      )?.startsWith("AIT-ENT-"),
+  );
+  check(
+    "定价页出现激活码输入区并说明在线支付未实现",
+    (await page.locator("#activation-code").count()) === 1 &&
+      (await page.locator("body").innerText()).includes("在线支付"),
+  );
+
+  // 机构码先开机构档：验证默认选中会跳到下一档，而不是停在已激活档。
+  const insNotice = await redeemUI(codes[2]);
+  check(
+    "机构码开通机构档",
+    insNotice.includes("机构") && (await getPlan()).plan === "institution",
+    insNotice,
+  );
+  check(
+    "机构档后默认选中企业档",
+    (await enterpriseChip.getAttribute("data-selected")) === "true" &&
+      (await institutionChip.getAttribute("data-selected")) === "false",
+  );
+  check(
+    "机构档后激活输入框保持可用",
+    (await page.locator("#activation-code").isEnabled()) &&
+      (
+        await page.locator("#activation-code").getAttribute("placeholder")
+      )?.startsWith("AIT-ENT-"),
+  );
+  check(
+    "机构档已激活企业档未激活",
+    (await institutionChip.getAttribute("data-activated")) === "true" &&
+      (await enterpriseChip.getAttribute("data-activated")) === "false",
+  );
 
   const reportRes = await fetch(`${APP}/api/report`, { headers: tokenHeaders });
   const reportJson = await reportRes.json();
@@ -160,7 +272,6 @@ try {
 
   // 定价页：登录后显示入口与输入区，付费档按钮不再承诺直接切换。
   await page.goto(`${APP}/pricing`, { waitUntil: "domcontentloaded" });
-  const switcher = page.locator("button[aria-pressed]");
   await switcher.first().waitFor({ timeout: 15000 });
   check("定价页出现三个档位按钮", (await switcher.count()) === 3);
   check(
