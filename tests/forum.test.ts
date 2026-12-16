@@ -14,7 +14,11 @@ import {
   forumLessonPostId,
   forumRelativeTime,
 } from "@/lib/forum-view";
-import { CreateForumAnswerSchema, CreateForumQuestionSchema } from "@/schemas";
+import {
+  CreateForumAnswerSchema,
+  CreateForumCommentSchema,
+  CreateForumQuestionSchema,
+} from "@/schemas";
 
 describe("论坛展示规则", () => {
   it("摘要压平换行并在上限处截断", () => {
@@ -96,6 +100,40 @@ describe("回答字数契约", () => {
   });
 });
 
+describe("评论字数与层级契约", () => {
+  it("接受 1~200 字，拒绝空串与 201 字", () => {
+    expect(CreateForumCommentSchema.safeParse({ body: "一" }).success).toBe(
+      true,
+    );
+    expect(
+      CreateForumCommentSchema.safeParse({ body: "一".repeat(200) }).success,
+    ).toBe(true);
+    expect(
+      CreateForumCommentSchema.safeParse({ body: "一".repeat(201) }).success,
+    ).toBe(false);
+    expect(CreateForumCommentSchema.safeParse({ body: "  " }).success).toBe(
+      false,
+    );
+  });
+
+  it("parentId 可空、可指向顶层评论；空串被拒", () => {
+    expect(
+      CreateForumCommentSchema.safeParse({ body: "评论", parentId: null })
+        .success,
+    ).toBe(true);
+    expect(
+      CreateForumCommentSchema.safeParse({
+        body: "回复",
+        parentId: "comment-id",
+      }).success,
+    ).toBe(true);
+    expect(
+      CreateForumCommentSchema.safeParse({ body: "回复", parentId: "" })
+        .success,
+    ).toBe(false);
+  });
+});
+
 describe("论坛图片契约与校验", () => {
   it("按文件头识别四种位图，拒绝伪装成图片的 HTML/SVG", () => {
     expect(
@@ -170,6 +208,7 @@ describe("论坛数据层（临时库）", () => {
       "012_forum_lesson_posts.sql",
       "013_forum_images.sql",
       "014_forum_areas.sql",
+      "021_forum_comments.sql",
     ]) {
       db.exec(
         readFileSync(
@@ -304,6 +343,84 @@ describe("论坛数据层（临时库）", () => {
     ]);
     const other = await forumDb.list({ moduleId: "rag" });
     expect(other.questions.some((item) => item.id === question.id)).toBe(false);
+  });
+
+  it("回答下评论可发布、可楼中楼回复、可赞同，且只保留两层", async () => {
+    const studentId = "00000000-0000-4000-8000-000000000005";
+    const question = await forumDb.createQuestion({
+      studentId,
+      authorName: "评论测试",
+      title: "评论与回复是否真的落库？",
+      body: "验证评论挂在回答下、回复只做两层、赞同计数与投票行一致。",
+      tags: [],
+    });
+    const answer = await forumDb.createAnswer({
+      questionId: question.id,
+      studentId,
+      authorName: "评论测试",
+      body: "这条回答用来承载评论，看看楼中楼与赞同是否会串到别的回答。",
+    });
+
+    const comment = await forumDb.createComment({
+      answerId: answer.id,
+      studentId,
+      authorName: "评论者甲",
+      body: "这是对回答的第一条评论。",
+    });
+    expect(comment.parentId).toBeNull();
+    expect(comment.upvotes).toBe(0);
+
+    const reply = await forumDb.createComment({
+      answerId: answer.id,
+      parentId: comment.id,
+      studentId,
+      authorName: "评论者乙",
+      body: "这是对评论的回复。",
+    });
+    expect(reply.parentId).toBe(comment.id);
+
+    // 对「回复」再回复：仓库层拉平到同一顶层评论，不出现第三层。
+    const flattened = await forumDb.createComment({
+      answerId: answer.id,
+      parentId: reply.id,
+      studentId,
+      authorName: "评论者丙",
+      body: "对回复再回复，应该仍挂在顶层评论下。",
+    });
+    expect(flattened.parentId).toBe(comment.id);
+
+    // 跨回答挂 parent：静默降级为顶层评论，不把评论挂到别的回答。
+    const otherAnswer = await forumDb.createAnswer({
+      questionId: question.id,
+      studentId,
+      authorName: "评论测试",
+      body: "另一条回答，用来验证跨回答的 parentId 不会串。",
+    });
+    const cross = await forumDb.createComment({
+      answerId: otherAnswer.id,
+      parentId: comment.id,
+      studentId,
+      authorName: "评论者丁",
+      body: "这条本想挂到别的回答的评论下。",
+    });
+    expect(cross.parentId).toBeNull();
+
+    const firstVote = await forumDb.toggleCommentVote(comment.id, "voter-1");
+    expect(firstVote).toMatchObject({ upvotes: 1, voted: true });
+    const secondVote = await forumDb.toggleCommentVote(comment.id, "voter-1");
+    expect(secondVote).toMatchObject({ upvotes: 0, voted: false });
+    expect(
+      await forumDb.toggleCommentVote("no-such-comment", "voter-1"),
+    ).toBeNull();
+
+    const detail = await forumDb.getDetail(question.id, studentId);
+    const saved = detail?.answers.find((item) => item.id === answer.id);
+    expect(saved?.comments.map((item) => item.id)).toEqual([
+      comment.id,
+      reply.id,
+      flattened.id,
+    ]);
+    expect(saved?.comments[0].upvotes).toBe(0);
   });
 
   it("三个分区的列表筛选互斥，且都从迁移种子拿到内容", async () => {
