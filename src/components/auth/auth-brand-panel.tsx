@@ -35,7 +35,7 @@ export function AuthBrandPanel() {
           把<span className="text-primary-ink">成长</span>留给你。
         </span>
       </p>
-      <p className="mt-6 max-w-[34em] text-[17px] leading-7 text-muted-foreground">
+      <p className="mt-6 max-w-[34em] text-17 leading-7 text-muted-foreground">
         登录后继续你的学习路径。每一次练习、点评与项目交付，都会成为可追踪的能力证据。
       </p>
 

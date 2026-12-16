@@ -402,7 +402,7 @@ export function ReplicaAcceptance({
           ))}
         </section>
       ) : !report ? (
-        <div className="rounded-lg border border-dashed border-rule/70 px-4 py-4 text-center">
+        <div className="rounded-lg border border-dashed border-muted-foreground/80 px-4 py-4 text-center">
           <p className="text-15 text-muted-foreground">
             {verified
               ? "这个阶段已记录为通过。本次会话还没采集代码，重新采集可以复核一遍。"

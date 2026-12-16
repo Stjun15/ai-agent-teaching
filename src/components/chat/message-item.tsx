@@ -163,7 +163,7 @@ export const MessageItem = memo(
               // 否则会出现「最后一个字被光标盖住」。
               <span
                 aria-hidden
-                className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 animate-pulse rounded-[1px] bg-foreground"
+                className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 animate-pulse rounded-sm bg-foreground"
               />
             ) : null}
             {isStreaming && message.content === "" ? (

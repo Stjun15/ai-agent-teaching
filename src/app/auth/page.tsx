@@ -206,7 +206,7 @@ export default function AuthPage() {
                 <span className="flex size-10 items-center justify-center rounded-xl bg-primary font-serif text-2xl font-bold text-primary-foreground">
                   A
                 </span>
-                <span className="text-[17px] font-semibold text-foreground">
+                <span className="text-17 font-semibold text-foreground">
                   {siteConfig.name}
                 </span>
               </div>
@@ -260,7 +260,7 @@ export default function AuthPage() {
                       aria-controls={`${item.id}-panel`}
                       onClick={() => switchTab(item.id)}
                       className={cn(
-                        "-mb-px border-b-2 pb-2.5 text-[17px] font-medium transition-colors",
+                        "-mb-px border-b-2 pb-2.5 text-17 font-medium transition-colors",
                         tab === item.id
                           ? "border-primary text-primary-ink"
                           : "border-transparent text-muted-foreground hover:text-foreground",

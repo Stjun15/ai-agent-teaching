@@ -76,7 +76,7 @@ export function PathAdjustmentList() {
 
   return (
     <section aria-label="路径调整" className="flex flex-col gap-2">
-      <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+      <h2 className="font-sans text-sm font-medium tracking-wide text-muted-foreground uppercase">
         路径调整
       </h2>
       <div className="flex flex-col gap-2">

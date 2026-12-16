@@ -410,6 +410,7 @@ export function Composer({
           onChange={(event) => setText(event.target.value)}
           onKeyDown={handleKeyDown}
           rows={2}
+          aria-label="向 AI 助教提问"
           placeholder={
             usableImages > 0
               ? "想对截图说什么？（可选，直接发图也行）"

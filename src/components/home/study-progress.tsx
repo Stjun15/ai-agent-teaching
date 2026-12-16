@@ -87,7 +87,7 @@ export function StudyProgress({ lessons }: { lessons: PlanLesson[] }) {
             <p className="text-15 font-medium text-muted-foreground lg:text-base">
               继续学习
             </p>
-            <p className="mt-0.5 truncate text-lg font-semibold tracking-[-0.01em] text-foreground lg:text-[19px]">
+            <p className="mt-0.5 truncate text-lg font-semibold tracking-[-0.01em] text-foreground lg:text-19">
               {current.name}
             </p>
           </div>
@@ -235,7 +235,7 @@ export function HomeGoal({ lessons }: { lessons: PlanLesson[] }) {
           className="size-6 text-ok-ink sm:size-7"
           strokeWidth={1.7}
         />
-        <p className="mt-2 text-[16px] font-semibold text-foreground sm:text-lg">
+        <p className="mt-2 text-16 font-semibold text-foreground sm:text-lg">
           {title}
         </p>
         <p className="mt-1 text-15 leading-relaxed text-muted-foreground tabular-nums">
