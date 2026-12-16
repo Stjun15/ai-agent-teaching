@@ -24,10 +24,15 @@ const buttonVariants = cva(
         link: "text-primary-ink underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2 has-[>svg]:px-3.5",
-        sm: "h-9 gap-1.5 rounded-lg px-3 has-[>svg]:px-2.5",
-        lg: "h-11 rounded-lg px-6 has-[>svg]:px-4",
-        icon: "size-9",
+        /*
+         * 触控区：移动端一律 ≥44px，桌面（`sm` 起，有鼠标）回到原来的高度。
+         * 手指没有指针精度，36px 的按钮在 390 宽的屏上实测很难点准；
+         * 但桌面端把按钮撑到 44px 会让工具条整体变松，所以按视口分档。
+         */
+        default: "h-11 px-4 py-2 sm:h-10 has-[>svg]:px-3.5",
+        sm: "h-11 gap-1.5 rounded-lg px-3 sm:h-9 has-[>svg]:px-2.5",
+        lg: "h-12 rounded-lg px-6 sm:h-11 has-[>svg]:px-4",
+        icon: "size-11 sm:size-9",
       },
     },
     defaultVariants: {

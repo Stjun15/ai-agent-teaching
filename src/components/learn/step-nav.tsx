@@ -37,7 +37,9 @@ export function StepNavCompact({
             aria-current={isCurrent ? "step" : undefined}
             title={step.detail}
             className={cn(
-              "shrink-0 rounded-full px-2.5 py-1 text-sm whitespace-nowrap transition-colors",
+              // 移动端 chip 实测 94×29：手指点不准。min-h-11 把触控区抬到 44px，
+              // 横向本来就靠 overflow-x-auto 滑动，不受宽度影响。
+              "inline-flex min-h-11 shrink-0 items-center rounded-full px-2.5 py-1 text-sm whitespace-nowrap transition-colors",
               isCurrent
                 ? "bg-primary-strong font-medium text-primary-foreground"
                 : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -100,7 +102,7 @@ export function StepNav({
       className="w-fit rounded-lg border border-rule bg-card p-3"
     >
       <div className="mb-3 flex items-center justify-between gap-4">
-        <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+        <h2 className="font-sans text-sm font-medium tracking-wide text-muted-foreground uppercase">
           学习步骤
         </h2>
         <button

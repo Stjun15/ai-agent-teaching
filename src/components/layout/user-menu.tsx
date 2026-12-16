@@ -182,7 +182,7 @@ export function UserMenu({ className, compact = false }: Props) {
             router.push("/auth");
           }}
           className={cn(
-            "flex size-9 items-center justify-center rounded-full bg-accent text-primary-ink transition-colors hover:bg-accent/80",
+            "flex size-11 items-center justify-center rounded-full bg-accent text-primary-ink transition-colors hover:bg-accent/80 sm:size-9",
             className,
           )}
         >
@@ -220,8 +220,8 @@ export function UserMenu({ className, compact = false }: Props) {
         className={cn(
           "flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors sm:h-9",
           compact
-            ? "h-9 px-0 hover:bg-transparent hover:text-foreground"
-            : "h-10 px-2.5 hover:bg-accent/60 hover:text-foreground",
+            ? "h-11 min-w-11 justify-center px-0 hover:bg-transparent hover:text-foreground sm:h-9 sm:min-w-0"
+            : "h-11 px-2.5 hover:bg-accent/60 hover:text-foreground sm:h-10",
         )}
       >
         <span
