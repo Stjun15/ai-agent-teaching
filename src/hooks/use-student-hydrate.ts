@@ -23,6 +23,9 @@
  * 这比显示 0% 正确（0% 与没测过是两件事），也比弹一个全站错误条正确 ——
  * 学生数据取不到，不该挡住学生继续学习。取数失败会在下次导航时重试
  * （`loaded` 仍是 false）。
+ *
+ * 唯一多记的一件事是 `loadFailed`：没有它，`!loaded` 同时表示「正在取」与
+ * 「取失败」，加载骨架会一直挂着不撤（见 `module-progress.tsx`）。
  */
 
 import * as React from "react";
@@ -47,6 +50,7 @@ interface LearningPathResponse {
 export function useStudentHydrate(): void {
   const loaded = useStudentStore((state) => state.loaded);
   const hydrate = useStudentStore((state) => state.hydrate);
+  const markLoadFailed = useStudentStore((state) => state.markLoadFailed);
 
   React.useEffect(() => {
     // 已经灌过就不再拉。SPA 导航不重新挂载外壳，这条判据同时挡住了
@@ -75,9 +79,11 @@ export function useStudentHydrate(): void {
         // 主动 abort 不是失败：换页 / 卸载时的取消不该被当成取数失败。
         if (isAbortError(cause)) return;
         console.warn("[student-hydrate] 学生数据取数失败：", cause);
+        // 只记状态、不动数据：界面据此撤掉加载骨架，回到「未测评」。
+        markLoadFailed();
       },
     );
 
     return () => controller.abort();
-  }, [loaded, hydrate]);
+  }, [loaded, hydrate, markLoadFailed]);
 }

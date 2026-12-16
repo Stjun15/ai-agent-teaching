@@ -43,6 +43,15 @@ export interface StudentState {
   promptHistory: PromptHistory[];
   /** 数据是否已从后端取过一轮。用于区分「还没取」与「取了但是空」。 */
   loaded: boolean;
+  /**
+   * 取数是否**失败过**。
+   *
+   * 与 `loaded` 配对使用：`loaded` 只在成功时置 true，失败时按设计保持 false
+   *（下次导航重试）。但界面需要一个三态判据 —— 「正在取」（骨架）、
+   * 「取到了但没有这条记录」（未测评）、「没取到」（仍只能显示未测评）。
+   * 没有这个字段，`!loaded` 就同时表示「正在取」和「取失败」，骨架会永远挂着。
+   */
+  loadFailed: boolean;
 
   hydrate: (input: {
     studentId: string;
@@ -52,6 +61,8 @@ export interface StudentState {
     errors?: ErrorRecord[];
     promptHistory?: PromptHistory[];
   }) => void;
+  /** 取数失败：只记状态，不动已有数据。 */
+  markLoadFailed: () => void;
   /** 单条掌握度更新（校验结束后即时反馈，不必重取全量）。 */
   upsertMastery: (mastery: Mastery) => void;
   clear: () => void;
@@ -65,6 +76,7 @@ export const useStudentStore = create<StudentState>((set) => ({
   errors: [],
   promptHistory: [],
   loaded: false,
+  loadFailed: false,
 
   hydrate: ({
     studentId,
@@ -84,7 +96,10 @@ export const useStudentStore = create<StudentState>((set) => ({
       errors,
       promptHistory,
       loaded: true,
+      loadFailed: false,
     }),
+
+  markLoadFailed: () => set({ loadFailed: true }),
 
   upsertMastery: (mastery) =>
     set((state) => ({
@@ -100,6 +115,7 @@ export const useStudentStore = create<StudentState>((set) => ({
       errors: [],
       promptHistory: [],
       loaded: false,
+      loadFailed: false,
     }),
 }));
 

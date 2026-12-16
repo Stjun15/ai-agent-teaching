@@ -158,7 +158,7 @@ export function PlanGatedReport({ report }: { report: ReportResponse }) {
           {measured.length >= 4 ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-ok/30 bg-ok-soft/40 px-4 py-3">
-                <h3 className="flex items-center gap-1.5 text-sm font-medium text-ok-ink">
+                <h3 className="flex items-center gap-1.5 font-sans text-sm font-medium text-ok-ink">
                   <TrendingUp className="size-3.5" aria-hidden />
                   当前得分较高
                 </h3>
@@ -172,7 +172,7 @@ export function PlanGatedReport({ report }: { report: ReportResponse }) {
                 </ul>
               </div>
               <div className="rounded-lg border border-warn/30 bg-warn-soft/40 px-4 py-3">
-                <h3 className="flex items-center gap-1.5 text-sm font-medium text-warn-ink">
+                <h3 className="flex items-center gap-1.5 font-sans text-sm font-medium text-warn-ink">
                   <TrendingDown className="size-3.5" aria-hidden />
                   可优先补强
                 </h3>

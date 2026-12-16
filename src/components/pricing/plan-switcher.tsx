@@ -38,7 +38,7 @@ import {
 import type { PlanResponse } from "@/schemas";
 
 type State =
-  | { status: "loading" }
+  | { status: "idle" }
   | { status: "guest" }
   | { status: "ready"; current: PlanId; detail: PlanResponse }
   | { status: "error"; message: string };
@@ -46,6 +46,32 @@ type State =
 type Notice = { kind: "ok" | "error"; text: string };
 
 const DEFAULT_SELECTED_PLAN: ActivatablePlanId = ACTIVATABLE_PLAN_IDS[0];
+
+/**
+ * 是否已水合。
+ *
+ * 服务端快照必须是「未登录」：早先这里用 `useState(() => currentAuthToken() ? …)`
+ * 在首帧读 localStorage，服务端渲染 guest、客户端首帧渲染 loading，整棵树
+ * 在客户端重建（实测报 Hydration failed）。改为服务端一律按最保守状态渲染，
+ * 水合完成后才读令牌 —— 与 `user-menu.tsx` 是同一套定式。
+ */
+const noopSubscribe = () => () => {};
+function useHydrated(): boolean {
+  return React.useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+}
+
+function subscribeToken(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener("auth:changed", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("auth:changed", onChange);
+  };
+}
 
 /** 机构 < 企业：开通企业档意味着机构档也已激活（只升不降）。 */
 const ACTIVATION_RANK: Record<ActivatablePlanId, number> = {
@@ -81,9 +107,13 @@ function describeError(cause: unknown): string {
 
 export function PlanSwitcher() {
   // 匿名访客不会走 API：客户端默认会退回演示学生身份，激活必须是真登录账号。
-  const [state, setState] = React.useState<State>(() =>
-    currentAuthToken() ? { status: "loading" } : { status: "guest" },
+  const hydrated = useHydrated();
+  const hasToken = React.useSyncExternalStore(
+    subscribeToken,
+    () => currentAuthToken() !== null,
+    () => false,
   );
+  const [state, setState] = React.useState<State>({ status: "idle" });
   const [busy, setBusy] = React.useState(false);
   const [selectedPlan, setSelectedPlan] = React.useState<ActivatablePlanId>(
     DEFAULT_SELECTED_PLAN,
@@ -110,11 +140,11 @@ export function PlanSwitcher() {
   }, []);
 
   React.useEffect(() => {
-    if (!currentAuthToken()) return;
+    if (!hasToken) return;
     const controller = new AbortController();
     load(controller.signal);
     return () => controller.abort();
-  }, [load]);
+  }, [hasToken, load]);
 
   const activate = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -151,17 +181,17 @@ export function PlanSwitcher() {
     );
   };
 
-  if (state.status === "loading") {
-    return (
-      <p className="mt-3 text-15 text-muted-foreground">正在读取当前档位…</p>
-    );
-  }
+  // 水合前一律按未登录渲染（服务端与客户端首帧一致）；水合后才知道有没有令牌。
+  const showGuest =
+    !hydrated ||
+    state.status === "guest" ||
+    (state.status === "idle" && !hasToken);
 
-  if (state.status === "guest") {
+  if (showGuest) {
     return (
       <div
         id="activation"
-        className="mt-3 scroll-mt-24 rounded-lg border border-dashed border-rule bg-card/60 px-4 py-3 text-15 leading-relaxed text-muted-foreground"
+        className="mt-3 scroll-mt-24 rounded-lg border border-dashed border-muted-foreground/80 bg-card/60 px-4 py-3 text-15 leading-relaxed text-muted-foreground"
       >
         这是账号级能力：个人档可免费使用，机构 /
         企业档凭运营方发放的一次性激活码开通。用演示账号
@@ -177,6 +207,12 @@ export function PlanSwitcher() {
         </Link>
         后即可真实体验。
       </div>
+    );
+  }
+
+  if (state.status === "idle") {
+    return (
+      <p className="mt-3 text-15 text-muted-foreground">正在读取当前档位…</p>
     );
   }
 
@@ -201,7 +237,7 @@ export function PlanSwitcher() {
       className="mt-6 scroll-mt-24 rounded-xl border border-rule bg-card p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-15 font-semibold">我的档位与激活</h3>
+        <h3 className="font-sans text-15 font-semibold">我的档位与激活</h3>
         <Badge variant="secondary">激活码已实现</Badge>
         <Badge variant="muted">在线支付规划中</Badge>
         <Link
@@ -347,7 +383,7 @@ export function PlanSwitcher() {
           <button
             type="submit"
             disabled={selectedActivated || busy || code.trim() === ""}
-            className="rounded-lg bg-primary px-4 py-2 text-15 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-primary-strong px-4 py-2 text-15 font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {selectedActivated ? "已激活" : busy ? "正在激活…" : "激活并开通"}
           </button>
