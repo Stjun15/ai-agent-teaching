@@ -24,18 +24,31 @@ interface ModuleStepPageProps {
  *
  * **platform-replica 例外**：不是学概念，是做项目，没有七步教学法。
  * 访问 `/learn/platform-replica/xxx` 一律重定向到专属页。
+ *
+ * 为什么必须 `dynamicParams = false`
+ * --------------------------------
+ * 同级有 `loading.tsx`：有它在场时 Next 会先把骨架流式发出去（响应头 200
+ * 已经定死），`page.tsx` 里的 `notFound()` 只能等客户端把内容替换掉 ——
+ * 于是 `/learn/llm-api/not-a-step` 实测返回 **HTTP 200**，与上面「非法的
+ * step 一律 404」直接矛盾。`dynamicParams = false` 把判定提前到路由匹配
+ * 阶段：不在 `generateStaticParams` 里的组合直接 404，压根不进渲染。
+ *
+ * 这也是 `platform-replica` 必须**留在**静态参数里的原因：它原本被
+ * `.filter()` 排除在外，靠 `dynamicParams` 默认值走到页面里再 `redirect()`；
+ * 一旦关掉 `dynamicParams`，`/learn/platform-replica/observe` 就会从
+ * 「重定向到专属页」变成 404，行为悄悄变味。
  */
+
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   const modules = await loadModules();
-  return modules
-    .filter((m) => m.id !== "platform-replica")
-    .flatMap((teachingModule) =>
-      LEARNING_STEPS.map((step) => ({
-        moduleId: teachingModule.id,
-        step: step.id,
-      })),
-    );
+  return modules.flatMap((teachingModule) =>
+    LEARNING_STEPS.map((step) => ({
+      moduleId: teachingModule.id,
+      step: step.id,
+    })),
+  );
 }
 
 export async function generateMetadata({

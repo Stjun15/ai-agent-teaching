@@ -21,7 +21,19 @@ interface ModulePageProps {
  *
  * 预渲染全部模块页：内容来自仓库里的 markdown，构建期就确定，
  * 没有理由让每次访问都去读一遍磁盘。
+ *
+ * 为什么必须 `dynamicParams = false`
+ * --------------------------------
+ * 同级有 `loading.tsx`：有它在场时 Next 会先把骨架流式发出去（响应头 200
+ * 已经定死），`page.tsx` 里的 `notFound()` 只能等客户端把内容替换掉 ——
+ * 于是 `/learn/not-a-module` 实测返回 **HTTP 200**，与「非法 moduleId 一律
+ * 404」的意图不符。`dynamicParams = false` 把判定提前到路由匹配阶段：
+ * 不在 `generateStaticParams` 里的 moduleId 直接 404，压根不进渲染。
+ * 新增模块后需要重新构建 —— 模块本来就来自仓库里的 markdown，这与
+ * 「预渲染全部模块页」的前提一致。
  */
+
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   const modules = await loadModules();
