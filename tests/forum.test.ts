@@ -423,6 +423,184 @@ describe("论坛数据层（临时库）", () => {
     expect(saved?.comments[0].upvotes).toBe(0);
   });
 
+  it("评论仅作者可删；删顶层评论会连同回复与赞同一起清理", async () => {
+    const authorId = "00000000-0000-4000-8000-000000000006";
+    const otherId = "00000000-0000-4000-8000-000000000007";
+    const question = await forumDb.createQuestion({
+      studentId: authorId,
+      authorName: "删除测试",
+      title: "评论删除后数据是否真的清掉？",
+      body: "验证只有作者能删、删顶层连回复一起删、赞同行不残留。",
+      tags: [],
+    });
+    const answer = await forumDb.createAnswer({
+      questionId: question.id,
+      studentId: authorId,
+      authorName: "删除测试",
+      body: "这条回答用来挂评论，验证删除的归属与级联。",
+    });
+    const comment = await forumDb.createComment({
+      answerId: answer.id,
+      studentId: authorId,
+      authorName: "作者甲",
+      body: "顶层评论，稍后由作者本人删除。",
+    });
+    const reply = await forumDb.createComment({
+      answerId: answer.id,
+      parentId: comment.id,
+      studentId: otherId,
+      authorName: "回复者乙",
+      body: "挂在顶层评论下的回复，应随顶层一起被删。",
+    });
+
+    // canDelete 是查看者相对的：作者看到 true，其他人看到 false。
+    const asAuthor = await forumDb.getDetail(question.id, authorId);
+    const authorComments =
+      asAuthor?.answers.find((item) => item.id === answer.id)?.comments ?? [];
+    expect(
+      authorComments.find((item) => item.id === comment.id)?.canDelete,
+    ).toBe(true);
+    const asOther = await forumDb.getDetail(question.id, otherId);
+    const otherComments =
+      asOther?.answers.find((item) => item.id === answer.id)?.comments ?? [];
+    expect(
+      otherComments.find((item) => item.id === comment.id)?.canDelete,
+    ).toBe(false);
+
+    // 非作者不能删，评论原样保留；不存在的评论返回 not_found。
+    expect(await forumDb.deleteComment(comment.id, otherId)).toEqual({
+      status: "forbidden",
+    });
+    expect(await forumDb.deleteComment("no-such-comment", authorId)).toEqual({
+      status: "not_found",
+    });
+    const stillThere = await forumDb.getDetail(question.id, authorId);
+    expect(
+      stillThere?.answers
+        .find((item) => item.id === answer.id)
+        ?.comments.map((item) => item.id),
+    ).toEqual([comment.id, reply.id]);
+
+    // 先给评论点个赞，删除后投票行不应残留（再点赞应返回 null）。
+    await forumDb.toggleCommentVote(comment.id, "voter-2");
+    expect(await forumDb.deleteComment(comment.id, authorId)).toEqual({
+      status: "deleted",
+      deletedIds: [comment.id, reply.id],
+    });
+    expect(await forumDb.toggleCommentVote(comment.id, "voter-2")).toBeNull();
+    const afterDelete = await forumDb.getDetail(question.id, authorId);
+    expect(
+      afterDelete?.answers.find((item) => item.id === answer.id)?.comments,
+    ).toEqual([]);
+
+    // 只删回复时顶层评论保留，其余回复不受影响。
+    const root = await forumDb.createComment({
+      answerId: answer.id,
+      studentId: authorId,
+      authorName: "作者甲",
+      body: "新的顶层评论，用来验证只删回复的场景。",
+    });
+    const replyToKeep = await forumDb.createComment({
+      answerId: answer.id,
+      parentId: root.id,
+      studentId: authorId,
+      authorName: "作者甲",
+      body: "这条回复保留。",
+    });
+    const replyToDelete = await forumDb.createComment({
+      answerId: answer.id,
+      parentId: root.id,
+      studentId: authorId,
+      authorName: "作者甲",
+      body: "这条回复要被删掉。",
+    });
+    expect(await forumDb.deleteComment(replyToDelete.id, authorId)).toEqual({
+      status: "deleted",
+      deletedIds: [replyToDelete.id],
+    });
+    const remaining = await forumDb.getDetail(question.id, authorId);
+    expect(
+      remaining?.answers
+        .find((item) => item.id === answer.id)
+        ?.comments.map((item) => item.id),
+    ).toEqual([root.id, replyToKeep.id]);
+  });
+
+  it("回答仅作者可删；删除回答连带清理评论、赞同与图片", async () => {
+    const authorId = "00000000-0000-4000-8000-000000000008";
+    const otherId = "00000000-0000-4000-8000-000000000009";
+    const question = await forumDb.createQuestion({
+      studentId: authorId,
+      authorName: "回答删除测试",
+      title: "删除自己的回答后，评论与赞同是否一起清掉？",
+      body: "验证回答的归属判断，以及删回答时的级联清理。",
+      tags: [],
+    });
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 8, 7,
+    ]);
+    const image = forumImageDb.create(authorId, png);
+    const answer = await forumDb.createAnswer({
+      questionId: question.id,
+      studentId: authorId,
+      authorName: "回答者甲",
+      body: "带一张图与若干评论的回答，稍后由作者本人删除。",
+      imageIds: [image.id],
+    });
+    const comment = await forumDb.createComment({
+      answerId: answer.id,
+      studentId: otherId,
+      authorName: "评论者乙",
+      body: "回答下的一条评论，应随回答一起被删。",
+    });
+    const reply = await forumDb.createComment({
+      answerId: answer.id,
+      parentId: comment.id,
+      studentId: otherId,
+      authorName: "评论者乙",
+      body: "评论下的回复，同样随回答一起被删。",
+    });
+    await forumDb.toggleVote(answer.id, otherId);
+    await forumDb.toggleCommentVote(comment.id, otherId);
+
+    // canDelete 是查看者相对的：作者看到 true，其他人看到 false。
+    const asAuthor = await forumDb.getDetail(question.id, authorId);
+    expect(
+      asAuthor?.answers.find((item) => item.id === answer.id)?.canDelete,
+    ).toBe(true);
+    const asOther = await forumDb.getDetail(question.id, otherId);
+    expect(
+      asOther?.answers.find((item) => item.id === answer.id)?.canDelete,
+    ).toBe(false);
+
+    // 非作者不能删，回答原样保留；不存在的回答返回 not_found。
+    expect(await forumDb.deleteAnswer(answer.id, otherId)).toEqual({
+      status: "forbidden",
+    });
+    expect(await forumDb.deleteAnswer("no-such-answer", authorId)).toEqual({
+      status: "not_found",
+    });
+    const stillThere = await forumDb.getDetail(question.id, authorId);
+    expect(stillThere?.answers.some((item) => item.id === answer.id)).toBe(
+      true,
+    );
+
+    expect(await forumDb.deleteAnswer(answer.id, authorId)).toEqual({
+      status: "deleted",
+      answerId: answer.id,
+      deletedCommentIds: [comment.id, reply.id],
+    });
+    const afterDelete = await forumDb.getDetail(question.id, authorId);
+    expect(afterDelete?.answerCount).toBe(0);
+    expect(afterDelete?.answers.some((item) => item.id === answer.id)).toBe(
+      false,
+    );
+    // 评论、回答赞同、图片都不残留：再投票返回 null，图片不再可读。
+    expect(await forumDb.toggleVote(answer.id, otherId)).toBeNull();
+    expect(await forumDb.toggleCommentVote(comment.id, otherId)).toBeNull();
+    expect(forumImageDb.getBound(image.id)).toBeNull();
+  });
+
   it("三个分区的列表筛选互斥，且都从迁移种子拿到内容", async () => {
     const course = await forumDb.list({ area: "course" });
     const platform = await forumDb.list({ area: "platform" });
