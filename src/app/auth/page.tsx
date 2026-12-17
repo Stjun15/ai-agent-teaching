@@ -192,10 +192,6 @@ export default function AuthPage() {
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 lg:grid-cols-[minmax(0,1fr)_420px]">
         {/* 左侧扉页：桌面讲清这是什么，移动端只保留最短主张。 */}
         <section className="relative hidden overflow-hidden border-r border-border bg-surface px-16 py-16 lg:flex lg:items-center xl:px-24">
-          <div
-            aria-hidden
-            className="absolute -right-32 bottom-0 size-96 rounded-full border border-border"
-          />
           <AuthBrandPanel />
         </section>
 
