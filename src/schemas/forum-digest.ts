@@ -36,6 +36,7 @@ export interface DigestEntry {
   questionId: string;
   /** 所属问题，作为上下文展示。 */
   questionTitle: string;
+  /** 回复正文（压平空白、不截断）；候选列表按两行省略显示。 */
   excerpt: string;
   authorName: string;
   area: DigestArea;

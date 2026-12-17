@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 export const metadata: Metadata = {
   title: "评论精选",
   description:
-    "Agent 抓取最近七天的论坛回复，按讨论区选出最高赞评论；课程精选作为知识库教学文档备选，平台精选作为平台改进参考。",
+    "按固定规则扫描最近七天的论坛回复，按讨论区选出最高赞回复；课程精选作为知识库教学文档备选，平台精选作为平台改进参考。",
 };
 
 /**
@@ -29,7 +29,7 @@ export default async function DigestPage() {
         <PageHeader
           eyebrow="Curated by agent"
           title="评论精选"
-          description="精选 Agent 每轮扫描最近七天的论坛回复。课程讨论区与平台讨论区各取赞数最高的一条：前者进入知识库作为教学文档备选，后者作为平台改进参考；闲聊区不参与精选。"
+          description="按固定规则扫描最近七天的论坛回复：课程讨论区与平台讨论区各取赞数最高的一条——前者进入知识库作为教学文档备选，后者作为平台改进参考；闲聊区不参与精选。"
           actions={
             <Button asChild variant="outline" size="sm">
               <Link href="/forum">

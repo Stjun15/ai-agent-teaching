@@ -1,11 +1,14 @@
 /**
- * 精选评论 → 优化建议（演示用模型链路）
+ * 精选评论 → 建议文档（演示用模型链路）
  *
  * 设计
  * ----
- * 用真实模型把「本周最高赞评论」翻译成**可执行建议**。课程讨论区给出文档优化
- * 建议，平台讨论区给出平台优化建议。两条提示词都是 TS 常量、随仓库走 Git；
- * 模型输出必须过 Zod，校验失败把**字段级错误**回喂重试（不是只说「格式错了」）。
+ * 用真实模型把「本周最高赞评论」翻译成**可执行建议**：课程讨论区产出
+ * 《教学文档优化建议》，平台讨论区产出《平台修改建议文档》。模型只输出结构化
+ * 建议（Zod 校验），文档正文由 `renderAdviceDocument` 按固定模板拼成 Markdown ——
+ * 这样文档结构不会随模型发挥而漂移，下载下来的 .md 与页面上看到的是同一份内容。
+ * 两条提示词都是 TS 常量、随仓库走 Git；校验失败把**字段级错误**回喂重试
+ * （不是只说「格式错了」）。
  *
  * 为什么有规则兜底
  * ----------------
@@ -20,7 +23,10 @@
  */
 
 import {
+  ADVICE_DOC_TITLES,
+  ADVICE_PRIORITY_LABELS,
   ForumAdviceSchema,
+  type AdviceDocument,
   type AdviceItem,
   type AdvicePriority,
   type ForumAdvice,
@@ -48,7 +54,7 @@ interface AdvisorPrompt {
 
 const COURSE_PROMPT: AdvisorPrompt = {
   role: "教学文档优化顾问",
-  task: "阅读学生在课程讨论区的精选评论，提炼出能改进课程文档的具体建议。",
+  task: "阅读学生在课程讨论区的精选评论，提炼出能改进课程文档的具体建议，用于生成《教学文档优化建议》文档。",
   targetRule:
     "target 必须落到具体对象：某一讲（如「第 3 讲 RAG 检索增强生成」）、某个概念页，或「全站术语表」。评论没指明讲次时写「课程通用」。",
   detailRule:
@@ -57,7 +63,7 @@ const COURSE_PROMPT: AdvisorPrompt = {
 
 const PLATFORM_PROMPT: AdvisorPrompt = {
   role: "平台体验优化顾问",
-  task: "阅读学生在平台讨论区的精选评论，提炼出能改进这个教学平台的具体建议。",
+  task: "阅读学生在平台讨论区的精选评论，提炼出能改进这个教学平台的具体建议，用于生成《平台修改建议文档》。",
   targetRule:
     "target 必须落到具体页面或功能：如「论坛页」「讲次学习页」「学习报告页」「登录流程」「精选演示页」。不要写「平台整体」这种空泛对象。",
   detailRule:
@@ -83,7 +89,7 @@ export function advisorSystemPrompt(kind: DigestArea): string {
     `3. ${p.targetRule}`,
     `4. ${p.detailRule}`,
     "5. evidence 必须引用评论原文里的短句（不超过 40 字），便于人工复核。",
-    "6. 你的职责是提炼建议，不是改写讲稿或代码：不要输出正文，只输出建议。",
+    "6. 你的职责是提炼建议要点，文档正文由系统按固定模板生成：不要输出 Markdown 文档或代码，只输出 JSON 建议。",
     "",
     "输出格式：严格 JSON，不要 Markdown 围栏，不要任何解释或寒暄。",
     "{",
@@ -172,7 +178,7 @@ async function collectCompletion(options: {
 }
 
 /**
- * 提炼建议。模型不可用时返回规则兜底结果，绝不抛错给 API 层。
+ * 生成建议文档。模型不可用时返回规则兜底结果，绝不抛错给 API 层。
  */
 export async function deriveAdvice(options: {
   kind: DigestArea;
@@ -380,5 +386,87 @@ export function ruleBasedAdvice(
       ...item,
       evidence: `${item.evidence}（规则匹配，非模型引用）`,
     })),
+  };
+}
+
+export interface AdviceDocumentMeta {
+  /** 本次生成的时刻（ISO），文档抬头与文件名日期都取它。 */
+  generatedAt: string;
+  model: string;
+  usedFallback: boolean;
+  durationMs: number;
+  tokens: { input: number; output: number };
+  attempts: number;
+  error?: string;
+}
+
+const AREA_LABELS: Record<DigestArea, string> = {
+  course: "课程讨论区",
+  platform: "平台讨论区",
+};
+
+/** 压成单行：模型返回的字段若自带换行，会把 Markdown 结构顶断。 */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * 把结构化建议拼成一份完整的 Markdown 建议文档。
+ *
+ * 为什么不让模型直接写文档：结构固定（标题 / 背景 / 建议清单 / 材料来源）才
+ * 保证两区产物形态一致，也才能让页面展示与下载下来的 .md 出自同一份数据。
+ */
+export function renderAdviceDocument(
+  kind: DigestArea,
+  entry: DigestEntry,
+  advice: ForumAdvice,
+  meta: AdviceDocumentMeta,
+): AdviceDocument {
+  const title = ADVICE_DOC_TITLES[kind];
+  const date = meta.generatedAt.slice(0, 10);
+  const generatedAt = `${meta.generatedAt.slice(0, 16).replace("T", " ")} UTC`;
+  const lines: string[] = [
+    `# ${title}`,
+    "",
+    `> 生成于 ${generatedAt} · 来源：${AREA_LABELS[kind]}最近七天精选评论`,
+  ];
+  if (meta.usedFallback) {
+    lines.push("> 注意：本次为规则兜底结果，不是模型输出。");
+  }
+  lines.push("", "## 背景", "", oneLine(advice.summary), "", "## 建议清单", "");
+
+  advice.suggestions.forEach((item, index) => {
+    lines.push(
+      `### ${index + 1}. ${oneLine(item.title)}`,
+      "",
+      `- 优先级：${ADVICE_PRIORITY_LABELS[item.priority]}`,
+      `- 目标：${oneLine(item.target)}`,
+      `- 依据：${oneLine(item.evidence)}`,
+      "",
+      oneLine(item.detail),
+      "",
+    );
+  });
+
+  lines.push(
+    "## 材料来源",
+    "",
+    `- 分区：${AREA_LABELS[kind]}`,
+    `- 所属问题：${oneLine(entry.questionTitle)}`,
+    `- 精选回复：${oneLine(entry.authorName)}（${entry.upvotes} 赞）`,
+    `- 原帖：${entry.href}`,
+    "",
+    "---",
+    "",
+    meta.usedFallback
+      ? `*生成方式：规则兜底（非模型输出）${meta.error ? ` · ${oneLine(meta.error)}` : ""}*`
+      : `*生成方式：模型 ${meta.model} · ${meta.durationMs} ms · 输入 ${meta.tokens.input} / 输出 ${meta.tokens.output} token · 尝试 ${meta.attempts} 次*`,
+    "",
+  );
+
+  return {
+    title,
+    filename: `${title}-${date}.md`,
+    markdown: lines.join("\n"),
   };
 }

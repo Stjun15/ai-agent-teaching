@@ -14,8 +14,9 @@ import {
   AlertTriangle,
   BookOpen,
   Clock,
+  Download,
   ExternalLink,
-  Lightbulb,
+  FileText,
   RefreshCw,
   Search,
   Sparkles,
@@ -32,7 +33,7 @@ import { forumRelativeTime } from "@/lib/forum-view";
 import { isAbortError } from "@/lib/sse";
 import { cn } from "@/lib/utils";
 import {
-  ADVICE_PRIORITY_LABELS,
+  ADVICE_DOC_TITLES,
   type DigestArea,
   type DigestEntry,
   type DigestHighlight,
@@ -52,6 +53,12 @@ function toApiError(cause: unknown): ApiError {
     : new ApiError(0, "NETWORK_ERROR", String(cause), true);
 }
 
+/** 内容倾向标签：与 `classifyTone` 的关键词规则对应，只做展示辅助。 */
+const TONE_LABELS: Record<DigestEntry["tone"], string> = {
+  ask: "求助提问",
+  advise: "经验分享",
+};
+
 export function DigestView() {
   const [state, setState] = React.useState<ViewState>({ status: "loading" });
   const [attempt, setAttempt] = React.useState(0);
@@ -67,6 +74,8 @@ export function DigestView() {
   >({});
   const [advising, setAdvising] = React.useState<DigestArea | null>(null);
   const [adviceError, setAdviceError] = React.useState<string | null>(null);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const [refreshError, setRefreshError] = React.useState<string | null>(null);
 
   const run = React.useCallback(
     (signal: AbortSignal, refresh: boolean): Promise<void> => {
@@ -78,10 +87,23 @@ export function DigestView() {
         (digest) => {
           setElapsedMs(Math.round(performance.now() - started));
           setState({ status: "ready", digest });
+          setRefreshing(false);
+          setRefreshError(null);
+          if (refresh) {
+            // 重新抓取后评论可能变了，旧建议应当作废。
+            setAdvice({});
+            setAdviceError(null);
+          }
         },
         (cause: unknown) => {
           if (isAbortError(cause)) return;
-          setState({ status: "error", error: toApiError(cause) });
+          const error = toApiError(cause);
+          setRefreshing(false);
+          setRefreshError(error.message);
+          // 已有结果时保留旧数据并提示失败，不把整页打回骨架屏。
+          setState((current) =>
+            current.status === "ready" ? current : { status: "error", error },
+          );
         },
       );
     },
@@ -95,11 +117,13 @@ export function DigestView() {
   }, [run, attempt, force]);
 
   const refresh = React.useCallback(() => {
-    setState({ status: "loading" });
+    setRefreshing(true);
+    setRefreshError(null);
     setIngestError(null);
-    // 重新抓取后评论可能变了，旧建议应当作废。
-    setAdvice({});
-    setAdviceError(null);
+    // 首次加载失败后的重试回到骨架屏；已有内容时原地刷新，不闪屏。
+    setState((current) =>
+      current.status === "error" ? { status: "loading" } : current,
+    );
     setForce(true);
     setAttempt((value) => value + 1);
   }, []);
@@ -129,6 +153,10 @@ export function DigestView() {
         { kind },
       );
       setAdvice((current) => ({ ...current, [kind]: result }));
+      // 生成即下载：文档不落到页面上，直接交给浏览器保存成 .md。
+      if (result.document) {
+        downloadMarkdown(result.document.filename, result.document.markdown);
+      }
     } catch (cause) {
       setAdviceError(toApiError(cause).message);
     } finally {
@@ -150,7 +178,7 @@ export function DigestView() {
 
   if (state.status === "error") {
     return (
-      <Card className="max-w-xl gap-3">
+      <Card className="max-w-xl gap-3 px-5">
         <p className="flex items-start gap-2 text-15 text-destructive-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           {state.error.message}（{state.error.code}）
@@ -170,9 +198,9 @@ export function DigestView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Badge variant="secondary">自动抓取</Badge>
-        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Clock className="size-3.5" />
+        <Badge variant="secondary">规则筛选</Badge>
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
+          <Clock className="size-3.5 shrink-0" />
           抓取于 {forumRelativeTime(digest.fetchedAt)}
           {elapsedMs !== null ? ` · 本次 ${elapsedMs} ms` : ""}
           {digest.cached ? " · 命中缓存" : " · 现算"}
@@ -183,16 +211,28 @@ export function DigestView() {
           size="sm"
           className="ml-auto"
           onClick={refresh}
+          disabled={refreshing}
+          aria-busy={refreshing}
         >
-          <RefreshCw />
-          重新抓取
+          <RefreshCw className={cn(refreshing && "animate-spin")} />
+          {refreshing ? "抓取中…" : "重新抓取"}
         </Button>
       </div>
+
+      {refreshError ? (
+        <p
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-destructive/20 bg-danger-soft px-3 py-2.5 text-15 leading-relaxed text-destructive-ink"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          重新抓取失败：{refreshError}。当前显示的是上一次抓取的结果。
+        </p>
+      ) : null}
 
       <RulesCard digest={digest} />
       <FunnelCard digest={digest} />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <HighlightCard
           digest={digest}
           kind="course"
@@ -226,7 +266,7 @@ export function DigestView() {
       {adviceError ? (
         <p className="flex items-start gap-2 text-15 text-destructive-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          提炼建议失败：{adviceError}
+          生成建议文档失败：{adviceError}
         </p>
       ) : null}
     </div>
@@ -236,7 +276,7 @@ export function DigestView() {
 function RulesCard({ digest }: { digest: ForumDigestResponse }) {
   const { rules } = digest;
   return (
-    <Card>
+    <Card className="px-5">
       <div className="flex items-center gap-2">
         <Sparkles className="size-4 text-primary-ink" />
         <CardTitle className="text-base">规则可复现</CardTitle>
@@ -306,8 +346,8 @@ function FunnelCard({ digest }: { digest: ForumDigestResponse }) {
   const max = Math.max(1, ...steps.map((step) => step.value));
 
   return (
-    <Card>
-      <div className="flex items-center gap-2">
+    <Card className="px-5">
+      <div className="flex flex-wrap items-center gap-2">
         <Search className="size-4 text-primary-ink" />
         <CardTitle className="text-base">筛选过程</CardTitle>
         <Badge variant="muted" className="ml-auto">
@@ -315,36 +355,35 @@ function FunnelCard({ digest }: { digest: ForumDigestResponse }) {
         </Badge>
       </div>
       <ol className="flex flex-col gap-3">
-        {steps.map((step, index) => (
-          <li
-            key={step.label}
-            className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_3rem] sm:items-center"
-          >
-            <div>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-15">
-                  {index + 1}. {step.label}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  {step.value} 条
-                </span>
+        {steps.map((step, index) => {
+          const pct = Math.round((step.value / max) * 100);
+          return (
+            <li
+              key={step.label}
+              className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_4.5rem] sm:items-center sm:gap-2"
+            >
+              <div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-15">
+                    {index + 1}. {step.label}
+                  </span>
+                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                    {step.value} 条
+                  </span>
+                </div>
+                <div aria-hidden className="mt-1.5 h-1.5 rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary-strong transition-[width] duration-300 motion-reduce:transition-none"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
               </div>
-              <div className="mt-1.5 h-1.5 rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary-strong transition-[width]"
-                  style={{
-                    width: `${Math.max(2, Math.round((step.value / max) * 100))}%`,
-                  }}
-                />
-              </div>
-            </div>
-            <span className="text-sm text-muted-foreground sm:text-right">
-              {index === 0
-                ? "全库"
-                : `占 ${Math.round((step.value / max) * 100)}%`}
-            </span>
-          </li>
-        ))}
+              <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums sm:text-right">
+                {index === 0 ? "全库" : `占 ${pct}%`}
+              </span>
+            </li>
+          );
+        })}
       </ol>
     </Card>
   );
@@ -378,12 +417,13 @@ function HighlightCard({
     <Wrench className="size-4 text-primary-ink" />
   );
   const label = isCourse ? "课程精选评论" : "平台精选评论";
+  const docTitle = ADVICE_DOC_TITLES[kind];
   const note = isCourse
     ? "加入后写入知识库，标记为教学文档备选；需人工审阅才会进入正式讲稿。"
     : "加入后作为平台改进参考归档；不进入教学文档。";
 
   return (
-    <Card>
+    <Card className="px-5">
       <div className="flex flex-wrap items-center gap-2">
         {icon}
         <CardTitle className="text-base">{label}</CardTitle>
@@ -413,27 +453,36 @@ function HighlightCard({
               <li
                 key={entry.id}
                 className={cn(
-                  "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-15",
+                  "flex flex-col gap-1.5 rounded-md border px-3 py-2",
                   index === 0
                     ? "border-primary-strong bg-accent"
                     : "border-rule",
                 )}
               >
-                <span className="w-5 text-sm text-muted-foreground">
-                  #{index + 1}
-                </span>
-                <span className="inline-flex items-center gap-1 font-medium">
-                  <ThumbsUp className="size-3.5" />
-                  {entry.upvotes} 赞
-                </span>
-                <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                  {entry.authorName} · {entry.questionTitle}
-                </span>
-                {index === 0 ? (
-                  <Badge variant="default">入选</Badge>
-                ) : (
-                  <Badge variant="muted">未入选</Badge>
-                )}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-15">
+                  <span className="w-5 shrink-0 text-sm text-muted-foreground tabular-nums">
+                    #{index + 1}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-medium">
+                    <ThumbsUp className="size-3.5" />
+                    {entry.upvotes} 赞
+                  </span>
+                  <span className="min-w-0 flex-1 text-muted-foreground">
+                    {entry.authorName} · {entry.questionTitle}
+                  </span>
+                  {index === 0 ? (
+                    <Badge variant="default">入选</Badge>
+                  ) : (
+                    <Badge variant="muted">未入选</Badge>
+                  )}
+                </div>
+                {/* #1 的正文已在上方「入选条目」完整展示，这里不再重复；
+                    #2/#3 也展示完整正文，不做截断或省略。 */}
+                {index > 0 ? (
+                  <p className="pl-8 text-sm leading-relaxed text-muted-foreground">
+                    {entry.excerpt}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ol>
@@ -442,55 +491,28 @@ function HighlightCard({
 
       <div className="rounded-lg border border-rule bg-background px-4 py-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Lightbulb className="size-4 text-primary-ink" />
-          <p className="text-15 font-semibold">模型提炼的优化建议</p>
+          <FileText className="size-4 text-primary-ink" />
+          <p className="text-15 font-semibold">{docTitle}</p>
           {advice?.usedFallback ? (
             <Badge variant="outline">规则兜底 · 非模型输出</Badge>
           ) : null}
         </div>
 
-        {advice?.advice ? (
-          <>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {advice.advice.summary}
-            </p>
-            <ol className="mt-3 flex flex-col gap-3">
-              {advice.advice.suggestions.map((item, index) => (
-                <li
-                  key={`${item.title}-${index}`}
-                  className="rounded-md border border-rule px-3 py-2"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium">
-                      {index + 1}. {item.title}
-                    </span>
-                    <Badge
-                      variant={item.priority === "high" ? "default" : "muted"}
-                    >
-                      {ADVICE_PRIORITY_LABELS[item.priority]}优先级
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-sm leading-relaxed text-foreground">
-                    {item.detail}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    目标：{item.target}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground italic">
-                    依据：{item.evidence}
-                  </p>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              {advice.model} · {advice.durationMs} ms · 输入{" "}
-              {advice.tokens.input} / 输出 {advice.tokens.output} token · 尝试{" "}
-              {advice.attempts} 次{advice.error ? ` · ${advice.error}` : ""}
-            </p>
-          </>
+        {advice?.document ? (
+          <p
+            role="status"
+            className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ok-ink"
+          >
+            <Download className="size-3.5 shrink-0" />
+            已生成并触发下载：
+            <code className="text-xs break-all">
+              {advice.document.filename}
+            </code>
+          </p>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">
-            尚未提炼。点击下面按钮，让模型阅读这条精选评论并给出建议。
+            点击下面按钮，Agent 会阅读这条精选评论，直接生成《{docTitle}
+            》文件并触发浏览器下载（不在页面内展示正文）。
           </p>
         )}
 
@@ -504,10 +526,12 @@ function HighlightCard({
         >
           <Sparkles className="size-4" />
           {advising
-            ? "模型正在阅读评论…"
+            ? "模型正在撰写建议文档…"
             : advice
-              ? "重新提炼"
-              : "让 Agent 提炼建议"}
+              ? "重新生成"
+              : isCourse
+                ? "生成教学文档优化建议"
+                : "生成平台修改建议文档"}
         </Button>
       </div>
 
@@ -517,14 +541,23 @@ function HighlightCard({
           type="button"
           size="sm"
           className="w-fit"
-          disabled={ingesting || !highlight.entry}
+          disabled={ingesting || !highlight.entry || Boolean(archivedAt)}
           onClick={onArchive}
         >
           <BookOpen className="size-4" />
-          {ingesting ? "归档中…" : isCourse ? "加入教学文档备选" : "加入知识库"}
+          {ingesting
+            ? "归档中…"
+            : archivedAt
+              ? "已归档"
+              : isCourse
+                ? "加入教学文档备选"
+                : "加入知识库"}
         </Button>
         {archivedAt ? (
-          <p className="flex items-center gap-1.5 text-sm text-ok-ink">
+          <p
+            role="status"
+            className="flex items-center gap-1.5 text-sm text-ok-ink"
+          >
             已归档至 <code className="text-xs">{archivedAt}</code>
           </p>
         ) : null}
@@ -537,6 +570,21 @@ function HighlightCard({
   );
 }
 
+/** 把 Markdown 文档直接交给浏览器下载；文档正文不落到页面上。 */
+function downloadMarkdown(filename: string, markdown: string): void {
+  const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // 立刻 revoke 会让部分浏览器拿不到 blob，延迟释放更稳。
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function SelectedEntry({ entry }: { entry: DigestEntry }) {
   return (
     <div className="rounded-lg border border-rule bg-background px-4 py-4">
@@ -545,9 +593,12 @@ function SelectedEntry({ entry }: { entry: DigestEntry }) {
           <ThumbsUp className="size-3" />
           {entry.upvotes} 赞
         </Badge>
-        <span>{entry.authorName}</span>
+        <Badge variant="outline">{TONE_LABELS[entry.tone]}</Badge>
+        <span className="font-medium text-foreground">{entry.authorName}</span>
         <span>{forumRelativeTime(entry.createdAt)}</span>
-        <span>所属问题：{entry.questionTitle}</span>
+        <span>
+          回答 {entry.answerCount} · 浏览 {entry.views}
+        </span>
       </div>
       <p className="mt-3 text-base leading-[1.8] whitespace-pre-wrap text-foreground">
         {entry.excerpt}
@@ -559,12 +610,17 @@ function SelectedEntry({ entry }: { entry: DigestEntry }) {
           </Badge>
         ))}
       </div>
-      <Link
-        href={entry.href}
-        className="mt-3 inline-flex items-center gap-1 text-15 text-primary-ink hover:underline"
-      >
-        查看原帖 <ExternalLink className="size-3.5" />
-      </Link>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+        <span className="min-w-0 text-sm text-muted-foreground">
+          所属问题：{entry.questionTitle}
+        </span>
+        <Link
+          href={entry.href}
+          className="inline-flex shrink-0 items-center gap-1 text-15 text-primary-ink hover:underline"
+        >
+          查看原帖 <ExternalLink className="size-3.5" />
+        </Link>
+      </div>
     </div>
   );
 }

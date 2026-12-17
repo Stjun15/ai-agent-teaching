@@ -12,7 +12,6 @@
  * 界面上。界面展示的规则与代码实际执行的规则必须同源。
  */
 
-import { forumExcerpt } from "@/lib/forum-view";
 import type {
   DigestArea,
   DigestEntry,
@@ -190,7 +189,10 @@ function toEntry(row: DigestAnswerRow, area: DigestArea): DigestEntry {
     id: row.id,
     questionId: row.questionId,
     questionTitle: row.questionTitle,
-    excerpt: forumExcerpt(row.body, 96),
+    // 精选条目展示完整正文（只压平空白、不按字数截断）：回答上限 300 字，
+    // 早先截到 96 字会在英文单词中间断开（「prompt → too…」），
+    // 既读不全也看不出入选理由。候选列表靠样式做两行省略即可。
+    excerpt: row.body.replace(/\s+/g, " ").trim(),
     authorName: row.authorName,
     area,
     createdAt: row.createdAt,

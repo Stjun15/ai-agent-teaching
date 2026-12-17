@@ -1,12 +1,14 @@
 /**
- * POST /api/forum/digest/advice —— 从精选评论提炼优化建议
+ * POST /api/forum/digest/advice —— 从精选评论生成建议文档
  *
  * 演示链路
  * --------
  * 1. 服务端现取当前精选窗口（与 `/api/forum/digest` 共用同一套查询）；
  * 2. 取该区入选回复作为**唯一材料**交给模型（不接受客户端自带文本）；
  * 3. 结构化输出 + Zod 校验，失败回喂字段级错误重试；
- * 4. 模型不可用时用规则兜底并标记 `usedFallback`。
+ * 4. 用固定模板把建议拼成 Markdown 文档（课程区《教学文档优化建议》、
+ *    平台区《平台修改建议文档》），页面展示与复制 / 下载共用这一份；
+ * 5. 模型不可用时用规则兜底并标记 `usedFallback`。
  *
  * 为什么不需要登录
  * ----------------
@@ -15,7 +17,7 @@
  */
 
 import { jsonError } from "@/lib/api-error";
-import { deriveAdvice } from "@/lib/forum-advice";
+import { deriveAdvice, renderAdviceDocument } from "@/lib/forum-advice";
 import { collectDigest } from "@/lib/forum-digest-service";
 import { clientKeyFrom, enforceRateLimit } from "@/lib/security/rate-limit";
 import {
@@ -52,15 +54,29 @@ export async function POST(req: Request): Promise<Response> {
     if (!entry) {
       return jsonError(
         "NOT_FOUND",
-        "本窗口内该区没有达到门槛的回复，无法提炼建议。",
+        "本窗口内该区没有达到门槛的回复，无法生成建议文档。",
       );
     }
 
     const result = await deriveAdvice({ kind, entry });
+    const generatedAt = new Date().toISOString();
+    const document = result.advice
+      ? renderAdviceDocument(kind, entry, result.advice, {
+          generatedAt,
+          model: result.model,
+          usedFallback: result.usedFallback,
+          durationMs: result.durationMs,
+          tokens: result.tokens,
+          attempts: result.attempts,
+          ...(result.error === undefined ? {} : { error: result.error }),
+        })
+      : null;
     const response: ForumAdviceResponse = {
       kind,
       entry,
       advice: result.advice,
+      document,
+      generatedAt,
       usedFallback: result.usedFallback,
       model: result.model,
       tokens: result.tokens,
