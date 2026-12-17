@@ -81,6 +81,25 @@ describe("精选评论规则", () => {
     expect(digest.highlights.course.entry?.id).not.toBe("course-old");
   });
 
+  it("入选条目保留完整正文，不在 96 字处截断", () => {
+    const longBody =
+      "先补「把需求拆成可验证的步骤」这件事，而不是先学框架。\n" +
+      "用真实项目练两轮 prompt → tool → code 的闭环，比刷十篇概念文有效。";
+    const single: DigestRaw = {
+      scannedAnswers: 1,
+      answers: [
+        {
+          ...row("long", "course", 9, "2026-12-05T09:00:00.000Z"),
+          body: longBody,
+        },
+      ],
+    };
+    const digest = buildForumDigest(single, { now: NOW });
+    const entry = digest.highlights.course.entry;
+    expect(entry?.excerpt).toBe(longBody.replace(/\s+/g, " ").trim());
+    expect(entry?.excerpt.endsWith("有效。")).toBe(true);
+  });
+
   it("同赞时取更新的一条", () => {
     const tied: DigestRaw = {
       scannedAnswers: 2,

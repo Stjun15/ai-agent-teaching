@@ -1,11 +1,13 @@
 /**
- * advice-acceptance.mjs —— 「精选评论 → 优化建议」浏览器级验收
+ * advice-acceptance.mjs —— 「精选评论 → 建议文档」浏览器级验收
  *
- * 证明四件事：
- *   1. 演示页上两张精选卡都出现「让 Agent 提炼建议」入口；
- *   2. 点击后真的走完模型链路（按钮从 loading 变成「重新提炼」）；
- *   3. 课程区给出文档建议、平台区给出平台建议，二者都含目标 / 依据 / 优先级；
- *   4. 无论模型成功还是规则兜底，界面都如实标注来源，且无运行时错误。
+ * 证明五件事：
+ *   1. 课程卡出现「生成教学文档优化建议」、平台卡出现「生成平台修改建议文档」入口；
+ *   2. 点击后真的走完模型链路并**直接触发浏览器下载**（不经页面展示正文）；
+ *   3. 课程区下载《教学文档优化建议-YYYY-MM-DD.md》、平台区下载
+ *      《平台修改建议文档-YYYY-MM-DD.md》，文件内容含背景 / 建议清单 / 材料来源；
+ *   4. 无论模型成功还是规则兜底，界面都如实标注来源，且无运行时错误；
+ *   5. 页面正文里不出现文档内容（背景 / 建议清单 / 材料来源都不上屏）。
  *
  * 用法：
  *   APP_URL=http://localhost:3412 node scripts/advice-acceptance.mjs
@@ -13,6 +15,7 @@
  */
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { chromium } from "playwright";
 
@@ -36,6 +39,7 @@ const auth = await login();
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const context = await browser.newContext({
   viewport: { width: 1440, height: 1000 },
+  acceptDownloads: true,
 });
 await context.addInitScript(
   ({ origin, token, studentId, username }) => {
@@ -63,38 +67,99 @@ try {
   await page.getByRole("heading", { name: "课程精选评论" }).waitFor();
   await page.getByRole("heading", { name: "平台精选评论" }).waitFor();
 
-  const adviseButtons = page.getByRole("button", {
-    name: /让 Agent 提炼建议/,
+  const courseButton = page.getByRole("button", {
+    name: "生成教学文档优化建议",
+  });
+  const platformButton = page.getByRole("button", {
+    name: "生成平台修改建议文档",
   });
   assert.equal(
-    await adviseButtons.count(),
-    2,
-    "课程区与平台区各应有一个提炼建议入口",
+    await courseButton.count(),
+    1,
+    "课程区应有「生成教学文档优化建议」入口",
+  );
+  assert.equal(
+    await platformButton.count(),
+    1,
+    "平台区应有「生成平台修改建议文档」入口",
   );
 
-  // 课程区：点击 → 等模型跑完（按钮文案变成「重新提炼」）
-  await adviseButtons.nth(0).click();
-  // 不抓 loading 文本：模型很快时它可能一闪而过，等终态更稳。
-  const courseDone = page.getByRole("button", { name: "重新提炼" }).nth(0);
-  await courseDone.waitFor({ timeout: TIMEOUT });
+  // 课程区：点击 → 模型跑完 → 直接触发下载
+  const [courseDownload] = await Promise.all([
+    page.waitForEvent("download", { timeout: TIMEOUT }),
+    courseButton.click(),
+  ]);
+  await page
+    .getByRole("button", { name: "重新生成" })
+    .nth(0)
+    .waitFor({ timeout: TIMEOUT });
+
+  const courseFile = courseDownload.suggestedFilename();
+  assert.match(
+    courseFile,
+    /^教学文档优化建议-\d{4}-\d{2}-\d{2}\.md$/,
+    `课程文档文件名不对：${courseFile}`,
+  );
+  const courseText = readFileSync(await courseDownload.path(), "utf8");
+  assert.ok(
+    courseText.startsWith("# 教学文档优化建议\n"),
+    "课程文档没有以《教学文档优化建议》标题开头",
+  );
+  assert.ok(courseText.includes("## 背景"), "课程文档缺少背景");
+  assert.ok(courseText.includes("## 建议清单"), "课程文档缺少建议清单");
+  assert.ok(courseText.includes("- 优先级："), "课程文档缺少优先级");
+  assert.ok(courseText.includes("- 目标："), "课程文档缺少落地目标");
+  assert.ok(courseText.includes("- 依据："), "课程文档缺少评论依据");
+  assert.ok(courseText.includes("## 材料来源"), "课程文档缺少材料来源");
 
   const bodyAfterCourse = await page.locator("body").innerText();
   assert.ok(
-    bodyAfterCourse.includes("模型提炼的优化建议"),
-    "课程区没有出现建议区",
+    bodyAfterCourse.includes("已生成并触发下载"),
+    "课程区没有出现下载回执",
   );
-  assert.ok(bodyAfterCourse.includes("目标："), "建议缺少落地目标");
-  assert.ok(bodyAfterCourse.includes("依据："), "建议缺少评论依据");
-  assert.ok(bodyAfterCourse.includes("优先级"), "建议缺少优先级");
+  assert.ok(
+    bodyAfterCourse.includes(courseFile),
+    "下载回执里没有出现课程文档文件名",
+  );
+  // 文档正文不应出现在页面上
+  assert.ok(
+    !bodyAfterCourse.includes("建议清单"),
+    "文档正文不应在页面内展示（出现了「建议清单」）",
+  );
+  assert.ok(
+    !bodyAfterCourse.includes("材料来源"),
+    "文档正文不应在页面内展示（出现了「材料来源」）",
+  );
   const courseFallback = bodyAfterCourse.includes("规则兜底");
 
-  // 平台区：课程按钮已变成「重新提炼」，剩下的「让 Agent 提炼建议」就是平台卡
-  await page.getByRole("button", { name: /让 Agent 提炼建议/ }).click();
+  // 平台区：点击 → 模型跑完 → 直接触发下载
+  const [platformDownload] = await Promise.all([
+    page.waitForEvent("download", { timeout: TIMEOUT }),
+    platformButton.click(),
+  ]);
   await page
-    .getByRole("button", { name: "重新提炼" })
+    .getByRole("button", { name: "重新生成" })
     .nth(1)
     .waitFor({ timeout: TIMEOUT });
+  const platformFile = platformDownload.suggestedFilename();
+  assert.match(
+    platformFile,
+    /^平台修改建议文档-\d{4}-\d{2}-\d{2}\.md$/,
+    `平台文档文件名不对：${platformFile}`,
+  );
+  const platformText = readFileSync(await platformDownload.path(), "utf8");
+  assert.ok(
+    platformText.startsWith("# 平台修改建议文档\n"),
+    "平台文档没有以《平台修改建议文档》标题开头",
+  );
+  assert.ok(platformText.includes("## 建议清单"), "平台文档缺少建议清单");
+  assert.ok(platformText.includes("## 材料来源"), "平台文档缺少材料来源");
+
   const bodyAfterPlatform = await page.locator("body").innerText();
+  assert.ok(
+    bodyAfterPlatform.includes(platformFile),
+    "下载回执里没有出现平台文档文件名",
+  );
   const platformFallback = bodyAfterPlatform.includes("规则兜底");
 
   // 两个分区的 API 响应各自可核对
@@ -104,7 +169,7 @@ try {
       .map((entry) => entry.name)
       .filter((name) => name.includes("/api/forum/digest/advice")),
   );
-  assert.ok(courseAdvice.length >= 2, "应发出两次提炼建议请求");
+  assert.ok(courseAdvice.length >= 2, "应发出两次生成建议文档请求");
 
   await page.screenshot({
     path: `${SHOT_DIR}/digest-advice.png`,
