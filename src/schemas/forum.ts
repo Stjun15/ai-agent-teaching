@@ -153,6 +153,8 @@ export interface ForumComment {
   upvotes: number;
   /** 当前登录学生是否已赞。 */
   voted: boolean;
+  /** 当前登录学生是否是作者（只有作者能删自己的评论）。 */
+  canDelete: boolean;
   createdAt: string;
 }
 
@@ -164,6 +166,8 @@ export interface ForumAnswer {
   upvotes: number;
   /** 当前登录学生是否已赞。 */
   voted: boolean;
+  /** 当前登录学生是否是作者（只有作者能删自己的回答）。 */
+  canDelete: boolean;
   createdAt: string;
   /** 这条回答下的评论（按时间正序，含楼中楼回复）。 */
   comments: ForumComment[];
@@ -173,6 +177,17 @@ export interface ForumCommentVoteResult {
   commentId: string;
   upvotes: number;
   voted: boolean;
+}
+
+/** 删除评论的结果：`deletedIds` 含被删评论本身与其下全部回复（删顶层时级联）。 */
+export interface ForumCommentDeleteResult {
+  deletedIds: string[];
+}
+
+/** 删除回答的结果：连带清掉其下全部评论（含回复），`deletedCommentIds` 供前端清理状态。 */
+export interface ForumAnswerDeleteResult {
+  answerId: string;
+  deletedCommentIds: string[];
 }
 
 export interface ForumQuestionDetail extends Omit<

@@ -82,7 +82,7 @@ function mapSummary(row: QuestionRow): ForumQuestionSummary {
   };
 }
 
-function mapAnswer(row: Row): ForumAnswer {
+function mapAnswer(row: Row, viewerId: string): ForumAnswer {
   return {
     id: asString(row.id),
     authorName: asString(row.author_name),
@@ -90,12 +90,14 @@ function mapAnswer(row: Row): ForumAnswer {
     images: [],
     upvotes: asNumber(row.upvotes),
     voted: asBool(row.voted),
+    // author_id 不下发到前端，只折算成「当前查看者能否删除」。
+    canDelete: asString(row.author_id) === viewerId,
     createdAt: asString(row.created_at),
     comments: [],
   };
 }
 
-function mapComment(row: Row): ForumComment {
+function mapComment(row: Row, viewerId: string): ForumComment {
   return {
     id: asString(row.id),
     answerId: asString(row.answer_id),
@@ -104,6 +106,8 @@ function mapComment(row: Row): ForumComment {
     body: asString(row.body),
     upvotes: asNumber(row.upvotes),
     voted: asBool(row.voted),
+    // author_id 不下发到前端，只折算成「当前查看者能否删除」。
+    canDelete: asString(row.author_id) === viewerId,
     createdAt: asString(row.created_at),
   };
 }
@@ -146,6 +150,18 @@ export interface ForumCommentSeed {
   parentId?: string | null;
   body: string;
 }
+
+/** 删除评论的结果：不存在 / 不是作者 / 已删除（附被删 id 列表）。 */
+export type DeleteForumCommentOutcome =
+  | { status: "deleted"; deletedIds: string[] }
+  | { status: "not_found" }
+  | { status: "forbidden" };
+
+/** 删除回答的结果：不存在 / 不是作者 / 已删除（附被连带清掉的评论 id）。 */
+export type DeleteForumAnswerOutcome =
+  | { status: "deleted"; answerId: string; deletedCommentIds: string[] }
+  | { status: "not_found" }
+  | { status: "forbidden" };
 
 export const forumDb = {
   /**
@@ -246,7 +262,7 @@ export const forumDb = {
       : [];
     const commentsByAnswer = new Map<string, ForumComment[]>();
     for (const row of commentRows) {
-      const comment = mapComment(row);
+      const comment = mapComment(row, viewerId);
       const list = commentsByAnswer.get(comment.answerId) ?? [];
       list.push(comment);
       commentsByAnswer.set(comment.answerId, list);
@@ -269,7 +285,7 @@ export const forumDb = {
       body: asString(row.body),
       images: forumImageDb.listByQuestion(id),
       answers: answers.map((answer) => ({
-        ...mapAnswer(answer),
+        ...mapAnswer(answer, viewerId),
         images: answerImages.get(asString(answer.id)) ?? [],
         comments: commentsByAnswer.get(asString(answer.id)) ?? [],
       })),
@@ -377,6 +393,7 @@ export const forumDb = {
       images,
       upvotes: 0,
       voted: false,
+      canDelete: true,
       createdAt: now,
       comments: [],
     };
@@ -433,8 +450,58 @@ export const forumDb = {
       body: seed.body,
       upvotes: 0,
       voted: false,
+      canDelete: true,
       createdAt: now,
     };
+  },
+
+  /**
+   * 删除评论：只有作者能删。删顶层评论时连同其下全部回复一起删（两层结构，
+   * 回复依附于顶层，留下孤儿回复只会让讨论断章取义），投票行同步清理。
+   * 返回被删的 id 列表，前端据此做局部更新，不用整页重拉。
+   */
+  async deleteComment(
+    commentId: string,
+    studentId: string,
+  ): Promise<DeleteForumCommentOutcome> {
+    const db = getDb();
+    db.exec("BEGIN");
+    try {
+      const row = db
+        .prepare(
+          "SELECT id, parent_id, author_id FROM forum_comments WHERE id = ?",
+        )
+        .get(commentId) as
+        { id: string; parent_id: string | null; author_id: string } | undefined;
+      if (!row) {
+        db.exec("ROLLBACK");
+        return { status: "not_found" };
+      }
+      if (asString(row.author_id) !== studentId) {
+        db.exec("ROLLBACK");
+        return { status: "forbidden" };
+      }
+
+      const replies = db
+        .prepare("SELECT id FROM forum_comments WHERE parent_id = ?")
+        .all(commentId) as Row[];
+      const deletedIds = [commentId, ...replies.map((r) => asString(r.id))];
+
+      // 显式按依赖顺序删（投票行 → 回复 → 评论本身），不依赖连接是否开启外键级联。
+      const removeVotes = db.prepare(
+        "DELETE FROM forum_comment_votes WHERE comment_id = ?",
+      );
+      for (const id of deletedIds) removeVotes.run(id);
+      db.prepare("DELETE FROM forum_comments WHERE parent_id = ?").run(
+        commentId,
+      );
+      db.prepare("DELETE FROM forum_comments WHERE id = ?").run(commentId);
+      db.exec("COMMIT");
+      return { status: "deleted", deletedIds };
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
   },
 
   /**
@@ -487,6 +554,54 @@ export const forumDb = {
         upvotes: asNumber(updated.upvotes),
         voted: !existing,
       };
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  },
+
+  /**
+   * 删除回答：只有作者能删。回答下的评论（含楼中楼回复）、评论赞同、
+   * 回答赞同与回答图片一并清理 —— 否则会留下挂不到任何回答上的孤儿行。
+   * 返回被连带删掉的评论 id，前端据此收起指向这些评论的回复框。
+   */
+  async deleteAnswer(
+    answerId: string,
+    studentId: string,
+  ): Promise<DeleteForumAnswerOutcome> {
+    const db = getDb();
+    db.exec("BEGIN");
+    try {
+      const row = db
+        .prepare("SELECT id, author_id FROM forum_answers WHERE id = ?")
+        .get(answerId) as { id: string; author_id: string } | undefined;
+      if (!row) {
+        db.exec("ROLLBACK");
+        return { status: "not_found" };
+      }
+      if (asString(row.author_id) !== studentId) {
+        db.exec("ROLLBACK");
+        return { status: "forbidden" };
+      }
+
+      const commentRows = db
+        .prepare("SELECT id FROM forum_comments WHERE answer_id = ?")
+        .all(answerId) as Row[];
+      const deletedCommentIds = commentRows.map((item) => asString(item.id));
+
+      // 显式按依赖顺序删：评论赞同 → 评论（自引用级联）→ 回答赞同 → 图片 → 回答本身。
+      const removeCommentVotes = db.prepare(
+        "DELETE FROM forum_comment_votes WHERE comment_id = ?",
+      );
+      for (const id of deletedCommentIds) removeCommentVotes.run(id);
+      db.prepare("DELETE FROM forum_comments WHERE answer_id = ?").run(
+        answerId,
+      );
+      db.prepare("DELETE FROM forum_votes WHERE answer_id = ?").run(answerId);
+      db.prepare("DELETE FROM forum_images WHERE answer_id = ?").run(answerId);
+      db.prepare("DELETE FROM forum_answers WHERE id = ?").run(answerId);
+      db.exec("COMMIT");
+      return { status: "deleted", answerId, deletedCommentIds };
     } catch (error) {
       db.exec("ROLLBACK");
       throw error;

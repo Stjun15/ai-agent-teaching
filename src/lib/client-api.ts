@@ -80,7 +80,7 @@ export interface TimedResult<T> {
  * 占着连接、等模型返回，是白白烧 token。
  */
 async function request<T>(
-  method: "GET" | "POST" | "PUT",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
   signal?: AbortSignal,
@@ -166,6 +166,14 @@ export async function apiPut<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   return (await request<T>("PUT", path, body, signal)).data;
+}
+
+/** 删除资源。目前用于删除自己发的论坛评论；响应体是 JSON（如被删 id 列表）。 */
+export async function apiDelete<T>(
+  path: string,
+  signal?: AbortSignal,
+): Promise<T> {
+  return (await request<T>("DELETE", path, undefined, signal)).data;
 }
 
 /**
