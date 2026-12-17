@@ -18,17 +18,20 @@ import {
   MessageCircle,
   RefreshCw,
   ThumbsUp,
+  Trash2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { ApiError, apiGet, apiPost } from "@/lib/client-api";
+import { ApiError, apiDelete, apiGet, apiPost } from "@/lib/client-api";
 import { forumDisplayTitle, forumRelativeTime } from "@/lib/forum-view";
 import { isAbortError } from "@/lib/sse";
 import { cn } from "@/lib/utils";
 import {
   FORUM_AREA_LABELS,
   type ForumAnswer,
+  type ForumAnswerDeleteResult,
   type ForumComment,
+  type ForumCommentDeleteResult,
   type ForumCommentVoteResult,
   type ForumQuestionDetail,
   type ForumVoteResult,
@@ -64,6 +67,9 @@ export function QuestionDetail({
   const [submitting, setSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState("");
   const [votingId, setVotingId] = React.useState<string | null>(null);
+  const [answerDeletingId, setAnswerDeletingId] = React.useState<string | null>(
+    null,
+  );
 
   // 评论区：每个回答独立展开；草稿按「回答 id + 父评论 id」存放，
   // 保证切到另一个回答或另一条回复时，已写的一半不会串到别处。
@@ -82,6 +88,9 @@ export function QuestionDetail({
   const [commentVotingId, setCommentVotingId] = React.useState<string | null>(
     null,
   );
+  const [commentDeletingId, setCommentDeletingId] = React.useState<
+    string | null
+  >(null);
   const [commentError, setCommentError] = React.useState("");
 
   const load = React.useCallback(
@@ -260,6 +269,95 @@ export function QuestionDetail({
       setCommentError(toApiError(cause).message);
     } finally {
       setCommentVotingId(null);
+    }
+  };
+
+  /** 删除自己的回答（含其下评论与赞同），先确认再发请求。 */
+  const removeAnswer = async (answerId: string, commentCount: number) => {
+    if (answerDeletingId) return;
+    const confirmed = window.confirm(
+      commentCount > 0
+        ? `删除这条回答？它下面的 ${commentCount} 条评论也会一起删除，且无法恢复。`
+        : "删除这条回答？删除后无法恢复。",
+    );
+    if (!confirmed) return;
+    setAnswerDeletingId(answerId);
+    setFormError("");
+    try {
+      const result = await apiDelete<ForumAnswerDeleteResult>(
+        `/api/forum/answers/${answerId}`,
+      );
+      const removedComments = new Set(result.deletedCommentIds);
+      setState((current) =>
+        current.status === "ready"
+          ? {
+              status: "ready",
+              data: {
+                ...current.data,
+                answerCount: Math.max(0, current.data.answerCount - 1),
+                answers: current.data.answers.filter(
+                  (answer) => answer.id !== result.answerId,
+                ),
+              },
+            }
+          : current,
+      );
+      setOpenComments((current) =>
+        current === result.answerId ? null : current,
+      );
+      setReplyTo((current) =>
+        current &&
+        (current.answerId === result.answerId ||
+          removedComments.has(current.commentId))
+          ? null
+          : current,
+      );
+    } catch (cause) {
+      setFormError(toApiError(cause).message);
+    } finally {
+      setAnswerDeletingId(null);
+    }
+  };
+
+  /** 删除自己的评论（或回复）。删顶层评论会连同其下回复一起删，先确认再发请求。 */
+  const removeComment = async (commentId: string, hasReplies: boolean) => {
+    if (commentDeletingId) return;
+    const confirmed = window.confirm(
+      hasReplies
+        ? "删除这条评论？它下面的回复也会一起删除，且无法恢复。"
+        : "删除这条评论？删除后无法恢复。",
+    );
+    if (!confirmed) return;
+    setCommentDeletingId(commentId);
+    setCommentError("");
+    try {
+      const result = await apiDelete<ForumCommentDeleteResult>(
+        `/api/forum/comments/${commentId}`,
+      );
+      const removed = new Set(result.deletedIds);
+      setState((current) =>
+        current.status === "ready"
+          ? {
+              status: "ready",
+              data: {
+                ...current.data,
+                answers: current.data.answers.map((answer) => ({
+                  ...answer,
+                  comments: answer.comments.filter(
+                    (comment) => !removed.has(comment.id),
+                  ),
+                })),
+              },
+            }
+          : current,
+      );
+      setReplyTo((current) =>
+        current && removed.has(current.commentId) ? null : current,
+      );
+    } catch (cause) {
+      setCommentError(toApiError(cause).message);
+    } finally {
+      setCommentDeletingId(null);
     }
   };
 
@@ -457,6 +555,25 @@ export function QuestionDetail({
                             <MessageCircle className="size-3.5" />
                             评论 · {answer.comments.length}
                           </button>
+                          {answer.canDelete ? (
+                            <button
+                              type="button"
+                              disabled={answerDeletingId === answer.id}
+                              aria-label={`删除 ${answer.authorName} 的回答`}
+                              onClick={() =>
+                                void removeAnswer(
+                                  answer.id,
+                                  answer.comments.length,
+                                )
+                              }
+                              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-rule px-3 py-1.5 text-sm text-muted-foreground transition-all hover:border-danger/30 hover:bg-danger-soft hover:text-danger-ink active:scale-95 disabled:opacity-50 sm:min-h-0"
+                            >
+                              <Trash2 className="size-3.5" />
+                              {answerDeletingId === answer.id
+                                ? "删除中…"
+                                : "删除"}
+                            </button>
+                          ) : null}
                         </div>
 
                         {open ? (
@@ -527,6 +644,27 @@ export function QuestionDetail({
                                             <CornerDownRight className="size-3.5" />
                                             回复
                                           </button>
+                                          {comment.canDelete ? (
+                                            <button
+                                              type="button"
+                                              disabled={
+                                                commentDeletingId === comment.id
+                                              }
+                                              aria-label={`删除 ${comment.authorName} 的评论`}
+                                              onClick={() =>
+                                                void removeComment(
+                                                  comment.id,
+                                                  replies.length > 0,
+                                                )
+                                              }
+                                              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground transition-all hover:text-danger-ink active:scale-95 disabled:opacity-50 sm:min-h-0"
+                                            >
+                                              <Trash2 className="size-3.5" />
+                                              {commentDeletingId === comment.id
+                                                ? "删除中…"
+                                                : "删除"}
+                                            </button>
+                                          ) : null}
                                         </div>
                                       </div>
                                       <p className="mt-1 text-15 leading-relaxed whitespace-pre-wrap text-foreground">
@@ -547,28 +685,54 @@ export function QuestionDetail({
                                                     )}
                                                   </span>
                                                 </p>
-                                                <button
-                                                  type="button"
-                                                  disabled={
-                                                    commentVotingId === reply.id
-                                                  }
-                                                  aria-pressed={reply.voted}
-                                                  aria-label={`赞同 ${reply.authorName} 的回复`}
-                                                  onClick={() =>
-                                                    void toggleCommentVote(
-                                                      reply.id,
-                                                    )
-                                                  }
-                                                  className={cn(
-                                                    "inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-sm transition-colors disabled:opacity-50 sm:min-h-0",
-                                                    reply.voted
-                                                      ? "font-medium text-primary-ink"
-                                                      : "text-muted-foreground hover:text-primary-ink",
-                                                  )}
-                                                >
-                                                  <ThumbsUp className="size-3.5" />
-                                                  {reply.upvotes}
-                                                </button>
+                                                <div className="flex shrink-0 items-center gap-1">
+                                                  <button
+                                                    type="button"
+                                                    disabled={
+                                                      commentVotingId ===
+                                                      reply.id
+                                                    }
+                                                    aria-pressed={reply.voted}
+                                                    aria-label={`赞同 ${reply.authorName} 的回复`}
+                                                    onClick={() =>
+                                                      void toggleCommentVote(
+                                                        reply.id,
+                                                      )
+                                                    }
+                                                    className={cn(
+                                                      "inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-sm transition-colors disabled:opacity-50 sm:min-h-0",
+                                                      reply.voted
+                                                        ? "font-medium text-primary-ink"
+                                                        : "text-muted-foreground hover:text-primary-ink",
+                                                    )}
+                                                  >
+                                                    <ThumbsUp className="size-3.5" />
+                                                    {reply.upvotes}
+                                                  </button>
+                                                  {reply.canDelete ? (
+                                                    <button
+                                                      type="button"
+                                                      disabled={
+                                                        commentDeletingId ===
+                                                        reply.id
+                                                      }
+                                                      aria-label={`删除 ${reply.authorName} 的回复`}
+                                                      onClick={() =>
+                                                        void removeComment(
+                                                          reply.id,
+                                                          false,
+                                                        )
+                                                      }
+                                                      className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-sm text-muted-foreground transition-all hover:text-danger-ink active:scale-95 disabled:opacity-50 sm:min-h-0"
+                                                    >
+                                                      <Trash2 className="size-3.5" />
+                                                      {commentDeletingId ===
+                                                      reply.id
+                                                        ? "删除中…"
+                                                        : "删除"}
+                                                    </button>
+                                                  ) : null}
+                                                </div>
                                               </div>
                                               <p className="mt-1 text-15 leading-relaxed whitespace-pre-wrap text-foreground">
                                                 {reply.body}
