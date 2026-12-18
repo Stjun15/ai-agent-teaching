@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * 评论精选演示页
+ * 平台进化演示页
  *
- * 三块内容：规则口径、抓取漏斗、两个分区的精选卡。
+ * 三块内容：规则口径、抓取漏斗、两个分区的进化卡。
  * 「筛选过程」不是一句装饰文案 —— 每张卡都列出按赞数排序的前 3 条候选，
  * 并标出哪一条被选中，评审可以直接对照规则复核结果。
  */
@@ -36,10 +36,12 @@ import {
   ADVICE_DOC_TITLES,
   type DigestArea,
   type DigestEntry,
+  type DigestFeedbackRecord,
+  type DigestFeedbackResponse,
+  type DigestFeedbackSummary,
   type DigestHighlight,
   type ForumAdviceResponse,
   type ForumDigestResponse,
-  type IngestForumDigestResponse,
 } from "@/schemas";
 
 type ViewState =
@@ -64,11 +66,6 @@ export function DigestView() {
   const [attempt, setAttempt] = React.useState(0);
   const [force, setForce] = React.useState(false);
   const [elapsedMs, setElapsedMs] = React.useState<number | null>(null);
-  const [ingesting, setIngesting] = React.useState<DigestArea | null>(null);
-  const [ingested, setIngested] = React.useState<
-    Partial<Record<DigestArea, string>>
-  >({});
-  const [ingestError, setIngestError] = React.useState<string | null>(null);
   const [advice, setAdvice] = React.useState<
     Partial<Record<DigestArea, ForumAdviceResponse>>
   >({});
@@ -76,6 +73,13 @@ export function DigestView() {
   const [adviceError, setAdviceError] = React.useState<string | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
   const [refreshError, setRefreshError] = React.useState<string | null>(null);
+  const [feedback, setFeedback] = React.useState<
+    Partial<Record<DigestArea, DigestFeedbackRecord>>
+  >({});
+  const [archived, setArchived] = React.useState<
+    Partial<Record<DigestArea, string>>
+  >({});
+  const [feedbackError, setFeedbackError] = React.useState<string | null>(null);
 
   const run = React.useCallback(
     (signal: AbortSignal, refresh: boolean): Promise<void> => {
@@ -119,7 +123,6 @@ export function DigestView() {
   const refresh = React.useCallback(() => {
     setRefreshing(true);
     setRefreshError(null);
-    setIngestError(null);
     // 首次加载失败后的重试回到骨架屏；已有内容时原地刷新，不闪屏。
     setState((current) =>
       current.status === "error" ? { status: "loading" } : current,
@@ -127,22 +130,6 @@ export function DigestView() {
     setForce(true);
     setAttempt((value) => value + 1);
   }, []);
-
-  const archive = async (kind: DigestArea): Promise<void> => {
-    setIngesting(kind);
-    setIngestError(null);
-    try {
-      const result = await apiPost<IngestForumDigestResponse>(
-        "/api/forum/digest",
-        { kind },
-      );
-      setIngested((current) => ({ ...current, [kind]: result.target }));
-    } catch (cause) {
-      setIngestError(toApiError(cause).message);
-    } finally {
-      setIngesting(null);
-    }
-  };
 
   const advise = async (kind: DigestArea): Promise<void> => {
     setAdvising(kind);
@@ -161,6 +148,41 @@ export function DigestView() {
       setAdviceError(toApiError(cause).message);
     } finally {
       setAdvising(null);
+    }
+  };
+
+  const submitFeedback = async (
+    kind: DigestArea,
+    status: "adopted" | "rejected",
+    entry: DigestEntry,
+    advice: ForumAdviceResponse,
+  ): Promise<void> => {
+    setFeedbackError(null);
+    const first = advice.advice?.suggestions[0];
+    try {
+      const result = await apiPost<DigestFeedbackResponse>(
+        "/api/forum/digest/feedback",
+        {
+          kind,
+          answerId: entry.id,
+          questionId: entry.questionId,
+          status,
+          suggestionTitle: first?.title ?? ADVICE_DOC_TITLES[kind],
+          target: first?.target ?? entry.questionTitle,
+        },
+      );
+      setFeedback((current) => ({ ...current, [kind]: result.record }));
+      if (result.archive) {
+        setArchived((current) => ({
+          ...current,
+          [kind]: result.archive!.target,
+        }));
+      }
+      // 服务端已清缓存，重新拉一次预览：统计、规则回显与同赞判据都要刷新。
+      // refresh=false 保留已生成的建议，不会把下载回执清掉。
+      void run(new AbortController().signal, false);
+    } catch (cause) {
+      setFeedbackError(toApiError(cause).message);
     }
   };
 
@@ -237,36 +259,56 @@ export function DigestView() {
           digest={digest}
           kind="course"
           highlight={digest.highlights.course}
-          archivedAt={ingested.course}
-          ingesting={ingesting === "course"}
-          onArchive={() => void archive("course")}
+          archivedAt={archived.course}
           advice={advice.course}
           advising={advising === "course"}
           onAdvise={() => void advise("course")}
+          feedback={feedback.course}
+          feedbackSummary={digest.feedback.course}
+          onFeedback={(status) =>
+            advice.course && digest.highlights.course.entry
+              ? void submitFeedback(
+                  "course",
+                  status,
+                  digest.highlights.course.entry,
+                  advice.course,
+                )
+              : undefined
+          }
         />
         <HighlightCard
           digest={digest}
           kind="platform"
           highlight={digest.highlights.platform}
-          archivedAt={ingested.platform}
-          ingesting={ingesting === "platform"}
-          onArchive={() => void archive("platform")}
+          archivedAt={archived.platform}
           advice={advice.platform}
           advising={advising === "platform"}
           onAdvise={() => void advise("platform")}
+          feedback={feedback.platform}
+          feedbackSummary={digest.feedback.platform}
+          onFeedback={(status) =>
+            advice.platform && digest.highlights.platform.entry
+              ? void submitFeedback(
+                  "platform",
+                  status,
+                  digest.highlights.platform.entry,
+                  advice.platform,
+                )
+              : undefined
+          }
         />
       </div>
 
-      {ingestError ? (
-        <p className="flex items-start gap-2 text-15 text-destructive-ink">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          {ingestError}
-        </p>
-      ) : null}
       {adviceError ? (
         <p className="flex items-start gap-2 text-15 text-destructive-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           生成建议文档失败：{adviceError}
+        </p>
+      ) : null}
+      {feedbackError ? (
+        <p className="flex items-start gap-2 text-15 text-destructive-ink">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          记录采纳反馈失败：{feedbackError}
         </p>
       ) : null}
     </div>
@@ -304,11 +346,11 @@ function RulesCard({ digest }: { digest: ForumDigestResponse }) {
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">课程精选用途</dt>
+          <dt className="text-muted-foreground">课程进化用途</dt>
           <dd className="mt-0.5">{rules.courseLabel}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">平台精选用途</dt>
+          <dt className="text-muted-foreground">平台进化用途</dt>
           <dd className="mt-0.5">{rules.platformLabel}（不进入教学文档）</dd>
         </div>
         <div>
@@ -394,21 +436,23 @@ function HighlightCard({
   kind,
   highlight,
   archivedAt,
-  ingesting,
-  onArchive,
   advice,
   advising,
   onAdvise,
+  feedback,
+  feedbackSummary,
+  onFeedback,
 }: {
   digest: ForumDigestResponse;
   kind: DigestArea;
   highlight: DigestHighlight;
   archivedAt?: string;
-  ingesting: boolean;
-  onArchive: () => void;
   advice?: ForumAdviceResponse;
   advising: boolean;
   onAdvise: () => void;
+  feedback?: DigestFeedbackRecord;
+  feedbackSummary: DigestFeedbackSummary;
+  onFeedback: (status: "adopted" | "rejected") => void;
 }) {
   const isCourse = kind === "course";
   const icon = isCourse ? (
@@ -416,11 +460,11 @@ function HighlightCard({
   ) : (
     <Wrench className="size-4 text-primary-ink" />
   );
-  const label = isCourse ? "课程精选评论" : "平台精选评论";
+  const label = isCourse ? "课程进化" : "平台进化";
   const docTitle = ADVICE_DOC_TITLES[kind];
   const note = isCourse
-    ? "加入后写入知识库，标记为教学文档备选；需人工审阅才会进入正式讲稿。"
-    : "加入后作为平台改进参考归档；不进入教学文档。";
+    ? "采纳后写入知识库，标记为教学文档备选；需人工审阅才会进入正式讲稿。"
+    : "采纳后作为平台改进参考归档；不进入教学文档。";
 
   return (
     <Card className="px-5">
@@ -511,7 +555,7 @@ function HighlightCard({
           </p>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">
-            点击下面按钮，Agent 会阅读这条精选评论，直接生成《{docTitle}
+            点击下面按钮，Agent 会阅读这条入选回复，直接生成《{docTitle}
             》文件并触发浏览器下载（不在页面内展示正文）。
           </p>
         )}
@@ -533,32 +577,47 @@ function HighlightCard({
                 ? "生成教学文档优化建议"
                 : "生成平台修改建议文档"}
         </Button>
+
+        <div className="mt-3 border-t border-rule pt-3">
+          <p className="text-sm font-medium">这份建议被采纳了吗？</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            采纳反馈会在下次抓取时影响同赞候选的排序——这是数据飞轮的回流信号。
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={feedback?.status === "adopted" ? "default" : "outline"}
+              disabled={!advice || !highlight.entry}
+              onClick={() => onFeedback("adopted")}
+            >
+              已采纳
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={feedback?.status === "rejected" ? "default" : "outline"}
+              disabled={!advice || !highlight.entry}
+              onClick={() => onFeedback("rejected")}
+            >
+              未采纳
+            </Button>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              累计 {feedbackSummary.total} 条 · 采纳 {feedbackSummary.adopted} ·
+              未采纳 {feedbackSummary.rejected}
+            </span>
+          </div>
+        </div>
       </div>
 
       <div className="mt-auto flex flex-col gap-2 border-t border-rule pt-4">
         <p className="text-sm leading-relaxed text-muted-foreground">{note}</p>
-        <Button
-          type="button"
-          size="sm"
-          className="w-fit"
-          disabled={ingesting || !highlight.entry || Boolean(archivedAt)}
-          onClick={onArchive}
-        >
-          <BookOpen className="size-4" />
-          {ingesting
-            ? "归档中…"
-            : archivedAt
-              ? "已归档"
-              : isCourse
-                ? "加入教学文档备选"
-                : "加入知识库"}
-        </Button>
         {archivedAt ? (
           <p
             role="status"
             className="flex items-center gap-1.5 text-sm text-ok-ink"
           >
-            已归档至 <code className="text-xs">{archivedAt}</code>
+            已采纳的条目已归档至 <code className="text-xs">{archivedAt}</code>
           </p>
         ) : null}
         <span className="text-xs text-muted-foreground">
