@@ -16,6 +16,7 @@ export * from "./error";
 export * from "./forum";
 export * from "./forum-advice";
 export * from "./forum-digest";
+export * from "./forum-feedback";
 export * from "./plan";
 export * from "./report";
 export * from "./sse";
