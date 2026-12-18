@@ -39,4 +39,26 @@ describe("点评维度聚合", () => {
 
     expect(summary.map((item) => item.name)).toEqual(["a", "b"]);
   });
+
+  it("整行 0~5 的历史种子维度按 ×20 归一化，不再显示成 /100 低分", () => {
+    const summary = summarizeDimensions([
+      {
+        dimensions: [
+          { name: "上下文管理", score: 3 },
+          { name: "意图表达", score: 4 },
+        ],
+      },
+      {
+        dimensions: [
+          { name: "上下文管理", score: 2 },
+          { name: "意图表达", score: 4 },
+        ],
+      },
+    ]);
+
+    expect(summary).toEqual([
+      { name: "上下文管理", averageScore: 50, samples: 2 },
+      { name: "意图表达", averageScore: 80, samples: 2 },
+    ]);
+  });
 });

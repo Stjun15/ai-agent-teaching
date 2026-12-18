@@ -21,6 +21,15 @@
  * 纯函数、不 import 任何东西（与 `scores.ts` 同构），因此能脱离 Next 与数据库
  * 直接单测（`scripts/report-dimensions-spec.ts`）。聚合规则放在路由文件里的话，
  * 「空数组会不会污染平均分」这种事就只能靠浏览器点了才知道。
+ *
+ * 历史量纲兼容
+ * ------------
+ * `seed-auth-accounts.mjs` 曾把六项子能力的 **0~5 分**写进 `dimensions`
+ * （维度名也是「意图表达 / 上下文管理」这类），而报告页按 0~100 显示。
+ * 线上 test 账号因此一度出现「上下文管理 2.67 / 100」这种假低分。
+ * 这里按**整行**判断：一行里所有分数都在 0~5 时，视为旧量纲并 ×20 还原；
+ * 只要有一个分数 > 5 就按 0~100 处理。真实 rubric 给一张卷子所有维度都打
+ * ≤5/100 的概率可忽略，因此不会误伤真实点评；0 分仍如实保留（×20 还是 0）。
  */
 
 /** 一个维度在历次点评里的汇总。 */
@@ -42,6 +51,7 @@ export interface DimensionSample {
 /**
  * 汇总多次点评的维度。
  *
+/**
  * 三条规则，每一条都对应一个真实会犯的错：
  *
  * 1. **`score` 不是有限数就跳过**。历史里存在 `dimensions` 为空数组的行
@@ -49,7 +59,8 @@ export interface DimensionSample {
  *    会把「这个维度从没被评过」显示成「这个维度 0 分」—— 与「没数据不显示 0 分」
  *    是同一条纪律。
  * 2. **空维度名跳过**。模型偶尔给出空字符串，那不是「未命名维度」，是脏数据。
- * 3. **按样本数降序、同样本数按名字升序**。排序不稳定的话，刷新一次页面
+ * 3. **整行 0~5 的旧数据 ×20 归一化**，避免历史种子把子能力分显示成 /100 低分。
+ * 4. **按样本数降序、同样本数按名字升序**。排序不稳定的话，刷新一次页面
  *    维度条就换一次位置，看起来像数据在跳。
  */
 export function summarizeDimensions(
@@ -58,17 +69,26 @@ export function summarizeDimensions(
   const buckets = new Map<string, { sum: number; count: number }>();
 
   for (const prompt of prompts) {
+    const samples: { name: string; score: number }[] = [];
     for (const dimension of prompt.dimensions ?? []) {
       const name =
         typeof dimension?.name === "string" ? dimension.name.trim() : "";
       const score = dimension?.score;
       if (!name || typeof score !== "number" || !Number.isFinite(score))
         continue;
+      samples.push({ name, score });
+    }
+    if (samples.length === 0) continue;
 
-      const bucket = buckets.get(name) ?? { sum: 0, count: 0 };
-      bucket.sum += score;
+    // 整行都在 0~5 → 旧的子能力量纲，换算成 0~100 再进桶。
+    const legacyRow = samples.every(
+      (sample) => sample.score >= 0 && sample.score <= 5,
+    );
+    for (const sample of samples) {
+      const bucket = buckets.get(sample.name) ?? { sum: 0, count: 0 };
+      bucket.sum += legacyRow ? sample.score * 20 : sample.score;
       bucket.count += 1;
-      buckets.set(name, bucket);
+      buckets.set(sample.name, bucket);
     }
   }
 
