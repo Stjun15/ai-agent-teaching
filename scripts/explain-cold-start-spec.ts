@@ -299,7 +299,9 @@ test("MODULE_ID_RE：拒绝路径穿越", () => {
 // 3. /api/module-content 端点（需服务器运行）
 // ---------------------------------------------------------------------------
 
-const BASE = "http://localhost:3000";
+// 默认仍指 3000（历史验收口径）；本机若把 3000 让给别的项目，可用
+// TEST_BASE_URL 指到本仓库的 dev server，不必停别人的服务。
+const BASE = process.env.TEST_BASE_URL ?? "http://localhost:3000";
 
 test("/api/module-content：platform-replica 返回 200 + 正文", async () => {
   const res = await fetch(
