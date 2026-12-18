@@ -1,5 +1,5 @@
 /**
- * digest-acceptance.mjs —— 精选评论演示功能的浏览器级验收
+ * digest-acceptance.mjs —— 平台进化演示功能的浏览器级验收
  *
  * 证明五件事，任何一条不成立都说明「演示」不成立：
  *   1. 页面能跑起来并渲染规则卡、漏斗与两个分区的精选卡；
@@ -80,8 +80,8 @@ try {
   // A1 三块内容都在：规则卡、筛选过程、两张分区精选卡
   await page.getByRole("heading", { name: "规则可复现" }).waitFor();
   await page.getByRole("heading", { name: "筛选过程" }).waitFor();
-  await page.getByRole("heading", { name: "课程精选评论" }).waitFor();
-  await page.getByRole("heading", { name: "平台精选评论" }).waitFor();
+  await page.getByRole("heading", { name: "课程进化" }).waitFor();
+  await page.getByRole("heading", { name: "平台进化" }).waitFor();
 
   // A2 规则口径与接口一致，入选条目真的上了屏
   const bodyText = await page.locator("body").innerText();
@@ -117,34 +117,44 @@ try {
     page.getByRole("button", { name: "重新抓取" }).click(),
   ]);
   assert.equal(refreshResponse.status(), 200, "强制现算失败");
-  await page.getByRole("heading", { name: "课程精选评论" }).waitFor();
+  await page.getByRole("heading", { name: "课程进化" }).waitFor();
 
-  // A4 两个归档按钮都真的发出写请求并落盘，且用途标记正确
+  // A4 生成建议后点「已采纳」触发归档，两个区都落盘且用途标记正确
+  // 归档已合并进采纳反馈：页面不再有单独的「加入备选」按钮。
+  for (const [index, [, label]] of [
+    ["course", "生成教学文档优化建议"],
+    ["platform", "生成平台修改建议文档"],
+  ].entries()) {
+    await page.getByRole("button", { name: label }).click();
+    await page
+      .getByRole("button", { name: "重新生成" })
+      .nth(index)
+      .waitFor({ timeout: 120_000 });
+  }
+
   const [courseResponse] = await Promise.all([
     page.waitForResponse(
       (response) =>
-        response.url().includes("/api/forum/digest") &&
+        response.url().includes("/api/forum/digest/feedback") &&
         response.request().method() === "POST",
     ),
-    page.getByRole("button", { name: "加入教学文档备选" }).click(),
+    page.getByRole("button", { name: "已采纳" }).nth(0).click(),
   ]);
-  // 等这张卡自己的归档回执，而不是「已归档至」第一次出现 ——
-  // 那样会在课程归档完成时误判为平台也已归档。
   await page.getByText(/forum-highlight-course-/).waitFor({ timeout: 30_000 });
-  assert.equal(courseResponse.status(), 200, "课程归档请求失败");
+  assert.equal(courseResponse.status(), 200, "课程采纳归档请求失败");
 
   const [platformResponse] = await Promise.all([
     page.waitForResponse(
       (response) =>
-        response.url().includes("/api/forum/digest") &&
+        response.url().includes("/api/forum/digest/feedback") &&
         response.request().method() === "POST",
     ),
-    page.getByRole("button", { name: "加入知识库" }).click(),
+    page.getByRole("button", { name: "已采纳" }).nth(1).click(),
   ]);
   await page
     .getByText(/forum-highlight-platform-/)
     .waitFor({ timeout: 30_000 });
-  assert.equal(platformResponse.status(), 200, "平台归档请求失败");
+  assert.equal(platformResponse.status(), 200, "平台采纳归档请求失败");
 
   const after = listDigestFiles();
   const courseFile = after.find((name) => name.includes("course"));
@@ -195,7 +205,7 @@ try {
     `页面有运行时错误：${pageErrors.join(" | ")}`,
   );
   console.log(
-    `PASS 精选评论：课程 ${truth.highlights.course.entry.upvotes} 赞 / 平台 ${truth.highlights.platform.entry.upvotes} 赞；归档 ${courseFile} + ${platformFile}`,
+    `PASS 平台进化：课程 ${truth.highlights.course.entry.upvotes} 赞 / 平台 ${truth.highlights.platform.entry.upvotes} 赞；归档 ${courseFile} + ${platformFile}`,
   );
 } finally {
   await browser.close();
