@@ -1,5 +1,5 @@
 /**
- * advice-acceptance.mjs —— 「精选评论 → 建议文档」浏览器级验收
+ * advice-acceptance.mjs —— 「平台进化 → 建议文档」浏览器级验收
  *
  * 证明五件事：
  *   1. 课程卡出现「生成教学文档优化建议」、平台卡出现「生成平台修改建议文档」入口；
@@ -64,8 +64,8 @@ page.on("console", (message) => {
 
 try {
   await page.goto(`${APP_URL}/digest`, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "课程精选评论" }).waitFor();
-  await page.getByRole("heading", { name: "平台精选评论" }).waitFor();
+  await page.getByRole("heading", { name: "课程进化" }).waitFor();
+  await page.getByRole("heading", { name: "平台进化" }).waitFor();
 
   const courseButton = page.getByRole("button", {
     name: "生成教学文档优化建议",

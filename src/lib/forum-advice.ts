@@ -1,5 +1,5 @@
 /**
- * 精选评论 → 建议文档（演示用模型链路）
+ * 平台进化 → 建议文档（演示用模型链路）
  *
  * 设计
  * ----
@@ -22,6 +22,11 @@
  * 服务端从精选窗口现取后传入，不接受客户端自带文本，避免提示注入。
  */
 
+import {
+  FEEDBACK_EFFECT_LABELS,
+  FEEDBACK_STATUS_LABELS,
+  type HistoryAdvice,
+} from "@/schemas";
 import {
   ADVICE_DOC_TITLES,
   ADVICE_PRIORITY_LABELS,
@@ -54,7 +59,7 @@ interface AdvisorPrompt {
 
 const COURSE_PROMPT: AdvisorPrompt = {
   role: "教学文档优化顾问",
-  task: "阅读学生在课程讨论区的精选评论，提炼出能改进课程文档的具体建议，用于生成《教学文档优化建议》文档。",
+  task: "阅读学生在课程讨论区的入选回复，提炼出能改进课程文档的具体建议，用于生成《教学文档优化建议》文档。",
   targetRule:
     "target 必须落到具体对象：某一讲（如「第 3 讲 RAG 检索增强生成」）、某个概念页，或「全站术语表」。评论没指明讲次时写「课程通用」。",
   detailRule:
@@ -63,9 +68,9 @@ const COURSE_PROMPT: AdvisorPrompt = {
 
 const PLATFORM_PROMPT: AdvisorPrompt = {
   role: "平台体验优化顾问",
-  task: "阅读学生在平台讨论区的精选评论，提炼出能改进这个教学平台的具体建议，用于生成《平台修改建议文档》。",
+  task: "阅读学生在平台讨论区的入选回复，提炼出能改进这个教学平台的具体建议，用于生成《平台修改建议文档》。",
   targetRule:
-    "target 必须落到具体页面或功能：如「论坛页」「讲次学习页」「学习报告页」「登录流程」「精选演示页」。不要写「平台整体」这种空泛对象。",
+    "target 必须落到具体页面或功能：如「论坛页」「讲次学习页」「学习报告页」「登录流程」「平台进化演示页」。不要写「平台整体」这种空泛对象。",
   detailRule:
     "detail 必须是可执行动作（改哪个交互、加什么引导、补什么状态反馈、修哪类错误），禁止「提升用户体验」这类空话。",
 };
@@ -111,10 +116,22 @@ export function advisorSystemPrompt(kind: DigestArea): string {
 export function advisorUserMessage(
   kind: DigestArea,
   entry: DigestEntry,
+  history: readonly HistoryAdvice[] = [],
 ): string {
   const areaLabel = kind === "course" ? "课程讨论区" : "平台讨论区";
+  const historyLines = history.length
+    ? [
+        "",
+        "## 历史建议与采纳情况（最近 30 天，供你避免重复）",
+        ...history.map(
+          (item) =>
+            `- ${FEEDBACK_STATUS_LABELS[item.status]}${item.effect ? `（${FEEDBACK_EFFECT_LABELS[item.effect]}）` : ""}：${item.title} → 目标 ${item.target}`,
+        ),
+        "上面已经提过且被采纳的建议，这次不要原样重复；如果同类问题再次出现，请说明上次为什么没解决、这次改提什么。",
+      ]
+    : [];
   return [
-    `## 本次材料：${areaLabel}的精选评论`,
+    `## 本次材料：${areaLabel}的入选回复`,
     "",
     `- 所属问题：${entry.questionTitle}`,
     `- 评论作者：${entry.authorName}（${entry.upvotes} 赞）`,
@@ -123,6 +140,7 @@ export function advisorUserMessage(
     "",
     "评论正文：",
     entry.excerpt,
+    ...historyLines,
     "",
     "请按系统提示词的输出格式返回 JSON。",
   ].join("\n");
@@ -183,12 +201,18 @@ async function collectCompletion(options: {
 export async function deriveAdvice(options: {
   kind: DigestArea;
   entry: DigestEntry;
+  /** 最近 30 天的历史建议与采纳状态，注入用户消息避免重复提建议。 */
+  history?: readonly HistoryAdvice[];
   env?: DashScopeEnv;
   signal?: AbortSignal;
 }): Promise<ForumAdviceResult> {
   const started = Date.now();
   const systemPrompt = advisorSystemPrompt(options.kind);
-  const baseMessage = advisorUserMessage(options.kind, options.entry);
+  const baseMessage = advisorUserMessage(
+    options.kind,
+    options.entry,
+    options.history,
+  );
   const model = readDashScopeSettings(options.env).textModel;
 
   let rawText = "";
@@ -380,7 +404,7 @@ export function ruleBasedAdvice(
   }
 
   return {
-    summary: `（规则兜底，非模型输出）根据「${clip(entry.questionTitle, 40)}」下的精选评论，归纳出 ${suggestions.length} 条可核对的改进方向。`,
+    summary: `（规则兜底，非模型输出）根据「${clip(entry.questionTitle, 40)}」下的入选回复，归纳出 ${suggestions.length} 条可核对的改进方向。`,
     // 规则兜底没有「模型引用原句」可言，evidence 如实标成规则命中的片段。
     suggestions: suggestions.map((item) => ({
       ...item,
@@ -421,6 +445,7 @@ export function renderAdviceDocument(
   entry: DigestEntry,
   advice: ForumAdvice,
   meta: AdviceDocumentMeta,
+  history: readonly HistoryAdvice[] = [],
 ): AdviceDocument {
   const title = ADVICE_DOC_TITLES[kind];
   const date = meta.generatedAt.slice(0, 10);
@@ -428,7 +453,7 @@ export function renderAdviceDocument(
   const lines: string[] = [
     `# ${title}`,
     "",
-    `> 生成于 ${generatedAt} · 来源：${AREA_LABELS[kind]}最近七天精选评论`,
+    `> 生成于 ${generatedAt} · 来源：${AREA_LABELS[kind]}最近七天入选回复`,
   ];
   if (meta.usedFallback) {
     lines.push("> 注意：本次为规则兜底结果，不是模型输出。");
@@ -453,9 +478,22 @@ export function renderAdviceDocument(
     "",
     `- 分区：${AREA_LABELS[kind]}`,
     `- 所属问题：${oneLine(entry.questionTitle)}`,
-    `- 精选回复：${oneLine(entry.authorName)}（${entry.upvotes} 赞）`,
+    `- 入选回复：${oneLine(entry.authorName)}（${entry.upvotes} 赞）`,
     `- 原帖：${entry.href}`,
     "",
+  );
+
+  if (history.length) {
+    lines.push("## 历史建议与采纳情况", "");
+    for (const item of history) {
+      lines.push(
+        `- ${FEEDBACK_STATUS_LABELS[item.status]}${item.effect ? `（${FEEDBACK_EFFECT_LABELS[item.effect]}）` : ""}：${oneLine(item.title)} → ${oneLine(item.target)}（${item.createdAt.slice(0, 10)}）`,
+      );
+    }
+    lines.push("");
+  }
+
+  lines.push(
     "---",
     "",
     meta.usedFallback

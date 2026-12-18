@@ -1,5 +1,5 @@
 /**
- * POST /api/forum/digest/advice —— 从精选评论生成建议文档
+ * POST /api/forum/digest/advice —— 从平台进化的入选回复生成建议文档
  *
  * 演示链路
  * --------
@@ -16,7 +16,9 @@
  * （6 次/分钟），既不挡演示，也挡住脚本循环刷模型 token。
  */
 
+import { digestFeedbackDb } from "@/lib/db";
 import { jsonError } from "@/lib/api-error";
+import { feedbackSignalSince } from "@/lib/feedback-window";
 import { deriveAdvice, renderAdviceDocument } from "@/lib/forum-advice";
 import { collectDigest } from "@/lib/forum-digest-service";
 import { clientKeyFrom, enforceRateLimit } from "@/lib/security/rate-limit";
@@ -58,18 +60,29 @@ export async function POST(req: Request): Promise<Response> {
       );
     }
 
-    const result = await deriveAdvice({ kind, entry });
     const generatedAt = new Date().toISOString();
+    const history = await digestFeedbackDb.listRecent(
+      kind,
+      5,
+      feedbackSignalSince(Date.parse(generatedAt)),
+    );
+    const result = await deriveAdvice({ kind, entry, history });
     const document = result.advice
-      ? renderAdviceDocument(kind, entry, result.advice, {
-          generatedAt,
-          model: result.model,
-          usedFallback: result.usedFallback,
-          durationMs: result.durationMs,
-          tokens: result.tokens,
-          attempts: result.attempts,
-          ...(result.error === undefined ? {} : { error: result.error }),
-        })
+      ? renderAdviceDocument(
+          kind,
+          entry,
+          result.advice,
+          {
+            generatedAt,
+            model: result.model,
+            usedFallback: result.usedFallback,
+            durationMs: result.durationMs,
+            tokens: result.tokens,
+            attempts: result.attempts,
+            ...(result.error === undefined ? {} : { error: result.error }),
+          },
+          history,
+        )
       : null;
     const response: ForumAdviceResponse = {
       kind,
