@@ -23,8 +23,8 @@ interface ForumPageProps {
 const AREA_DESCRIPTIONS = {
   course: "按讲次整理的课程讨论。每一讲都有专属帖，也可以就具体问题另开提问。",
   platform:
-    "讨论这个平台本身：复刻校验、页面故障、功能建议。每周选出最高赞的回复作为平台精选。",
-  chat: "轻松一点，分享工具、踩坑和心情。这里的讨论不参与精选。",
+    "讨论这个平台本身：复刻校验、页面故障、功能建议。每周选出最高赞的回复作为平台进化的参考素材。",
+  chat: "轻松一点，分享工具、踩坑和心情。这里的讨论不参与进化。",
 } as const;
 
 /** 论坛首页。取数与交互都在客户端组件里，页面只负责标题与排版外壳。 */
@@ -75,7 +75,7 @@ export default async function ForumPage({ searchParams }: ForumPageProps) {
                 }
               >
                 <Sparkles className="size-4" />
-                评论精选
+                平台进化
               </Link>
             </Button>
           }

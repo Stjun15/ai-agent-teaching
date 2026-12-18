@@ -49,7 +49,7 @@ const raw: DigestRaw = {
   ],
 };
 
-describe("精选评论规则", () => {
+describe("平台进化规则", () => {
   it("窗口是七天滚动窗口", () => {
     expect(DIGEST_WINDOW_HOURS).toBe(168);
     expect(digestSince(NOW)).toBe("2026-12-01T12:00:00.000Z");
@@ -125,13 +125,13 @@ describe("精选评论规则", () => {
     const digest = buildForumDigest(raw, { now: NOW });
     const courseMd = renderDigestMarkdown(digest, "course");
     const platformMd = renderDigestMarkdown(digest, "platform");
-    expect(courseMd).toContain("# 课程精选评论");
+    expect(courseMd).toContain("# 课程进化");
     expect(courseMd).toContain("知识库教学文档备选");
     expect(courseMd).toContain(
       "教学文档备选：是（待人工审阅，未纳入正式讲稿）",
     );
     expect(courseMd).toContain("排序过程");
-    expect(platformMd).toContain("# 平台精选评论");
+    expect(platformMd).toContain("# 平台进化");
     expect(platformMd).toContain("不进入教学文档");
     expect(platformMd).not.toContain("教学文档备选：是");
   });
