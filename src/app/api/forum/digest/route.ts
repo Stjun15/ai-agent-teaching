@@ -1,5 +1,5 @@
 /**
- * /api/forum/digest —— 精选评论（演示模拟）
+ * /api/forum/digest —— 平台进化（演示模拟）
  *
  * GET  预览：扫描最近七天的问题回复，按分区取出赞数最高的一条，
  *      返回漏斗、排序过程与入选条目。10 分钟内复用缓存，`?refresh=1` 强制现算。
@@ -20,8 +20,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { digestFeedbackDb } from "@/lib/db";
 import { resolveStudent } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-error";
+import { feedbackSignalSince } from "@/lib/feedback-window";
 import { collectDigest } from "@/lib/forum-digest-service";
 import {
   digestSourcePath,
@@ -93,7 +95,12 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    const markdown = renderDigestMarkdown(digest, kind);
+    const history = await digestFeedbackDb.listRecent(
+      kind,
+      10,
+      feedbackSignalSince(Date.now()),
+    );
+    const markdown = renderDigestMarkdown(digest, kind, history);
     const now = Date.now();
     const sourceRel = digestSourcePath(now, kind);
     const targetRel = digestTargetPath(now, kind);
@@ -108,7 +115,7 @@ export async function POST(request: Request): Promise<Response> {
 
     await ingest(sourceAbs, targetRel, "SCHEMA.md");
 
-    const label = kind === "course" ? "课程精选评论" : "平台精选评论";
+    const label = kind === "course" ? "课程进化" : "平台进化";
     return Response.json({
       status: "ok",
       source: sourceRel,
