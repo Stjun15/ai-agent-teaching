@@ -1,5 +1,5 @@
 /**
- * 精选评论（Forum Digest）的 HTTP 契约
+ * 平台进化（Forum Digest）的 HTTP 契约
  *
  * 这是「演示模拟」功能的边界契约：预览接口返回什么、入库接口接受什么。
  * 规则常量（窗口、门槛）不放在这里 —— 它们属于业务判断，放在
@@ -8,6 +8,8 @@
  */
 
 import { z } from "zod";
+
+import type { DigestFeedbackSummary } from "./forum-feedback";
 
 /** 参与精选的两个区；闲聊区只展示，不入选。 */
 export const DIGEST_AREAS = ["course", "platform"] as const;
@@ -21,7 +23,7 @@ export const ForumDigestQuerySchema = z.object({
 });
 export type ForumDigestQuery = z.infer<typeof ForumDigestQuerySchema>;
 
-/** POST /api/forum/digest 的请求体：归档哪一区的精选评论。 */
+/** POST /api/forum/digest 的请求体：归档哪一区的进化入选回复。 */
 export const IngestForumDigestSchema = z.object({
   kind: DigestAreaSchema,
 });
@@ -48,6 +50,8 @@ export interface DigestEntry {
   href: string;
   /** 命中的判据，逐条展示「为什么是它」。 */
   criteria: string[];
+  /** 该目标的历史净反馈分（采纳 - 未采纳）；无反馈时不出现。 */
+  feedbackScore?: number;
 }
 
 /** 某一区的精选结果：入选条目 + 参与排序的候选，供演示筛选过程。 */
@@ -93,6 +97,8 @@ export interface ForumDigestResponse {
   funnel: DigestFunnel;
   highlights: Record<DigestArea, DigestHighlight>;
   rules: DigestRules;
+  /** 两区的采纳概况：飞轮回流的可见证据，与预览一次下发。 */
+  feedback: Record<DigestArea, DigestFeedbackSummary>;
 }
 
 /** POST /api/forum/digest 的响应。 */

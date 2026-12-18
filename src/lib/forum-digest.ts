@@ -1,5 +1,5 @@
 /**
- * 精选评论（Forum Digest）的规则内核
+ * 平台进化（Forum Digest）的规则内核
  *
  * 这个文件只做纯计算：七天窗口、分区、赞数排序、Top1 截取、漏斗统计、
  * Markdown 摘要生成。不碰数据库、不碰 HTTP —— 因此既能被 API 路由调用，
@@ -15,11 +15,14 @@
 import type {
   DigestArea,
   DigestEntry,
+  DigestFeedbackSummary,
   DigestHighlight,
   DigestTone,
   DigestFunnel,
   DigestRules,
+  FeedbackSignal,
   ForumDigestResponse,
+  HistoryAdvice,
 } from "@/schemas";
 import type { ForumArea } from "@/schemas";
 
@@ -78,7 +81,7 @@ export interface DigestAnswerRow {
   id: string;
   questionId: string;
   questionTitle: string;
-  /** 回复所属问题所在的分区，决定它进哪一区的精选。 */
+  /** 回复所属问题所在的分区，决定它进哪一区的进化。 */
   area: ForumArea;
   body: string;
   authorName: string;
@@ -94,43 +97,78 @@ export interface DigestRaw {
   answers: DigestAnswerRow[];
 }
 
+/**
+ * 有反馈时的同赞打破平局规则。
+ *
+ * 关键纪律：反馈**不改变「最高赞」的产品承诺** —— 赞数不同时永远按赞数排。
+ * 只有赞数完全相同，才用「这条问题下历史建议被采纳过」当第二判据；
+ * 再相同才回到时间。规则回显里如实写明，界面上就不会说一套做一套。
+ */
+export const SELECTION_RULE_WITH_FEEDBACK =
+  "赞数降序；同赞时优先历史建议被采纳的问题；再同赞取新；取第 1 名";
+export const SELECTION_RULE_PLAIN = "赞数降序；同赞取更新的一条；取第 1 名";
+
 /** 规则口径回显。界面与摘要正文共用它，不另抄一份。 */
-export function digestRules(): DigestRules {
+export function digestRules(
+  signals: readonly FeedbackSignal[] = [],
+): DigestRules {
   return {
     windowHours: DIGEST_WINDOW_HOURS,
     minUpvotes: HIGHLIGHT_MIN_UPVOTES,
-    selectionRule: "赞数降序；同赞取更新的一条；取第 1 名",
-    courseLabel: "课程精选评论 · 知识库教学文档备选",
-    platformLabel: "平台精选评论",
-    chatPolicy: "闲聊区不参与精选",
+    selectionRule: signals.length
+      ? SELECTION_RULE_WITH_FEEDBACK
+      : SELECTION_RULE_PLAIN,
+    courseLabel: "课程进化 · 知识库教学文档备选",
+    platformLabel: "平台进化",
+    chatPolicy: "闲聊区不参与进化",
   };
 }
 
 /**
- * 赞数排序：降序，同赞取更新的一条。
+ * 赞数排序：降序；同赞先看历史采纳反馈，再同赞取更新的一条。
  *
  * 为什么同赞按时间倒序而不是按 id：补赞与并发写入会让 id 顺序与真实时间
  * 脱节，用 created_at 才符合「最新最高赞」的直觉。
+ *
+ * 为什么反馈只做同赞判据：一旦让反馈盖过赞数，「最高赞」就名不副实了，
+ * 界面上的「候选 N 赞」会变成骗人的数字。飞轮要转，但不能靠偷换口径。
  */
 export function rankByUpvotes(
   rows: readonly DigestAnswerRow[],
+  signals: readonly FeedbackSignal[] = [],
 ): DigestAnswerRow[] {
-  return [...rows].sort(
-    (a, b) => b.upvotes - a.upvotes || b.createdAt.localeCompare(a.createdAt),
+  const scoreByQuestion = new Map(
+    signals.map((signal) => [signal.questionId, signal.score]),
   );
+  return [...rows].sort((a, b) => {
+    const byVotes = b.upvotes - a.upvotes;
+    if (byVotes !== 0) return byVotes;
+    const byFeedback =
+      (scoreByQuestion.get(b.questionId) ?? 0) -
+      (scoreByQuestion.get(a.questionId) ?? 0);
+    if (byFeedback !== 0) return byFeedback;
+    return b.createdAt.localeCompare(a.createdAt);
+  });
 }
 
 /**
- * 主流程：原始窗口数据 → 两个区的精选结果。
+ * 主流程：原始窗口数据 → 两个区的进化结果。
  *
  * 顺序固定为「扫描 → 进窗口 → 分区 → 最低赞门槛 → 赞数排序 → 取 Top1」，
  * 每一步都计数并返回，界面因此能画出与代码完全一致的漏斗。
  */
 export function buildForumDigest(
   raw: DigestRaw,
-  options: { now?: number } = {},
+  options: {
+    now?: number;
+    /** 最近 30 天按问题聚合的净反馈；不传则退化为纯赞数排序。 */
+    feedback?: readonly FeedbackSignal[];
+    /** 两区采纳概况，随预览一次下发；不传则全为 0。 */
+    feedbackSummary?: Record<DigestArea, DigestFeedbackSummary>;
+  } = {},
 ): ForumDigestResponse {
   const now = options.now ?? Date.now();
+  const signals = options.feedback ?? [];
   const since = digestSince(now);
   const sinceMs = Date.parse(since);
 
@@ -145,8 +183,8 @@ export function buildForumDigest(
   const platform = eligible.filter((row) => row.area === "platform");
 
   const highlights = {
-    course: buildHighlight("course", course),
-    platform: buildHighlight("platform", platform),
+    course: buildHighlight("course", course, signals),
+    platform: buildHighlight("platform", platform, signals),
   };
 
   const funnel: DigestFunnel = {
@@ -166,16 +204,31 @@ export function buildForumDigest(
     cached: false,
     funnel,
     highlights,
-    rules: digestRules(),
+    rules: digestRules(signals),
+    feedback: options.feedbackSummary ?? {
+      course: emptyFeedbackSummary(),
+      platform: emptyFeedbackSummary(),
+    },
   };
+}
+
+function emptyFeedbackSummary(): DigestFeedbackSummary {
+  return { adopted: 0, rejected: 0, total: 0, lastAt: null };
 }
 
 function buildHighlight(
   area: DigestArea,
   rows: DigestAnswerRow[],
+  signals: readonly FeedbackSignal[],
 ): DigestHighlight {
-  const rankedRows = rankByUpvotes(rows).slice(0, RANKED_PREVIEW_SIZE);
-  const ranked = rankedRows.map((row) => toEntry(row, area));
+  const rankedRows = rankByUpvotes(rows, signals).slice(0, RANKED_PREVIEW_SIZE);
+  const ranked = rankedRows.map((row) =>
+    toEntry(
+      row,
+      area,
+      signals.find((signal) => signal.questionId === row.questionId)?.score,
+    ),
+  );
   return {
     area,
     candidates: rows.length,
@@ -184,12 +237,16 @@ function buildHighlight(
   };
 }
 
-function toEntry(row: DigestAnswerRow, area: DigestArea): DigestEntry {
+function toEntry(
+  row: DigestAnswerRow,
+  area: DigestArea,
+  feedbackScore?: number,
+): DigestEntry {
   return {
     id: row.id,
     questionId: row.questionId,
     questionTitle: row.questionTitle,
-    // 精选条目展示完整正文（只压平空白、不按字数截断）：回答上限 300 字，
+    // 入选条目展示完整正文（只压平空白、不按字数截断）：回答上限 300 字，
     // 早先截到 96 字会在英文单词中间断开（「prompt → too…」），
     // 既读不全也看不出入选理由。候选列表靠样式做两行省略即可。
     excerpt: row.body.replace(/\s+/g, " ").trim(),
@@ -205,7 +262,11 @@ function toEntry(row: DigestAnswerRow, area: DigestArea): DigestEntry {
       `赞 ${row.upvotes} ≥ ${HIGHLIGHT_MIN_UPVOTES}`,
       `所属分区 ${area === "course" ? "课程讨论区" : "平台讨论区"}`,
       `发布于 ${row.createdAt.slice(0, 10)}（七天内）`,
+      ...(feedbackScore
+        ? [`历史反馈净分 +${feedbackScore}（同赞时优先）`]
+        : []),
     ],
+    ...(feedbackScore === undefined ? {} : { feedbackScore }),
   };
 }
 
@@ -232,10 +293,11 @@ function dateStamp(now: number): string {
 export function renderDigestMarkdown(
   digest: ForumDigestResponse,
   kind: DigestArea,
+  history: readonly HistoryAdvice[] = [],
 ): string {
   const highlight = digest.highlights[kind];
   const isCourse = kind === "course";
-  const label = isCourse ? "课程精选评论" : "平台精选评论";
+  const label = isCourse ? "课程进化" : "平台进化";
   const lines: string[] = [];
 
   lines.push("---");
@@ -246,7 +308,7 @@ export function renderDigestMarkdown(
   lines.push(`# ${label} · 最近七天`);
   lines.push("");
   lines.push(
-    `> 由评论精选 Agent 抓取于 ${utcLabel(digest.fetchedAt)}。窗口：${utcLabel(digest.since)} 至 ${utcLabel(digest.fetchedAt)}。`,
+    `> 由平台进化 Agent 抓取于 ${utcLabel(digest.fetchedAt)}。窗口：${utcLabel(digest.since)} 至 ${utcLabel(digest.fetchedAt)}。`,
   );
   lines.push("");
   if (isCourse) {
@@ -316,6 +378,19 @@ export function renderDigestMarkdown(
       const mark = index === 0 ? " ← 入选" : "";
       lines.push(
         `${index + 1}. ${entry.upvotes} 赞 · ${entry.authorName} · ${entry.questionTitle}${mark}`,
+      );
+    });
+  }
+  lines.push("");
+
+  lines.push("## 历史建议与采纳情况");
+  lines.push("");
+  if (history.length === 0) {
+    lines.push("- 暂无采纳反馈。");
+  } else {
+    history.forEach((item) => {
+      lines.push(
+        `- ${item.status === "adopted" ? "已采纳" : "未采纳"}${item.effect ? `（${item.effect === "improved" ? "有改善" : item.effect === "unchanged" ? "无变化" : "变差"}）` : ""}：${item.title} → ${item.target}（${item.createdAt.slice(0, 10)}）`,
       );
     });
   }
