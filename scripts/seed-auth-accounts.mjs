@@ -291,6 +291,9 @@ const DEMO = {
         3,
       ],
     ],
+    // 注意：dimensions 必须是点评 Agent 的 rubric 维度（0~100），
+    // 不能写六项子能力的 0~5 分 —— 报告页按 /100 展示，历史上这里写错过，
+    // test 账号一度出现「上下文管理 2.67 / 100」的假低分。
     promptHistory: [
       [
         "llm-api",
@@ -298,12 +301,10 @@ const DEMO = {
         'messages: [{role:"user",content:"1+1=?"},{role:"assistant",content:"2"}] // 第二轮继续对话',
         85,
         [
-          { name: "意图表达", score: 4 },
-          { name: "任务分解", score: 4 },
-          { name: "上下文管理", score: 3 },
-          { name: "质量判断", score: 5 },
-          { name: "迭代调优", score: 4 },
-          { name: "理解 AI 行为", score: 5 },
+          { name: "理解准确度", score: 90 },
+          { name: "比喻质量", score: 80 },
+          { name: "代码正确性", score: 85 },
+          { name: "完整覆盖", score: 85 },
         ],
         [
           {
@@ -325,12 +326,10 @@ const DEMO = {
         "你是一个奶茶店点单助手，专门帮助顾客完成奶茶选购。\n\n## 角色\n- 你是甜啦啦奶茶店的 AI 店员",
         72,
         [
-          { name: "意图表达", score: 3 },
-          { name: "任务分解", score: 4 },
-          { name: "上下文管理", score: 2 },
-          { name: "质量判断", score: 3 },
-          { name: "迭代调优", score: 3 },
-          { name: "理解 AI 行为", score: 5 },
+          { name: "角色定义", score: 80 },
+          { name: "边界条件", score: 65 },
+          { name: "输出格式", score: 70 },
+          { name: "简洁性", score: 70 },
         ],
         [
           {
@@ -351,12 +350,10 @@ const DEMO = {
         "tool_calling_check_package(name: string, phone: string): status",
         58,
         [
-          { name: "意图表达", score: 3 },
-          { name: "任务分解", score: 2 },
-          { name: "上下文管理", score: 3 },
-          { name: "质量判断", score: 2 },
-          { name: "迭代调优", score: 2 },
-          { name: "理解 AI 行为", score: 3 },
+          { name: "工具定义", score: 55 },
+          { name: "概念理解", score: 60 },
+          { name: "边界思考", score: 55 },
+          { name: "完整覆盖", score: 60 },
         ],
         [
           {
@@ -394,12 +391,10 @@ const DEMO = {
         "function check_package(name: string, phone: string) { return fetchStatus(name, phone); }",
         65,
         [
-          { name: "意图表达", score: 3 },
-          { name: "任务分解", score: 3 },
-          { name: "上下文管理", score: 3 },
-          { name: "质量判断", score: 2 },
-          { name: "迭代调优", score: 2 },
-          { name: "理解 AI 行为", score: 3 },
+          { name: "工具定义", score: 60 },
+          { name: "概念理解", score: 70 },
+          { name: "边界思考", score: 65 },
+          { name: "完整覆盖", score: 65 },
         ],
         [
           {
@@ -427,12 +422,9 @@ const DEMO = {
         "Agent Loop 就像做菜：先想菜谱（Think），再动手切菜（Act），尝一口（Observe），不够咸再加盐（Next Step）。",
         70,
         [
-          { name: "意图表达", score: 4 },
-          { name: "任务分解", score: 3 },
-          { name: "上下文管理", score: 2 },
-          { name: "质量判断", score: 3 },
-          { name: "迭代调优", score: 2 },
-          { name: "理解 AI 行为", score: 4 },
+          { name: "理解准确度", score: 75 },
+          { name: "类比恰当", score: 65 },
+          { name: "完整覆盖", score: 68 },
         ],
         [
           {
@@ -453,12 +445,9 @@ const DEMO = {
         "Think → Act → Observe → Next Step，四步不断循环直到目标达成",
         82,
         [
-          { name: "意图表达", score: 4 },
-          { name: "任务分解", score: 4 },
-          { name: "上下文管理", score: 3 },
-          { name: "质量判断", score: 4 },
-          { name: "迭代调优", score: 4 },
-          { name: "理解 AI 行为", score: 4 },
+          { name: "理解准确度", score: 85 },
+          { name: "类比恰当", score: 80 },
+          { name: "完整覆盖", score: 80 },
         ],
         [
           {
