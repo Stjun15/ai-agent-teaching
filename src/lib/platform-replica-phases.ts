@@ -311,7 +311,7 @@ cd teaching-platform && git log --oneline
         file: ".env.local",
         moduleRef: "llm-api",
         detail:
-          "在项目根目录（teaching-platform/）新建 `.env.local` 文件，写入一行 `ARK_API_KEY=你的密钥`。把「你的密钥」替换成火山方舟控制台申请的 API Key。**等号两边不能有空格**。写完后重启 `npm run dev`（Ctrl+C 停掉，再 `npm run dev` 启动）——`.env.local` 的改动不重启不生效。",
+          "在项目根目录（teaching-platform/）新建 `.env.local` 文件，写入一行 `DASHSCOPE_API_KEY=你的密钥`。把「你的密钥」替换成百练（DashScope）控制台申请的 API Key。**等号两边不能有空格**。写完后重启 `npm run dev`（Ctrl+C 停掉，再 `npm run dev` 启动）——`.env.local` 的改动不重启不生效。",
         askAI:
           "问导师：「我要在 Next.js 项目里配置 API Key，应该放在哪个文件？格式怎么写？」",
         stuckPrompt:
@@ -319,7 +319,7 @@ cd teaching-platform && git log --oneline
         why: "密钥是调大模型的通行证，后面每一步都靠它；放进 .env.local 而不是代码里，是让它永远不进 Git、不随代码泄露。",
         pitfalls: [
           "`.env.local` 在 VS Code 里可能是灰色——这正常，说明 Git 会忽略它",
-          "API Key 是一长串字符，像 `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`",
+          "API Key 是一长串字符，像 `sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`",
           "改完 `.env.local` 必须重启 `npm run dev`，热更新不生效",
         ],
       },
@@ -328,9 +328,9 @@ cd teaching-platform && git log --oneline
         moduleRef: "llm-api",
         file: "src/lib/llm.ts",
         detail:
-          "新建 `src/lib/llm.ts`。用 `fetch` 封装对火山方舟 `/chat/completions` 的调用。**不要装任何 LLM SDK**——本课程的核心就是让你亲眼看到：调大模型 = 一个 HTTP POST 请求。函数签名参考：`async function chat(messages) → 返回模型回复文本`。请求体里要传 `model`、`messages`、`stream: true`。",
+          "新建 `src/lib/llm.ts`。用 `fetch` 封装对百练（DashScope）OpenAI 兼容端点 `/chat/completions` 的调用。**不要装任何 LLM SDK**——本课程的核心就是让你亲眼看到：调大模型 = 一个 HTTP POST 请求。函数签名参考：`async function chat(messages) → 返回模型回复文本`。请求体里要传 `model`、`messages`、`stream: true`。",
         askAI:
-          "问导师：「教我写一个用 fetch 调用火山方舟大模型 API 的函数，函数名叫 chat，接收 messages 数组，支持 stream 模式。」导师会给你一个带 fetch 的完整示例。",
+          "问导师：「教我写一个用 fetch 调用百练（DashScope）大模型 API 的函数，函数名叫 chat，接收 messages 数组，支持 stream 模式。」导师会给你一个带 fetch 的完整示例。",
         stuckPrompt:
           "如果调不通，贴三样东西给导师：①你的 llm.ts 代码 ②终端的报错信息 ③你用的 API 地址。问「哪里写错了？」",
         why: "这是全平台的发动机——讲解、出题、点评最终都是「发 messages、收回复」，封装一次处处复用。",
@@ -821,22 +821,6 @@ curl -X POST http://localhost:3000/api/validate \\
         ],
       },
       {
-        label: "设置 `/settings`",
-        file: "src/app/settings/page.tsx",
-        why: "让学生确认平台配置是否正确——看不到设置页，出问题时连「是不是 Key 没配」都排查不了。",
-        detail:
-          "新建 `src/app/settings/page.tsx`。显示当前 API Key 状态（脱敏显示，只露后 4 位）、当前使用的模型名称。用一个只读输入框或文本展示即可——这个页面主要是让学生确认「配置对了没有」。\n\n**进阶（龙骨连线）**：①加一个「连通性测试」按钮——点击后发一个测试请求到大模型 API，返回 ✅ 或 ❌。②API Key 脱敏显示通过 Next.js 服务端组件传递（`process.env` 只在服务端可用，通过 props 传给客户端组件）。问导师：「怎么在 Settings 页加一个连通性测试按钮，点一下就知道 API Key 配没配对？」",
-        askAI:
-          "问导师：「帮我在 Next.js 里写一个设置页 /settings——展示 API Key 状态（脱敏显示，只露后 4 位）和当前模型名称。纯展示，不需要表单提交。」",
-        stuckPrompt:
-          "贴代码给导师问「怎么从 .env.local 里读值显示在页面上？process.env 在客户端组件里能用吗？」——让导师解释 Next.js 里服务端和客户端环境变量的区别。",
-        pitfalls: [
-          "不要把 API Key 完整显示在前端——用 `●●●●●●●●` 替代",
-          "这是一个纯展示页，不需要表单提交功能",
-          "`process.env` 只在服务端可用——要在服务端组件里读，通过 props 传给客户端组件",
-        ],
-      },
-      {
         label: "学习报告 `/report`",
         file: "src/app/report/page.tsx",
         why: "学生自己的「成绩单」——花了时间学了东西，需要一个地方看到自己的进步。这是平台闭环的最后一环。",
@@ -850,6 +834,22 @@ curl -X POST http://localhost:3000/api/validate \\
           "`node:sqlite` 的 DatabaseSync 是同步 API，可以直接在服务端组件里用（不用 async/await）",
           "报告页是服务端组件——`'use client'` 会阻止服务端直接调 node:sqlite",
           "如果 dev.db 不存在（还没建过数据），页面不要白屏——显示引导语 + 跳转按钮",
+        ],
+      },
+      {
+        label: "定价 `/pricing`",
+        file: "src/app/pricing/page.tsx",
+        why: "当前平台导航的最后一项是定价——把「三档怎么合作、免费和付费差在哪」讲清楚，学习路径才算闭环。",
+        detail:
+          "新建 `src/app/pricing/page.tsx`。用一份静态数组定义三档合作方式，渲染成三张卡片：个人训练营（免费，每讲 5 次 AI 追问）、机构合作班（¥599 / 班 / 期，30 人内约合 ¥20 / 人）、企业内训 / 能力评估（¥2,980 起 / 项目，50 人内）。卡片下面加一张「免费 vs 付费」的功能对比表：图片点评、每讲追问额度、学习报告解锁范围、报告导出、开通方式。\n\n价格与权益集中写在一个文件里（如 `src/lib/plans.ts`），页面只读这份数据——别在页面里另写一套口径。\n\n**边界**：这一页只做展示，不接在线支付、也不用接激活码。",
+        askAI:
+          "问导师：「帮我在 Next.js 里写一个定价页 /pricing——三张档位卡片（免费 / ¥599 每班每期 / ¥2,980 起每项目）+ 一张功能对比表，价格和权益集中放在一个数组里，页面只读这份数据。」",
+        stuckPrompt:
+          "贴 page.tsx 代码给导师，问「卡片布局在窄屏溢出了怎么办？」或「三档卡片和对比表怎么共用同一份数据，避免页面写一套、后端判一套？」",
+        pitfalls: [
+          "价格与权益只写一份数据源，页面和对比表都从它读——别在 JSX 里到处写死金额",
+          "只做展示：不接支付、不接激活码，也不要把「在线支付」写成已实现",
+          "三档卡片用 grid 布局、窄屏单列，别横向溢出",
         ],
       },
     ],
@@ -869,16 +869,16 @@ curl -s http://localhost:3000/learn/llm-api | head -c 200
 curl -s http://localhost:3000/report | head -c 200
 # → 预期：返回 HTML，非 404
 
-# ⑤ 设置页
-curl -s http://localhost:3000/settings | head -c 200
+# ⑤ 定价页
+curl -s http://localhost:3000/pricing | head -c 200
 # → 预期：返回 HTML，非 404`,
     acceptanceDesc:
-      "五条路由都能访问，导航完整，页面不白屏。用浏览器手动点一遍：首页 → 学习中心 → 任意模块工作区 → 报告 → 设置，每个页面都有内容。",
+      "五条路由都能访问，导航完整，页面不白屏。用浏览器手动点一遍：首页 → 学习中心 → 任意模块工作区 → 报告 → 定价，每个页面都有内容。产出在 localhost:3000 跑通即可，不需要部署上线。",
   },
   {
     index: 5,
     title: "结算",
-    goal: "三斧全绿 + 龙骨连线完整 = 达标。逐项自查——每项都先用 AI 帮你检查。",
+    goal: "三斧全绿 + 龙骨连线完整 = 达标。最终交付是一个在 localhost:3000 跑通的本地服务，不用部署上线。逐项自查——每项都先用 AI 帮你检查。",
     preKnowledge: [
       {
         term: "开发者工具（F12）",
@@ -958,12 +958,12 @@ curl -s http://localhost:3000/settings | head -c 200
           "贴 db.ts + 终端命令输出（查不到记录）给导师，问「为什么重启后数据丢了？是 upsert 没真正写进去，还是 dev.db 的路径不对？」",
       },
       {
-        label: "页面导航完整：首页 → 学习中心 → 工作区 → 报告 → 设置",
+        label: "页面导航完整：首页 → 学习中心 → 工作区 → 报告 → 定价",
         why: "龙骨四斧的接头——五条路由全通说明页面连线没断，缺一页整个学习路径就断了。",
         detail:
-          "从首页开始，逐一访问 5 个页面。检查：每个页面都能正常渲染（不白屏）、面包屑导航正确、返回按钮能回到上一级。",
+          "从首页开始，逐一访问 5 个页面。检查：每个页面都能正常渲染（不白屏）、面包屑导航正确、返回按钮能回到上一级。这 5 个页面在本地跑通即可，不需要部署上线。",
         askAI:
-          "问导师：「帮我做一次整体 code review——把 page.tsx（首页）、learn/page.tsx、learn/[id]/page.tsx、report/page.tsx、settings/page.tsx 五个页面的代码贴给你，帮我检查：①Link 用法是否正确 ②动态路由的 params 处理对不对 ③有没有潜在的导入路径错误。」",
+          "问导师：「帮我做一次整体 code review——把 page.tsx（首页）、learn/page.tsx、learn/[id]/page.tsx、report/page.tsx、pricing/page.tsx 五个页面的代码贴给你，帮我检查：①Link 用法是否正确 ②动态路由的 params 处理对不对 ③有没有潜在的导入路径错误。」",
         stuckPrompt:
           "如果某个页面白屏：贴该页面的代码 + 浏览器控制台报错给导师，问「这个页面为什么白屏？」。如果是 404：问导师「文件夹结构对吗？Next.js App Router 的路由约定是什么？」",
       },
@@ -994,6 +994,6 @@ curl -s -X POST http://localhost:3000/api/chat -H "Content-Type: application/jso
 curl -s -X POST http://localhost:3000/api/validate -H "Content-Type: application/json" -d '{"moduleId":"platform-replica","content":"const x=1"}' | head -c 100
 # → 两条均返回 200`,
     acceptanceDesc:
-      "在 localhost:3000 上全部跑通 → 达标。终端跑 `git log --oneline`，看到 5 条以上有意义 commit → 过程留痕。逐条对照 8 条验收清单，每条写一句话证据贴进下方「交付与检验单」编辑器，点「提交点评」拿正式检验单（维度分、扣分点、建议，计入掌握度）。",
+      "在 localhost:3000 上全部跑通 → 达标（产出是可跑通的本地服务，不用部署上线）。终端跑 `git log --oneline`，看到 5 条以上有意义 commit → 过程留痕。逐条对照 8 条验收清单，每条写一句话证据贴进下方「交付与检验单」编辑器，点「提交点评」拿正式检验单（维度分、扣分点、建议，计入掌握度）。",
   },
 ];

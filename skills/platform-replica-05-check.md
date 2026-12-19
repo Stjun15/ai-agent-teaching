@@ -148,7 +148,8 @@ async function executeCheckFinal(): Promise<string> {
     ["首页 /", "src/app/page.tsx"],
     ["学习中心 /learn", "src/app/learn/page.tsx"],
     ["工作区 /learn/[moduleId]", "src/app/learn/[moduleId]/page.tsx"],
-    ["设置 /settings", "src/app/settings/page.tsx"],
+    ["学习报告 /report", "src/app/report/page.tsx"],
+    ["定价 /pricing", "src/app/pricing/page.tsx"],
   ];
   for (const [label, file] of pages) {
     check(label, fs.existsSync(path.join(root, file)));

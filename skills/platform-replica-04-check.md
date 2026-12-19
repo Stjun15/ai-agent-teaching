@@ -1,6 +1,6 @@
 # 平台复刻 · 龙骨校验工具
 
-给你的 Agent 装一个「页面连线检查员」——自动验证四大页面路由是否全部联通。
+给你的 Agent 装一个「页面连线检查员」——自动验证五个页面路由是否全部联通。
 
 ---
 
@@ -14,7 +14,7 @@ export const checkPagesTool = {
   function: {
     name: "check_pages",
     description:
-      "检查龙骨阶段四大页面是否完成：首页/、学习中心/learn、工作区/learn/[moduleId]、设置/settings。用户说「检查龙骨」「检查页面」时调用。",
+      "检查龙骨阶段五个页面是否完成：首页/、学习中心/learn、工作区/learn/[moduleId]、学习报告/report、定价/pricing。用户说「检查龙骨」「检查页面」时调用。",
     parameters: {
       type: "object",
       properties: {},
@@ -65,9 +65,20 @@ async function executeCheckPages(): Promise<string> {
       ],
     },
     {
-      route: "/settings (设置)",
-      files: ["src/app/settings/page.tsx"],
-      checks: [{ label: "API Key 配置", pattern: "key" }],
+      route: "/report (学习报告)",
+      files: ["src/app/report/page.tsx"],
+      checks: [
+        { label: "掌握度数据", pattern: "mastery" },
+        { label: "读取数据库", pattern: "sqlite" },
+      ],
+    },
+    {
+      route: "/pricing (定价)",
+      files: ["src/app/pricing/page.tsx"],
+      checks: [
+        { label: "档位价格", pattern: "¥" },
+        { label: "三档合作方式", pattern: "机构" },
+      ],
     },
   ];
 
@@ -142,4 +153,4 @@ async function executeCheckPages(): Promise<string> {
 检查页面
 ```
 
-Agent 自动扫描四大页面路由，逐页检查关键代码是否存在。
+Agent 自动扫描五个页面路由，逐页检查关键代码是否存在。

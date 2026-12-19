@@ -318,6 +318,22 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
         fix: "新建 src/app/learn/page.tsx",
       },
       {
+        label: "工作区页",
+        paths: [
+          "src/app/learn/[id]/page.tsx",
+          "src/app/learn/[moduleId]/page.tsx",
+          "app/learn/[id]/page.tsx",
+        ],
+        patterns: [
+          {
+            label: "动态路由 + 聊天面板",
+            regex: "params|moduleId|ChatPanel|chat",
+            fix: "工作区要接收动态路由参数并挂上聊天组件",
+          },
+        ],
+        fix: "新建 src/app/learn/[id]/page.tsx",
+      },
+      {
         label: "报告页",
         paths: ["src/app/report/page.tsx", "app/report/page.tsx"],
         patterns: [
@@ -330,23 +346,23 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
         fix: "新建 src/app/report/page.tsx",
       },
       {
-        label: "设置页",
-        paths: ["src/app/settings/page.tsx", "app/settings/page.tsx"],
+        label: "定价页",
+        paths: ["src/app/pricing/page.tsx", "app/pricing/page.tsx"],
         patterns: [
           {
-            label: "学生身份/配置",
-            regex: "identity|student|设置|身份",
-            fix: "设置页要有身份或配置项",
+            label: "档位/价格展示",
+            regex: "定价|价格|套餐|pricing|plan",
+            fix: "定价页要展示三档合作方式与价格",
           },
         ],
-        fix: "新建 src/app/settings/page.tsx",
+        fix: "新建 src/app/pricing/page.tsx",
       },
     ],
     runtime: [
       {
         label: "导航走查实测",
         steps:
-          "浏览器里从首页走到学习中心 → 工作区 → 报告 → 设置，每页都能打开且互相可达。",
+          "浏览器里从首页走到学习中心 → 工作区 → 报告 → 定价，每页都能打开且互相可达（localhost:3000 本地跑通即可，不用部署）。",
       },
     ],
   },

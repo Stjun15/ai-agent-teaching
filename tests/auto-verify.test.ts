@@ -36,6 +36,18 @@ describe("verify-rules 常量", () => {
       }
     }
   });
+
+  it("龙骨阶段规则对齐当前页面：报告页与定价页，不再检查已下线的设置页", () => {
+    const phase4 = getPhaseRules(4)!;
+    const labels = phase4.files.map((file) => file.label);
+    expect(labels).toContain("工作区页");
+    expect(labels).toContain("报告页");
+    expect(labels).toContain("定价页");
+    expect(labels.join()).not.toContain("设置");
+    const paths = phase4.files.flatMap((file) => file.paths).join();
+    expect(paths).toContain("src/app/pricing/page.tsx");
+    expect(paths).not.toContain("/settings/");
+  });
 });
 
 describe("verifyPhase", () => {
