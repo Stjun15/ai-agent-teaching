@@ -1,6 +1,6 @@
 ---
 type: rubric
-last_updated: 2026-10-21
+last_updated: 2026-12-19
 id: platform-replica-rubric
 name: 教学平台复刻评分标准
 module: platform-replica
@@ -10,9 +10,9 @@ module: platform-replica
 
 ## 本模块动手题
 
-复刻模块是课程的**最终验收**：用前 11 个模块教的每一个技术零件，从零搭出一个能跑的单机版 AI 教学平台。
+复刻模块是课程的**最终验收**：用前 11 个模块教的每一个技术零件，从零搭出一个能跑的单机版 AI 教学平台。产出是一个在 `localhost:3000` 跑通的本地服务，**不用部署上线**。
 
-学生提交验收清单逐条证据（不仅仅是 agent-loop.ts 全文，还要包括 SSE 流式/System Prompt/Agent 多步/出题 Schema/知识库引用/点评落库/SQLite 持久化/四大页面导航的逐条证据，每条一句话）。
+学生提交验收清单逐条证据（不仅仅是 agent-loop.ts 全文，还要包括 SSE 流式/System Prompt/Agent 多步/出题 Schema/知识库引用/点评落库/SQLite 持久化/五页面导航的逐条证据，每条一句话）。
 
 题目由 question_text 传入（从概念页「动手任务：最终验收」节现读），包含八条验收清单：
 
@@ -23,7 +23,7 @@ module: platform-replica
 5. 每次对话附带知识库引用卡片（混合检索最相关的 3 页教材，SSE citation 事件）
 6. 点评 Agent：交一段作业能拿到维度分、扣分点、改进建议，且落库
 7. SQLite 记录学习进度，刷新不丢
-8. 页面导航完整：首页 → 学习中心 → 工作区 → 报告 → 设置
+8. 页面导航完整：首页 → 学习中心 → 工作区 → 报告 → 定价（本地跑通即可，不用部署）
 
 ## 评分方式
 

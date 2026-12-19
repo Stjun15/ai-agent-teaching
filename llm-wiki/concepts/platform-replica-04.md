@@ -1,6 +1,6 @@
 ---
 type: concept
-last_updated: 2026-10-27
+last_updated: 2026-12-19
 id: platform-replica-04
 name: 复刻龙骨：页面连线
 prerequisites: [platform-replica-03]
@@ -13,7 +13,9 @@ tags: [replica, retired-teaching]
 
 #### 这一节的目标
 
-把前三斧的功能连成一条完整的用户路径：学生打开网站 → 看到模块列表 → 进入某个模块学习 → 查看学习报告 → 设置 API Key。
+把前三斧的功能连成一条完整的用户路径：学生打开网站 → 看到模块列表 → 进入某个模块学习 → 查看学习报告 → 看三档合作方式与定价。
+
+这一节做完，你的产出就是一个在 `localhost:3000` 跑通的**本地服务**——不用部署上线，不买服务器、不配域名、不接在线支付。
 
 #### 前置知识速查
 
@@ -31,9 +33,9 @@ tags: [replica, retired-teaching]
 ```
 首页     → /               模块列表 + 进入学习
 学习中心  → /learn          按拓扑顺序排列的模块卡片
-工作区    → /learn/[id]     概念讲解 + 观察示范（分屏）
-报告     → /report         学习报告 + 错题本
-设置     → /settings       API Key + 模型选择
+工作区    → /learn/[id]     概念讲解 + AI 对话
+学习报告  → /report         掌握度 + 错题本
+定价      → /pricing        三档合作方式 + 功能对比
 ```
 
 #### 第一步：首页 `/`
@@ -167,47 +169,117 @@ export default async function LearnModulePage({
 }
 ```
 
-#### 第四步：设置 `/settings`
+---
+
+#### 第四步：学习报告 `/report`
+
+新建 `src/app/report/page.tsx`，直接读第三斧写进 `dev.db` 的 `mastery` 表：
 
 ```typescript
-// src/app/settings/page.tsx
-export default function SettingsPage() {
+// src/app/report/page.tsx
+import { DatabaseSync } from "node:sqlite";
+
+type Row = { module_id: string; score: number };
+
+export default function ReportPage() {
+  let rows: Row[] = [];
+  try {
+    const db = new DatabaseSync("dev.db", { readOnly: true });
+    rows = db
+      .prepare("SELECT module_id, score FROM mastery ORDER BY score DESC")
+      .all() as Row[];
+    db.close();
+  } catch {
+    rows = [];
+  }
+
   return (
-    <main className="mx-auto max-w-lg p-8">
-      <h1 className="mb-6 text-2xl font-bold">设置</h1>
+    <main className="mx-auto max-w-2xl p-8">
+      <h1 className="mb-6 text-2xl font-bold">学习报告</h1>
+      {rows.length === 0 ? (
+        <p className="text-gray-500">
+          还没有学习记录，去学习中心开始学习吧。
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((row) => (
+            <li
+              key={row.module_id}
+              className="flex items-center justify-between rounded-lg border p-4"
+            >
+              <span>{row.module_id}</span>
+              <span className="font-medium">{row.score} 分</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  );
+}
+```
 
-      <div className="space-y-4">
-        <div>
-          <label className="mb-1 block text-sm font-medium">API Key</label>
-          <input
-            type="password"
-            placeholder="sk-..."
-            className="w-full rounded-md border px-3 py-2 text-sm"
-            defaultValue="●●●●●●●●"
-            readOnly
-          />
-          <p className="mt-1 text-xs text-gray-400">
-            API Key 在 <code>.env.local</code> 中配置，这里仅显示状态。
-          </p>
-        </div>
+---
 
-        <div>
-          <label className="mb-1 block text-sm font-medium">模型</label>
-          <select className="w-full rounded-md border px-3 py-2 text-sm">
-            <option>deepseek-v4-flash-ga-260731</option>
-          </select>
-        </div>
+#### 第五步：定价 `/pricing`
+
+新建 `src/app/pricing/page.tsx`。三档合作方式直接对齐当前平台的口径：**个人训练营免费 / 机构合作班 ¥599 每班每期（30 人内约合 ¥20 / 人）/ 企业内训 ¥2,980 起每项目（50 人内）**。
+
+```typescript
+// src/app/pricing/page.tsx
+const PLANS = [
+  {
+    name: "个人训练营",
+    price: "免费",
+    unit: "注册即可使用",
+    detail: "每讲 5 次 AI 追问，完整走完课程。",
+  },
+  {
+    name: "机构合作班",
+    price: "¥599",
+    unit: "每班 / 期（30 人内）",
+    detail: "约合 ¥20 / 人，支持识图、报告导出与不限次追问。",
+  },
+  {
+    name: "企业内训 / 能力评估",
+    price: "¥2,980 起",
+    unit: "每项目（50 人内）",
+    detail: "额外解锁能力评估摘要。",
+  },
+] as const;
+
+export default function PricingPage() {
+  return (
+    <main className="mx-auto max-w-4xl p-8">
+      <h1 className="mb-2 text-2xl font-bold">定价</h1>
+      <p className="mb-8 text-gray-500">
+        个人免费；机构与企业按班、按项目合作。
+      </p>
+      <div className="grid gap-4 md:grid-cols-3">
+        {PLANS.map((plan) => (
+          <div key={plan.name} className="rounded-lg border p-5">
+            <h2 className="font-semibold">{plan.name}</h2>
+            <p className="mt-3 text-2xl font-bold">{plan.price}</p>
+            <p className="text-sm text-gray-500">{plan.unit}</p>
+            <p className="mt-3 text-sm">{plan.detail}</p>
+          </div>
+        ))}
       </div>
     </main>
   );
 }
 ```
 
+> **口径单一**：价格与权益集中写在 `src/lib/plans.ts`（或页面顶部的 `PLANS` 常量）里，卡片和对比表都从它读，别在 JSX 里到处写死金额。
+>
+> **边界**：这一页只做展示——**不接在线支付、不接激活码**；页面如实写「个人免费，机构 / 企业按班、按项目合作」即可。
+
+---
+
 #### 验收
 
-> 🤖 **Agent 自查**：不用贴 prompt——给你的 Agent 装一个校验工具。打开右侧「工具箱 → Agent 自查」，按步骤把 `check_pages` 工具的 Schema 和执行函数装到你的 Agent 里。装好后在对话框说「检查页面」，Agent 自动扫描四大页面路由。
+> 🤖 **Agent 自查**：不用贴 prompt——给你的 Agent 装一个校验工具。打开右侧「工具箱 → Agent 自查」，按步骤把 `check_pages` 工具的 Schema 和执行函数装到你的 Agent 里。装好后在对话框说「检查页面」，Agent 自动扫描五个页面路由。
 
-**🔍 自助验证：浏览器手动走通四大页面：**
+**🔍 自助验证：浏览器手动走通五个页面：**
 
 ```bash
 # ① 首页
@@ -222,8 +294,12 @@ curl -s http://localhost:3000/learn | grep -o "LLM\|Agent"
 curl -s http://localhost:3000/learn/llm-api | head -c 200
 # → 预期：返回 HTML（非 404），包含页面结构
 
-# ④ 设置页
-curl -s http://localhost:3000/settings | head -c 200
+# ④ 学习报告
+curl -s http://localhost:3000/report | head -c 200
+# → 预期：返回 HTML（非 404）
+
+# ⑤ 定价页
+curl -s http://localhost:3000/pricing | head -c 200
 # → 预期：返回 HTML（非 404）
 ```
 
@@ -232,6 +308,9 @@ curl -s http://localhost:3000/settings | head -c 200
 - [ ] 浏览器访问 `/` → 看到首页，有「开始学习」和「查看报告」两个入口
 - [ ] 点击「开始学习」→ 跳转到 `/learn`，看到 11 个模块卡片
 - [ ] 点击任意模块 → 跳转到 `/learn/llm-api`（或对应模块），看到左侧概念区 + 右侧聊天区
-- [ ] 访问 `/settings` → 看到设置页面
+- [ ] 访问 `/report` → 看到学习报告（没有记录时显示引导语，不白屏）
+- [ ] 访问 `/pricing` → 看到三档合作方式卡片
+
+五条路由都在 `localhost:3000` 上跑通即可——**产出是可跑通的本地服务，不需要部署上线**。
 
 ---

@@ -1,6 +1,6 @@
 ---
 type: concept
-last_updated: 2026-11-03
+last_updated: 2026-12-19
 id: platform-replica-03
 name: 复刻第三斧：知识 + 数据库 + 点评
 prerequisites: [platform-replica-02]
@@ -516,8 +516,8 @@ export async function reviewHomework(
   moduleId: string,
   homework: string,
 ): Promise<string> {
-  const apiKey = process.env.ARK_API_KEY!;
-  const baseUrl = "https://ark.cn-beijing.volces.com/api/v3";
+  const apiKey = process.env.DASHSCOPE_API_KEY!;
+  const baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
 
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
@@ -526,7 +526,7 @@ export async function reviewHomework(
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "deepseek-v4-flash-ga-260731",
+      model: "deepseek-v4.1-flash",
       messages: [
         { role: "system", content: REVIEW_SYSTEM_PROMPT },
         {

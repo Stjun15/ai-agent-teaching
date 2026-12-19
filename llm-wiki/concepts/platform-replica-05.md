@@ -1,6 +1,6 @@
 ---
 type: concept
-last_updated: 2026-10-27
+last_updated: 2026-12-19
 id: platform-replica-05
 name: 复刻常见误解
 prerequisites: [platform-replica-00, platform-replica-04]
@@ -19,7 +19,7 @@ tags: [replica, retired-teaching]
 | **System Prompt 写一次就够了**                         | System Prompt 是活的。Agent Loop 环节你要往里加「什么时候调用工具」的指令；RAG 环节你要往里塞参考资料；点评环节你换一套完全不同的 Prompt。它不是写死的——每个场景有每个场景的 Prompt。 |
 | **Agent Loop 一定是 5 步**                             | `step < 5` 是安全上限，不是必须跑满。大多数对话 2-3 步就结束了：模型决定调用工具（第 1 步），你执行并返回结果，模型拿到结果后直接输出最终回复（第 2 步），循环结束。                  |
 | **SSE 打字机效果必须用第三方库**                       | 不需要。本文档前端代码里 `response.body.getReader()` + `TextDecoder` + `while(true)` 循环就是打字机的全部实现。三个 API 全部是浏览器内置的，零依赖。                                  |
-| **点评 Agent 的 JSON 输出需要 `response_format` 参数** | 不必须。DeepSeek V4 Flash 对 System Prompt 里写的 JSON 格式遵循度很高。`response_format: { type: "json_object" }` 是后续进阶优化——先跑通再优化。                                      |
+| **点评 Agent 的 JSON 输出需要 `response_format` 参数** | 不必须。DeepSeek V4.1 Flash 对 System Prompt 里写的 JSON 格式遵循度很高。`response_format: { type: "json_object" }` 是后续进阶优化——先跑通再优化。                                    |
 | **学完前 11 个模块才能开始复刻**                       | 可以边学边造。学完 LLM API 那一讲，你就已经可以写出本文档第一斧的后端 route.ts。每学一个模块，你就往项目里加一个文件。最后全部连起来就是完整平台。                                    |
 
 ---

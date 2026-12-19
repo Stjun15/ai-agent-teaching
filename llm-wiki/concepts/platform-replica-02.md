@@ -1,6 +1,6 @@
 ---
 type: concept
-last_updated: 2026-10-27
+last_updated: 2026-12-19
 id: platform-replica-02
 name: 复刻第二斧：多步 Agent
 prerequisites: [platform-replica-01]
@@ -85,9 +85,9 @@ import { quizTool } from "./quiz-tool";
 import { TEACHING_SYSTEM_PROMPT } from "@/../agent-prompts/teaching-chat";
 
 export async function runAgentLoop(userMessage: string): Promise<string> {
-  const apiKey = process.env.ARK_API_KEY!;
-  const model = "deepseek-v4-flash-ga-260731";
-  const baseUrl = "https://ark.cn-beijing.volces.com/api/v3";
+  const apiKey = process.env.DASHSCOPE_API_KEY!;
+  const model = "deepseek-v4.1-flash";
+  const baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
 
   // ① 初始化消息列表：System Prompt + 用户消息
   const messages: {

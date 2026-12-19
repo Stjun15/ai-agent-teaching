@@ -1,6 +1,6 @@
 ---
 type: concept
-last_updated: 2026-10-27
+last_updated: 2026-12-19
 id: platform-replica-01
 name: 复刻第一斧：对话骨架
 prerequisites: []
@@ -51,14 +51,14 @@ tags: [replica, retired-teaching]
 在项目根目录（`teaching-platform/` 下）新建一个文件，命名为 **`.env.local`**。在里面写一行：
 
 ```
-ARK_API_KEY=你的密钥
+DASHSCOPE_API_KEY=你的密钥
 ```
 
-把 `你的密钥` 替换成你在火山方舟平台申请的 API Key。
+把 `你的密钥` 替换成你在百练（DashScope，阿里云百炼）控制台申请的 API Key。
 
 > **`.env.local` 是什么？** 一个专门存敏感配置的文件。Next.js 会自动读取它，把里面的内容注入到 `process.env` 对象里。**这个文件不能被 Git 上传到网上**——你创建项目时 Next.js 已经自动把它加进了 `.gitignore`，所以不用担心误传。
 
-> **怎么拿到 API Key？** 去火山方舟控制台（console.volcengine.com/ark）注册账号，在「API Key 管理」里创建一个新的 Key，复制下来。Key 是一长串字符串，看起来像 `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`。
+> **怎么拿到 API Key？** 去百练控制台（bailian.console.aliyun.com）开通服务，在「API-KEY 管理」里创建一个新的 Key，复制下来。Key 通常以 `sk-` 开头。
 
 ---
 
@@ -75,9 +75,9 @@ ARK_API_KEY=你的密钥
 export async function POST(req: Request) {
   // ②
   const { content } = await req.json();
-  const apiKey = process.env.ARK_API_KEY!;
-  const model = "deepseek-v4-flash-ga-260731";
-  const baseUrl = "https://ark.cn-beijing.volces.com/api/v3";
+  const apiKey = process.env.DASHSCOPE_API_KEY!;
+  const model = "deepseek-v4.1-flash";
+  const baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1";
 
   // ③
   const upstream = await fetch(`${baseUrl}/chat/completions`, {
@@ -124,9 +124,9 @@ export async function POST(req: Request) {
 | ---- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ①    | `export async function POST(req: Request)`                                     | Next.js 的约定：导出一个叫 `POST` 的函数 = 告诉 Next.js「当前端用 POST 方法请求这个地址时，执行这个函数」。`req` 是前端发来的请求对象，里面装着用户说的话。`async` 表示函数里有 `await`（等异步操作完成）。                 |
 | ②    | `const { content } = await req.json()`                                         | 前端发来的数据是 JSON 格式的字符串（比如 `{"content":"你好"}`）。`req.json()` 把它解析成 JS 对象，然后 `{ content }` 把对象里的 `content` 字段取出来。所以这行执行完，`content` 变量的值就是用户输入的文字，比如 `"你好"`。 |
-| ②    | `const apiKey = process.env.ARK_API_KEY!`                                      | 从环境变量里读 API Key。`process.env` 是 Node.js 提供的全局对象，里面装着 `.env.local` 里的所有配置。末尾的 `!` 是 TypeScript 语法，告诉编译器「我确定这个值不是空的，别报错」。                                            |
-| ②    | `const model = "deepseek-v4-flash-ga-260731"`                                  | 告诉火山方舟「我要用哪个模型」。`deepseek-v4-flash` 是 DeepSeek 的速度优先版模型，性价比高，适合教学场景。                                                                                                                  |
-| ②    | `const baseUrl = "https://ark.cn-beijing.volces.com/api/v3"`                   | 火山方舟的 API 地址。后面拼上 `/chat/completions` 就是完整的聊天接口地址。                                                                                                                                                  |
+| ②    | `const apiKey = process.env.DASHSCOPE_API_KEY!`                                | 从环境变量里读 API Key。`process.env` 是 Node.js 提供的全局对象，里面装着 `.env.local` 里的所有配置。末尾的 `!` 是 TypeScript 语法，告诉编译器「我确定这个值不是空的，别报错」。                                            |
+| ②    | `const model = "deepseek-v4.1-flash"`                                          | 告诉百练「我要用哪个模型」。`deepseek-v4.1-flash` 是当前平台默认使用的文本模型，性价比高，适合教学场景。                                                                                                                    |
+| ②    | `const baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1"`          | 百练的 OpenAI 兼容端点地址。后面拼上 `/chat/completions` 就是完整的聊天接口地址。                                                                                                                                           |
 | ③    | `const upstream = await fetch(...)`                                            | 用浏览器内置的 `fetch` 函数发 HTTP 请求。`await` 表示「等这个请求返回结果再往下走」。`fetch` 第一个参数是请求地址，第二个参数是请求配置对象。                                                                               |
 | ③    | `method: "POST"`                                                               | HTTP 请求方法。POST 表示「我要发送数据给服务器」。发消息给大模型是发送数据，所以用 POST。                                                                                                                                   |
 | ③    | `headers: { "Content-Type": "application/json", Authorization: "Bearer xxx" }` | HTTP 请求头。`Content-Type` 告诉服务器「我发的数据是 JSON 格式」。`Authorization` 是身份验证——`Bearer` 后面跟 API Key，服务器凭这个 Key 知道你是谁、有没有权限调模型。                                                      |
@@ -404,14 +404,14 @@ curl -s -X POST http://localhost:3000/api/chat \
 
 #### 常见问题排查
 
-| 你遇到的问题                                      | 大概率是什么原因                                       | 怎么解决                                                                                                                                          |
-| ------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 前端返回「请求失败，请稍后重试」                  | API Key 没配或配错了                                   | 检查 `.env.local` 里 `ARK_API_KEY=你的密钥` 是否正确。注意：等号两边**不能有空格**。改完后重启 `npm run dev`（`.env.local` 的改动需要重启才生效） |
-| 后端终端报 `process.env.ARK_API_KEY is undefined` | `.env.local` 不在项目根目录                            | `.env.local` 必须在 `teaching-platform/` 的根目录下，和 `package.json` 同级                                                                       |
-| 前端发消息后 AI 没回复，但也没报错                | 模型 API 调用失败但被静默了                            | 在 `route.ts` 的 `if (!upstream.ok)` 块里加一行 `console.error(await upstream.text())` 看具体报错                                                 |
-| AI 回复了但不是教学导师的口吻                     | System Prompt 没生效                                   | 确认 `route.ts` 里 import 了 `TEACHING_SYSTEM_PROMPT`，且 messages 数组里 `role: "system"` 那条用的是它                                           |
-| `curl` 命令报 `curl: (7) Failed to connect`       | 开发服务器没启动                                       | 确认 `npm run dev` 在另一个终端里正在跑                                                                                                           |
-| AI 回复一次性全部显示，没有打字机效果             | `stream: true` 没设，或前端 `reader.read()` 逻辑没写对 | 检查后端 `body` 里 `stream: true`。检查前端 `while(true)` 循环和 `setMessages` 逐字追加逻辑                                                       |
+| 你遇到的问题                                            | 大概率是什么原因                                       | 怎么解决                                                                                                                                                |
+| ------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 前端返回「请求失败，请稍后重试」                        | API Key 没配或配错了                                   | 检查 `.env.local` 里 `DASHSCOPE_API_KEY=你的密钥` 是否正确。注意：等号两边**不能有空格**。改完后重启 `npm run dev`（`.env.local` 的改动需要重启才生效） |
+| 后端终端报 `process.env.DASHSCOPE_API_KEY is undefined` | `.env.local` 不在项目根目录                            | `.env.local` 必须在 `teaching-platform/` 的根目录下，和 `package.json` 同级                                                                             |
+| 前端发消息后 AI 没回复，但也没报错                      | 模型 API 调用失败但被静默了                            | 在 `route.ts` 的 `if (!upstream.ok)` 块里加一行 `console.error(await upstream.text())` 看具体报错                                                       |
+| AI 回复了但不是教学导师的口吻                           | System Prompt 没生效                                   | 确认 `route.ts` 里 import 了 `TEACHING_SYSTEM_PROMPT`，且 messages 数组里 `role: "system"` 那条用的是它                                                 |
+| `curl` 命令报 `curl: (7) Failed to connect`             | 开发服务器没启动                                       | 确认 `npm run dev` 在另一个终端里正在跑                                                                                                                 |
+| AI 回复一次性全部显示，没有打字机效果                   | `stream: true` 没设，或前端 `reader.read()` 逻辑没写对 | 检查后端 `body` 里 `stream: true`。检查前端 `while(true)` 循环和 `setMessages` 逐字追加逻辑                                                             |
 
 > 🔖 **存档检查点**：第一斧做完了。你的 AI 现在能实时聊天了——**立刻存档**：
 >
