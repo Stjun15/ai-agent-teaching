@@ -185,7 +185,7 @@ export function PlatformReplicaWorkspace({
           compact
           eyebrow="Project replica"
           title={teachingModule.name}
-          description="这一讲在浏览器外完成：命令敲在你自己的终端里，代码写在你自己的项目里。这个页面是你的任务卡、验收速查和导师——卡住了随时问。"
+          description="这一讲在浏览器外完成：命令敲在你自己的终端里，代码写在你自己的项目里。产出是一个能在 localhost:3000 跑通的本地服务，不用部署上线。这个页面是你的任务卡、验收速查和导师——卡住了随时问。"
           meta={
             <>
               <DifficultyBadge difficulty={teachingModule.difficulty} />
@@ -265,20 +265,20 @@ export function PlatformReplicaWorkspace({
         </nav>
 
         {/* ---- 双栏：阶段导航 + 阶段详情 ---- */}
-        <div className="mt-4 grid min-w-0 gap-5 md:grid-cols-[208px_minmax(0,1fr)]">
+        <div className="mt-4 grid min-w-0 gap-5 md:grid-cols-[240px_minmax(0,1fr)]">
           {/* 左栏只保留阶段导航；不再用星空填充长页面的空白。 */}
           <div className="flex min-w-0 flex-col max-md:hidden">
             <nav
               aria-label="搭建阶段"
-              className="relative flex flex-col md:sticky md:top-20 md:z-10 md:rounded-lg md:bg-background/80 md:py-2 md:backdrop-blur-sm"
+              className="relative flex flex-col md:sticky md:top-20 md:z-10 md:max-h-[calc(100vh-6rem)] md:overflow-y-auto md:rounded-lg md:bg-background/80 md:py-2 md:pr-1 md:backdrop-blur-sm"
             >
-              <div className="flex items-baseline justify-between gap-2 px-2">
+              <div className="flex items-baseline justify-between gap-2 px-3">
                 <span className="text-sm font-medium">阶段进度</span>
                 <span className="text-sm text-muted-foreground tabular-nums">
                   {verifiedCount} / {REPLICA_PHASES.length}
                 </span>
               </div>
-              <div className="mx-2 mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
+              <div className="mx-3 mt-2 h-1 overflow-hidden rounded-full bg-muted">
                 <span
                   className="block h-full rounded-full bg-primary transition-[width] duration-300"
                   style={{
@@ -290,10 +290,10 @@ export function PlatformReplicaWorkspace({
               {/* 阶段连线：只作视觉引导，状态由圆点与文字表达。 */}
               <div
                 aria-hidden
-                className="absolute top-16 bottom-10 left-[19px] hidden w-px bg-rule/70 md:block"
+                className="absolute top-16 bottom-10 left-[22px] hidden w-px bg-rule/70 md:block"
               />
 
-              <ol className="relative mt-2.5 flex flex-col gap-0.5">
+              <ol className="relative mt-3 flex flex-col gap-1.5">
                 {REPLICA_PHASES.map((p, i) => {
                   const isActive = i === activePhaseIndex;
                   const isVerified =
@@ -313,7 +313,7 @@ export function PlatformReplicaWorkspace({
                         onClick={() => goToPhase(i)}
                         aria-current={isActive ? "step" : undefined}
                         className={
-                          "relative flex w-full items-start gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors " +
+                          "relative flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors " +
                           (isActive ? "bg-card shadow-sm" : "hover:bg-muted/50")
                         }
                       >
@@ -333,7 +333,7 @@ export function PlatformReplicaWorkspace({
                           <span className="flex items-start justify-between gap-2">
                             <span
                               className={
-                                "text-sm leading-snug text-pretty " +
+                                "text-sm leading-relaxed text-pretty " +
                                 (isActive ? "font-semibold " : "font-medium ") +
                                 (isVerified || isActive
                                   ? "text-foreground"
@@ -355,7 +355,7 @@ export function PlatformReplicaWorkspace({
                               {status}
                             </span>
                           </span>
-                          <span className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                          <span className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                             {p.goal}
                           </span>
                         </span>
@@ -364,7 +364,7 @@ export function PlatformReplicaWorkspace({
                   );
                 })}
               </ol>
-              <p className="mt-2.5 px-2 text-sm text-muted-foreground">
+              <p className="mt-3 px-3 text-sm text-muted-foreground">
                 验收逐阶段保存 · 刷新不丢
               </p>
             </nav>
