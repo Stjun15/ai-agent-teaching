@@ -69,8 +69,8 @@ try {
     "个人档免费且付费档给出建议价",
     planPrices.length === 3 &&
       planPrices[0].includes("免费") &&
-      planPrices[1].includes("¥2,999") &&
-      planPrices[2].includes("按项目报价"),
+      planPrices[1].includes("¥599") &&
+      planPrices[2].includes("¥2,980 起"),
     planPrices.join(" | "),
   );
   check(
@@ -98,7 +98,7 @@ try {
     "差异行数与真实付费差异一致",
     (await anonPage
       .locator('[data-feature-row][data-is-difference="true"]')
-      .count()) === 4,
+      .count()) === 5,
   );
 
   const visionRow = anonPage.locator(

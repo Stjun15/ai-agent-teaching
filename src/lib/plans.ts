@@ -152,10 +152,10 @@ export const PLANS: readonly PlanDefinition[] = [
   {
     id: "institution",
     title: "机构合作班",
-    price: "¥2,999",
+    price: "¥599",
     unit: "建议价 / 班 / 期",
     detail:
-      "面向培训机构，一个班一台实例，课程与点评随班交付。约合 ¥100 / 人（按 30 人计）。",
+      "面向培训机构，一个班一台实例，课程与点评随班交付。约合 ¥20 / 人（按 30 人计）。",
     reportScope: "个人学习报告 + 能力画像",
     advancedReport: true,
     advancedAssessment: false,
@@ -167,10 +167,10 @@ export const PLANS: readonly PlanDefinition[] = [
   {
     id: "enterprise",
     title: "企业内训 / 能力评估",
-    price: "按项目报价",
-    unit: "建议价 / 项目",
+    price: "¥2,980 起",
+    unit: "建议价 / 项目（50 人内）",
     detail:
-      "面向企业用人方，用能力报告与可核验证书作为客观依据；范围与人数商议后报价。",
+      "面向企业用人方，用能力报告与可核验证书作为客观依据；50 人内 ¥2,980 起，超出按人数与范围商议。",
     reportScope: "个人报告 + 能力画像 + 评估摘要",
     advancedReport: true,
     advancedAssessment: true,
