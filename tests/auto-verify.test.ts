@@ -68,6 +68,7 @@ describe("verifyPhase", () => {
     expect(report.passed).toBe(0);
     expect(report.checks[0].ok).toBe(false);
     expect(report.checks[0].detail).toContain("create-next-app");
+    expect(report.checks[0].detail.startsWith("未找到——")).toBe(true);
   });
 
   it("文件在但模式缺失：嵌套检查给 ✗ 与搜索关键词", () => {
@@ -86,6 +87,35 @@ describe("verifyPhase", () => {
     )!;
     const routeCheck = report.checks.find((c) => c.label.includes("route.ts"));
     expect(routeCheck?.ok).toBe(true);
+  });
+
+  it("第一斧：照讲义做（src/components/chat/ + new Response(upstream.body)）能全绿", () => {
+    const report = verifyPhase(
+      {
+        "src/app/api/chat/route.ts": `
+          export async function POST(req: Request) {
+            const upstream = await fetch(url, {
+              method: "POST",
+              body: JSON.stringify({
+                messages: [{ role: "system", content: "你是教学导师" }],
+                stream: true,
+              }),
+            });
+            return new Response(upstream.body, {
+              headers: { "Content-Type": "text/event-stream" },
+            });
+          }`,
+        "src/components/chat/chat-panel.tsx": `"use client";
+          const [messages, setMessages] = useState([]);
+          fetch("/api/chat");
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          setMessages((prev) => prev);`,
+      },
+      1,
+    )!;
+    expect(report.sparse).toBe(false);
+    expect(report.passed).toBe(report.total);
   });
 
   it("sparse：采集结果里没有规则要求的任何路径", () => {

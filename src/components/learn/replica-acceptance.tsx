@@ -392,7 +392,7 @@ export function ReplicaAcceptance({
                           (row.ok ? "text-muted-foreground" : "text-danger-ink")
                         }
                       >
-                        {row.ok ? row.detail : `未找到——${row.detail}`}
+                        {row.detail}
                       </p>
                     </div>
                   </li>

@@ -93,9 +93,9 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
         paths: ["src/app/api/chat/route.ts", "app/api/chat/route.ts"],
         patterns: [
           {
-            label: "ReadableStream",
-            regex: "ReadableStream",
-            fix: "在 route.ts 中搜索 ReadableStream——SSE 需要 new ReadableStream 包住响应",
+            label: "流式响应（ReadableStream / upstream.body）",
+            regex: "ReadableStream|upstream\\.body",
+            fix: "把模型的响应流原样桥接出去：new Response(upstream.body, ...) 或 new ReadableStream(...)",
           },
           {
             label: "text/event-stream",
@@ -117,7 +117,11 @@ export const VERIFY_RULES: readonly PhaseRules[] = [
       },
       {
         label: "前端组件 chat-panel.tsx（SSE 解码 + 打字机）",
+        // 讲义与任务卡让学生把组件建在 src/components/chat/ 下，
+        // 扁平路径只是合理变体——先列讲义路径，避免「照着讲义做却判缺文件」。
         paths: [
+          "src/components/chat/chat-panel.tsx",
+          "components/chat/chat-panel.tsx",
           "src/components/chat-panel.tsx",
           "app/chat-panel.tsx",
           "src/app/chat-panel.tsx",

@@ -62,7 +62,11 @@ function checkFileRule(
   const hit = findFile(files, rule.paths);
 
   if (hit === null) {
-    results.push({ label: rule.label, ok: false, detail: rule.fix });
+    results.push({
+      label: rule.label,
+      ok: false,
+      detail: `未找到——${rule.fix}`,
+    });
     return results;
   }
   const [path, content] = hit;
