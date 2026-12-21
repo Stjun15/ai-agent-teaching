@@ -59,6 +59,7 @@
     "simulate:chain": "node --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/student-agent/run-chain.ts",
     "analyze:grounding": "node --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/student-agent/grounding-analysis.ts",
     "demo:reset": "node scripts/demo-reset.mjs",
+    "demo:seed": "node scripts/demo-seed.mjs",
     "audit:course": "node --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/student-agent-gap-audit.ts",
     "rag:eval": "node --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/rag-eval.ts",
     "rag:index": "node --experimental-strip-types --import ./scripts/ts-loader.mjs scripts/rag-index.ts",
