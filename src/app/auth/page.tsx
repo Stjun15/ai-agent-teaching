@@ -14,6 +14,7 @@ import {
 
 import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
 import { Button } from "@/components/ui/button";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { rememberAuthToken, rememberStudentId } from "@/lib/client-identity";
@@ -191,11 +192,16 @@ export default function AuthPage() {
       */}
       <div className="mx-auto grid w-full max-w-[1440px] flex-1 lg:grid-cols-[minmax(0,1fr)_420px]">
         {/* 左侧扉页：桌面讲清这是什么，移动端只保留最短主张。 */}
-        <section className="relative hidden overflow-hidden border-r border-border bg-surface px-16 py-16 lg:flex lg:items-center xl:px-24">
+        <section className="relative isolate hidden overflow-hidden border-r border-border bg-surface px-16 py-16 lg:flex lg:items-center xl:px-24">
+          <PaperBackdrop className="inset-0 -z-10" />
           <AuthBrandPanel />
         </section>
 
-        <section className="relative flex flex-col bg-card px-5 py-8 sm:px-10 lg:px-4 lg:py-12">
+        <section className="relative isolate flex flex-col bg-card px-5 py-8 sm:px-10 lg:px-4 lg:py-12">
+          <PaperBackdrop
+            variant="card"
+            className="inset-x-0 top-0 -z-10 h-[420px]"
+          />
           <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center">
             <div className="mb-8 lg:hidden">
               <div className="flex items-center gap-2.5">

@@ -15,6 +15,7 @@ import {
 import { difficultyLevelLabel } from "@/components/learn/difficulty-badge";
 import { DIPPER_PATH, DIPPER_STARS } from "@/components/ui/big-dipper-mark";
 import { PageContainer } from "@/components/ui/page-container";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 import {
   HeroActions,
   HomeGoal,
@@ -34,10 +35,11 @@ const TEACHING_FLOW = LEARNING_STEPS.map((step, index) => ({
   title: step.label,
 }));
 
-/** 首页：按已确认的浅色设计图复刻，不使用星云或纸张纹理。 */
+/** 首页：按已确认的浅色设计图复刻，首屏只叠一层极淡的星图点阵底纹。 */
 export default function HomePage() {
   return (
-    <main className="min-h-screen w-full overflow-x-clip bg-background">
+    <main className="relative isolate min-h-screen w-full overflow-x-clip bg-background">
+      <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
       <Hero />
       <Suspense
         fallback={

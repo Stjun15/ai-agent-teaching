@@ -562,3 +562,54 @@
     transparent 72%
   );
 }
+
+/* 首页 / 登录页背景底纹：沿用论坛同一套「星图笔记」视觉语言 ——
+   暖纸上的极淡点阵 + 品牌绿柔光。颜色全部从主题变量派生，深浅档自动适配。
+   点阵对比度压得比正文低得多、只铺首屏并向下渐隐：课程 / 报告 / 定价等
+   没有底纹的页面切过来时，不会出现一条硬边或明显换底的感觉。 */
+.paper-dot-grid {
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in oklch, var(--foreground) 11%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 28%,
+    transparent 80%
+  );
+  mask-image: linear-gradient(to bottom, #000 0%, #000 28%, transparent 80%);
+}
+
+/* 纯白表单卡片上的点阵再淡一档，不跟输入框和标题抢注意力。 */
+.paper-dot-grid-faint {
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in oklch, var(--foreground) 7%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 18%,
+    transparent 72%
+  );
+  mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 72%);
+}
+
+.paper-soft-glow {
+  background:
+    radial-gradient(
+      54% 74% at 88% 0%,
+      color-mix(in oklch, var(--primary) 9%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      42% 52% at 4% 100%,
+      color-mix(in oklch, var(--primary) 5%, transparent) 0%,
+      transparent 70%
+    );
+}
