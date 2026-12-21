@@ -49,5 +49,9 @@ export default defineConfig([
     // 子智能体当场写的探针脚本，不受本仓库的 TS 规则约束 —— 与
     // tsconfig.json 的 exclude 是同一份清单，两边必须同步改。
     "student-agent-output/**",
+    // 本地文档与比赛演示材料（docs/ 不入库）。里面的 teaching-platform 是
+    // 演示用的「学生项目」样例，不是本仓库源码 —— 与 tsconfig.json 的
+    // exclude 是同一份清单，两边必须同步改。
+    "docs/**",
   ]),
 ]);

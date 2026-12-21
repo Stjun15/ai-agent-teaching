@@ -43,6 +43,7 @@
     ".rivet",
     ".screenshots",
     ".learn-by-doing",
-    "vibe_images"
+    "vibe_images",
+    "docs"
   ]
 }
