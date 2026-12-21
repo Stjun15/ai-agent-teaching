@@ -118,7 +118,7 @@ async function AbilityOrbit() {
       <svg
         aria-hidden
         viewBox="0 0 400 400"
-        className="pointer-events-none absolute inset-0 size-full"
+        className="animate-orbit-slow pointer-events-none absolute inset-0 size-full"
         fill="none"
       >
         <circle
@@ -163,26 +163,35 @@ async function AbilityOrbit() {
         })}
       </svg>
 
-      {ORBIT_NODES.map((node) => {
-        const radians = (node.angle * Math.PI) / 180;
-        const x = `calc(50% + ${Math.cos(radians).toFixed(4)} * var(--orbit-r))`;
-        const y = `calc(50% + ${Math.sin(radians).toFixed(4)} * var(--orbit-r))`;
-        return (
-          <div
-            key={node.name}
-            data-orbit-node
-            className="absolute flex w-24 -translate-x-1/2 -translate-y-7 flex-col items-center text-center sm:-translate-y-9"
-            style={{ left: x, top: y }}
-          >
-            <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card text-ok-ink shadow-[0_5px_16px_-12px_rgba(32,60,40,0.35)] sm:size-14">
-              <node.icon className="strokeWidth={1.7} size-[22px] sm:size-7" />
-            </span>
-            <span className="mt-2 text-15 font-medium whitespace-nowrap text-muted-foreground sm:text-base">
-              {node.name}
-            </span>
-          </div>
-        );
-      })}
+      {/* 整圈极慢旋转：外层转轨道（与 SVG 的连线同步），节点再反向自转，文字始终保持直立。 */}
+      <div className="animate-orbit-slow pointer-events-none absolute inset-0">
+        {ORBIT_NODES.map((node) => {
+          const radians = (node.angle * Math.PI) / 180;
+          const x = `calc(50% + ${Math.cos(radians).toFixed(4)} * var(--orbit-r))`;
+          const y = `calc(50% + ${Math.sin(radians).toFixed(4)} * var(--orbit-r))`;
+          return (
+            <div
+              key={node.name}
+              className="absolute size-0"
+              style={{ left: x, top: y }}
+            >
+              <div className="animate-orbit-counter size-0">
+                <div
+                  data-orbit-node
+                  className="flex w-24 -translate-x-1/2 -translate-y-7 flex-col items-center text-center sm:-translate-y-9"
+                >
+                  <span className="flex size-12 items-center justify-center rounded-full border border-border bg-card text-ok-ink shadow-[0_5px_16px_-12px_rgba(32,60,40,0.35)] sm:size-14">
+                    <node.icon className="strokeWidth={1.7} size-[22px] sm:size-7" />
+                  </span>
+                  <span className="mt-2 text-15 font-medium whitespace-nowrap text-muted-foreground sm:text-base">
+                    {node.name}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       <HomeGoal
         lessons={modules.map((teachingModule) => ({

@@ -498,6 +498,29 @@
   animation: dipper-ripple 2.8s ease-out infinite;
 }
 
+/* 首屏六能力轨道：整圈极慢旋转（120s 一圈），节点反向自转保持文字直立。
+   轨道与节点用同一时长/缓动，才能一直对齐；reduced-motion 由上方全局规则兜底关掉。 */
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-spin-counter {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.animate-orbit-slow {
+  animation: orbit-spin 120s linear infinite;
+  transform-origin: center;
+}
+
+.animate-orbit-counter {
+  animation: orbit-spin-counter 120s linear infinite;
+}
+
 .dipper-core {
   animation: dipper-twinkle 2.8s ease-in-out infinite;
   filter: drop-shadow(0 0 7px var(--primary));
