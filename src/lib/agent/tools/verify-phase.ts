@@ -21,6 +21,10 @@ import {
   resolvePhaseIndex,
   verifyPhase,
 } from "@/lib/auto-verify";
+import {
+  collectImprovementNotes,
+  formatImprovementNotes,
+} from "@/lib/improvement-notes";
 
 export function createVerifyPhaseTool(
   collectedFiles: Record<string, string> | null,
@@ -79,11 +83,17 @@ export function createVerifyPhaseTool(
           },
         };
       }
+      // 全过之后补几条「可改进项」：规则只判讲义要求是否齐备，不判工程质量。
+      // 线索来自源码的纯字符串断言，不改 passed/total，也不影响通过判定。
+      const improvements =
+        report.passed === report.total && !report.sparse
+          ? collectImprovementNotes(collectedFiles)
+          : [];
       return {
         content: [
           {
             type: "text" as const,
-            text: formatReport(report),
+            text: formatReport(report) + formatImprovementNotes(improvements),
           },
         ],
         details: {
