@@ -18,6 +18,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Bot,
@@ -38,7 +39,6 @@ import {
   buildCodeEvidence,
   getCollectedSnapshot,
 } from "@/lib/collect-student-code";
-import { requestReplicaVerify } from "@/lib/replica-verify-bridge";
 import { isPhaseComplete, type CheckResult } from "@/lib/auto-verify";
 import { getPhaseRules } from "@/lib/verify-rules";
 import {
@@ -118,6 +118,7 @@ export function ReplicaAcceptance({
   const validationStatus = useCodeStore((state) => state.validationStatus);
   const validationResult = useCodeStore((state) => state.validationResult);
 
+  const router = useRouter();
   const [collecting, setCollecting] = useState(false);
   const lastVerify = useFloatingChatStore((s) => s.lastVerifyResult);
   const [stoppedEarly, setStoppedEarly] = useState(false);
@@ -234,9 +235,9 @@ export function ReplicaAcceptance({
     refreshCheck(phaseIndex);
   };
 
-  // 打开悬浮球的验收 Tab：开球 + 切模式，事件名与 FloatingChatBot 的监听一致。
-  const openModuleReview = () => {
-    window.dispatchEvent(new Event("replica:open-acceptance"));
+  // 跳转到独立的验收评语页；autorun=1 表示进页即自动跑当前阶段。
+  const openReview = (autoRun: boolean) => {
+    router.push(`/review?phase=${phaseIndex}${autoRun ? "&autorun=1" : ""}`);
   };
 
   const staticPassed = report?.passed ?? 0;
@@ -273,7 +274,7 @@ export function ReplicaAcceptance({
             type="button"
             size="sm"
             disabled={!check.fileCount || collecting}
-            onClick={() => requestReplicaVerify(phaseIndex)}
+            onClick={() => openReview(true)}
           >
             <Bot className="mr-1.5 size-3.5" aria-hidden />让 Agent 验收
           </Button>
@@ -315,7 +316,7 @@ export function ReplicaAcceptance({
             type="button"
             size="sm"
             variant="outline"
-            onClick={openModuleReview}
+            onClick={() => openReview(false)}
           >
             查看完整评语
           </Button>
@@ -609,7 +610,9 @@ export function ReplicaAcceptance({
               type="button"
               size="sm"
               disabled={moduleVerified < 6}
-              onClick={openModuleReview}
+              onClick={() =>
+                router.push(`/review?phase=${phaseIndex}&thread=review`)
+              }
             >
               <Bot className="mr-1.5 size-3.5" />
               {moduleVerified < 6
