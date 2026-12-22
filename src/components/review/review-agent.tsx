@@ -326,7 +326,9 @@ export function ReviewAgent({
   }, []);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    // preventScroll：评语页再次进入时底部输入框会被 focus，若不阻止滚动会把
+    // 整页拽到最底部，结论卡与下一步被顶出屏幕。
+    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   // 直接打开/刷新 /review 时 CodeStore 是空的：从会话里的采集快照还原证据，
