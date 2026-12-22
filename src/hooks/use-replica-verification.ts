@@ -23,12 +23,43 @@ import {
   subscribeCheck,
   type PhaseCheck,
 } from "@/lib/replica-check-store";
+import {
+  getReviewResult,
+  getReviewResults,
+  subscribeReviewResults,
+  type ReplicaReviewResult,
+} from "@/lib/replica-review-result";
+
+const EMPTY_REVIEW_RESULTS: Readonly<Record<number, ReplicaReviewResult>> =
+  Object.freeze({});
 
 export function useReplicaProgress(): ReplicaProgress {
   return useSyncExternalStore(
     subscribeProgress,
     getProgressSnapshot,
     () => EMPTY_PROGRESS,
+  );
+}
+
+/** 某阶段最近一次 Agent 验收的结构化结论；没有为 null。 */
+export function useReviewResult(
+  phaseIndex: number,
+): ReplicaReviewResult | null {
+  return useSyncExternalStore(
+    subscribeReviewResults,
+    () => getReviewResult(phaseIndex),
+    () => null,
+  );
+}
+
+/** 全部阶段的验收结论（阶段标签上的通过/待修复徽标用）。 */
+export function useReviewResults(): Readonly<
+  Record<number, ReplicaReviewResult>
+> {
+  return useSyncExternalStore(
+    subscribeReviewResults,
+    getReviewResults,
+    () => EMPTY_REVIEW_RESULTS,
   );
 }
 
