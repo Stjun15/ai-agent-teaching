@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useCodeStore, useFloatingChatStore } from "@/stores";
+import { useCodeStore } from "@/stores";
 import type { CollectResult } from "@/lib/collect-student-code";
 import {
   buildCodeEvidence,
@@ -52,6 +52,7 @@ import { refreshCheck } from "@/lib/replica-check-store";
 import {
   usePhaseCheck,
   useReplicaProgress,
+  useReviewResult,
 } from "@/hooks/use-replica-verification";
 
 interface CheckGroup {
@@ -120,7 +121,17 @@ export function ReplicaAcceptance({
 
   const router = useRouter();
   const [collecting, setCollecting] = useState(false);
-  const lastVerify = useFloatingChatStore((s) => s.lastVerifyResult);
+  const reviewResult = useReviewResult(phaseIndex);
+  const reviewPassed =
+    reviewResult !== null &&
+    reviewResult.total > 0 &&
+    !reviewResult.sparse &&
+    reviewResult.passed === reviewResult.total;
+  const reviewStale =
+    reviewResult !== null &&
+    check.collectedAt !== null &&
+    reviewResult.collectedAt !== null &&
+    check.collectedAt !== reviewResult.collectedAt;
   const [stoppedEarly, setStoppedEarly] = useState(false);
   const [collectError, setCollectError] = useState<string | null>(null);
 
@@ -292,34 +303,84 @@ export function ReplicaAcceptance({
         </div>
       </div>
 
-      {/* ---- Agent 结论卡：与悬浮球评语共用工具结果，不埋在长文本里 ---- */}
-      {lastVerify &&
-      lastVerify.phaseIndex === phaseIndex &&
-      lastVerify.total > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5">
+      {/* ---- Agent 结论卡：与评语页共用结构化结果，不埋在长文本里 ---- */}
+      {reviewResult && reviewResult.total > 0 ? (
+        <div
+          className={
+            "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 " +
+            (reviewPassed
+              ? "border-ok/40 bg-ok-soft"
+              : reviewResult.sparse
+                ? "border-warn/40 bg-warn-soft"
+                : "border-danger/30 bg-danger-soft")
+          }
+        >
           <div className="flex min-w-0 items-center gap-2">
-            <ShieldCheck
-              className="size-4 shrink-0 text-primary-ink"
-              aria-hidden
-            />
+            {reviewPassed ? (
+              <CheckCircle2
+                className="size-4 shrink-0 text-ok-ink"
+                aria-hidden
+              />
+            ) : (
+              <AlertTriangle
+                className={
+                  "size-4 shrink-0 " +
+                  (reviewResult.sparse ? "text-warn-ink" : "text-danger-ink")
+                }
+                aria-hidden
+              />
+            )}
             <p className="min-w-0 text-15 text-foreground">
-              Agent 核验：
-              <span className="font-semibold text-primary-ink">
-                {lastVerify.passed} / {lastVerify.total} 通过
-              </span>
-              <span className="ml-2 text-muted-foreground">
-                改进建议 {lastVerify.improvements} 条
-              </span>
+              {reviewResult.sparse ? (
+                <>
+                  Agent 核验：
+                  <span className="font-semibold text-warn-ink">
+                    采集目录未匹配
+                  </span>
+                </>
+              ) : (
+                <>
+                  Agent 核验：
+                  <span
+                    className={
+                      "font-semibold " +
+                      (reviewPassed ? "text-ok-ink" : "text-danger-ink")
+                    }
+                  >
+                    {reviewResult.passed} / {reviewResult.total}{" "}
+                    {reviewPassed ? "通过" : "未通过"}
+                  </span>
+                  {reviewPassed ? (
+                    reviewResult.improvements > 0 ? (
+                      <span className="ml-2 text-muted-foreground">
+                        改进建议 {reviewResult.improvements} 条
+                      </span>
+                    ) : null
+                  ) : (
+                    <span className="ml-2 text-muted-foreground">
+                      待修复{" "}
+                      {reviewResult.failures.length ||
+                        reviewResult.total - reviewResult.passed}{" "}
+                      项
+                    </span>
+                  )}
+                </>
+              )}
             </p>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => openReview(false)}
-          >
-            查看完整评语
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            {reviewStale ? (
+              <span className="text-sm text-warn-ink">快照已更新</span>
+            ) : null}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => openReview(false)}
+            >
+              {reviewPassed ? "查看完整评语" : "查看修复指引"}
+            </Button>
+          </div>
         </div>
       ) : null}
 
