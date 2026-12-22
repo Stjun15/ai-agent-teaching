@@ -44,32 +44,41 @@ export function AuthBrandPanel() {
         role="img"
         aria-label="六项可迁移能力：意图表达、任务分解、上下文管理、质量判断、迭代调优、行为模式"
       >
-        <div className="absolute inset-[12%] rounded-full border border-dashed border-border" />
-        <div className="absolute inset-[24%] rounded-full border border-rule" />
-        <div className="absolute inset-[36%] rounded-full border border-dashed border-border" />
+        {/* 圆环与节点整圈缓慢旋转（120s 一圈），节点再反向自转，文字始终保持直立；中心卡不动。 */}
+        <div className="animate-orbit-slow absolute inset-0">
+          <div className="absolute inset-[12%] rounded-full border border-dashed border-border" />
+          <div className="absolute inset-[24%] rounded-full border border-rule" />
+          <div className="absolute inset-[36%] rounded-full border border-dashed border-border" />
+        </div>
 
-        {ORBIT_NODES.map((node) => {
-          const radians = (node.angle * Math.PI) / 180;
-          const left = 50 + Math.cos(radians) * 36;
-          const top = 50 + Math.sin(radians) * 36;
-          const Icon = node.icon;
-          return (
-            <div
-              key={node.name}
-              className="absolute size-14 -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${left}%`, top: `${top}%` }}
-            >
-              <span className="flex size-14 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-[0_8px_20px_-16px_rgba(32,60,40,0.45)]">
-                <Icon className="size-6" aria-hidden />
-              </span>
-              {/* 外层节点自身已经按 -50% 居中，标签再相对这个 56px 盒子
-                  从 100% 往下 6px 就是图标下沿外的间距，不会横向偏到圆心。 */}
-              <span className="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 text-15 font-medium whitespace-nowrap text-muted-foreground">
-                {node.name}
-              </span>
-            </div>
-          );
-        })}
+        <div className="animate-orbit-slow pointer-events-none absolute inset-0">
+          {ORBIT_NODES.map((node) => {
+            const radians = (node.angle * Math.PI) / 180;
+            const left = 50 + Math.cos(radians) * 36;
+            const top = 50 + Math.sin(radians) * 36;
+            const Icon = node.icon;
+            return (
+              <div
+                key={node.name}
+                className="absolute size-0"
+                style={{ left: `${left}%`, top: `${top}%` }}
+              >
+                <div className="animate-orbit-counter size-0">
+                  <div className="absolute top-0 left-0 size-14 -translate-x-1/2 -translate-y-1/2">
+                    <span className="flex size-14 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-[0_8px_20px_-16px_rgba(32,60,40,0.45)]">
+                      <Icon className="size-6" aria-hidden />
+                    </span>
+                    {/* 外层节点自身已经按 -50% 居中，标签再相对这个 56px 盒子
+                        从 100% 往下 6px 就是图标下沿外的间距，不会横向偏到圆心。 */}
+                    <span className="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 text-15 font-medium whitespace-nowrap text-muted-foreground">
+                      {node.name}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
 
         <div className="absolute top-1/2 left-1/2 flex size-36 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-border bg-card px-4 text-center shadow-[0_12px_30px_-22px_rgba(32,60,40,0.5)]">
           <Target className="size-6 text-primary-ink" aria-hidden />
