@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 import { currentAuthToken } from "@/lib/client-identity";
 import { AUTH_TOKEN_HEADER } from "@/lib/student-id";
 import { cn } from "@/lib/utils";
@@ -75,7 +76,8 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="flex flex-1 flex-col bg-background">
+    <main className="relative isolate flex flex-1 flex-col bg-background">
+      <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
       <PageContainer size="form" className="flex-1 py-12 sm:py-16">
         <div className="flex flex-col gap-6">
           <PageHeader

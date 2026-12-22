@@ -6,6 +6,7 @@ import { VerifyForm } from "@/components/certificate/verify-form";
 import { VerifyResult } from "@/components/certificate/verify-result";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 import { getCertificateByReference } from "@/lib/certificate/service";
 
 interface VerifyReferencePageProps {
@@ -34,6 +35,7 @@ export default async function VerifyReferencePage({
 
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
       <PageContainer className="py-10 sm:py-14">
         <Link
           href="/verify"

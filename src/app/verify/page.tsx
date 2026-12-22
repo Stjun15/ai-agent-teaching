@@ -5,6 +5,7 @@ import { VerifyForm } from "@/components/certificate/verify-form";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 
 export const metadata: Metadata = {
   title: "证书验证",
@@ -31,6 +32,7 @@ export default async function VerifyPage({ searchParams }: VerifyPageProps) {
 
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
       <PageContainer className="py-10 sm:py-14">
         <PageHeader
           eyebrow="Verify"

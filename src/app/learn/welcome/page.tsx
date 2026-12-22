@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 import { loadModules } from "@/lib/modules";
 
 export const metadata: Metadata = {
@@ -94,6 +95,7 @@ export default async function WelcomePage() {
 
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
       <PageContainer size="narrow" className="py-10 sm:py-14">
         {/* ---------- 冷水 ---------- */}
         <section>

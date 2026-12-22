@@ -36,6 +36,7 @@ import { BigDipperMark } from "@/components/ui/big-dipper-mark";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 
 import type { StepType } from "@/lib/db";
 import {
@@ -307,6 +308,7 @@ export function ModuleWorkspace({
   return (
     // 三栏工作区直接铺在全局暖纸背景上，内容卡片负责分区。
     <div className="relative isolate flex w-full flex-1 flex-col bg-background">
+      <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
       <PageContainer as="main" size="workspace" className="flex-1 py-6">
         {/* ---------- 面包屑 + 标题 ---------- */}
         <nav aria-label="面包屑" className="mb-3 text-sm text-muted-foreground">

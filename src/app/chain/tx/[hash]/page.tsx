@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 import {
   describeChainError,
   getChainTransaction,
@@ -70,6 +71,7 @@ export default async function ChainTransactionPage({
   } catch (error) {
     return (
       <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+        <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
         <PageContainer className="py-10 sm:py-14">
           <PageHeader
             eyebrow="Chain Evidence"
@@ -87,6 +89,7 @@ export default async function ChainTransactionPage({
   if (config === null) {
     return (
       <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+        <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
         <PageContainer className="py-10 sm:py-14">
           <PageHeader
             eyebrow="Chain Evidence"
@@ -113,6 +116,7 @@ export default async function ChainTransactionPage({
 
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
       <PageContainer className="py-10 sm:py-14">
         <Link
           href="/verify"

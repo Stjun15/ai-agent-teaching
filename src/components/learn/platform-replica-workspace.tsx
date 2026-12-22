@@ -19,6 +19,7 @@ import { InlineMarkdown } from "@/components/chat/markdown-view";
 import { Button } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
+import { PaperBackdrop } from "@/components/ui/paper-backdrop";
 import { WorkspaceActionBar } from "@/components/ui/workspace-action-bar";
 
 import { DifficultyBadge } from "@/components/learn/difficulty-badge";
@@ -161,7 +162,8 @@ export function PlatformReplicaWorkspace({
 
   return (
     // 项目复刻工作台与普通模块共用全局暖纸背景，阶段导航保留清晰的时间线。
-    <div className="relative flex w-full flex-1 flex-col bg-background">
+    <div className="relative isolate flex w-full flex-1 flex-col bg-background">
+      <PaperBackdrop className="inset-x-0 top-0 -z-10 h-[760px]" />
       <PageContainer as="main" size="workspace" className="flex-1 py-5">
         <nav
           aria-label="面包屑"
