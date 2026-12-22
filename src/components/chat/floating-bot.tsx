@@ -30,6 +30,7 @@ import {
 import { usePathname } from "next/navigation";
 import { Bot, GripVertical } from "lucide-react";
 
+import { authHeaders } from "@/lib/client-identity";
 import { getCollectedFiles } from "@/lib/collect-student-code";
 import { handleSSE, isAbortError, SSEHttpError } from "@/lib/sse";
 import { cn } from "@/lib/utils";
@@ -484,6 +485,7 @@ export function FloatingChatBot() {
           },
           {
             signal: controller.signal,
+            headers: authHeaders(),
             onInvalidFrame: () => {},
           },
         );

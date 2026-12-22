@@ -35,6 +35,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useCodeStore } from "@/stores/code";
 import { useSessionStore, type SessionError } from "@/stores/session";
 import { useVisualizationStore } from "@/stores/visualization";
+import { authHeaders } from "@/lib/client-identity";
 import { handleSSE, isAbortError, SSEHttpError } from "@/lib/sse";
 import type { ChatRequest, SSEEventInput } from "@/schemas";
 
@@ -181,6 +182,9 @@ export function useChatStream(
           },
           {
             signal: controller.signal,
+            // /api/chat 按 moduleId 扣免费档追问额度前要解析身份，SSE 请求
+            // 必须和 JSON 请求一样带上令牌（否则 401「缺少身份」）。
+            headers: authHeaders(),
             // 损坏的帧只计数、不弹错：一条坏帧不该中断整轮对话，
             // 但用户要有办法知道「有内容没解析出来」（见 TokenCounter）。
             onInvalidFrame: () => useSessionStore.getState().noteInvalidFrame(),

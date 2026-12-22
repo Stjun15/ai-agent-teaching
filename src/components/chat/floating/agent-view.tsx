@@ -12,6 +12,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/client-api";
+import { authHeaders } from "@/lib/client-identity";
 import { getCollectedFiles } from "@/lib/collect-student-code";
 import { handleSSE } from "@/lib/sse";
 import {
@@ -409,7 +410,11 @@ export function AgentView({
               }
             }
           },
-          { signal: undefined, onInvalidFrame: () => {} },
+          {
+            signal: undefined,
+            headers: authHeaders(),
+            onInvalidFrame: () => {},
+          },
         );
       } catch (error: unknown) {
         const message =
