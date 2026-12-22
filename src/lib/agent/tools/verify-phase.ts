@@ -11,6 +11,13 @@
  * --------
  * 只做字符串断言，永不执行学生项目的代码（无 child_process、无 npm/node）。
  * 文件映射来自浏览器端已授权的只读扫描，经 /api/chat 请求体转发到服务端。
+ *
+ * 结构化 details
+ * --------------
+ * 评语页的结论卡、待修复清单不解析 Markdown，而是直接读 details：
+ * `failures`（失败项 + 文件 + 修复指引）、`improvementNotes`（通过后的
+ * 可改进项）、`sparse`（采集范围是否没覆盖到项目本体）。文本报告仍照旧
+ * 返回，供对话里直接阅读。
  */
 
 import { defineTool } from "@earendil-works/pi-coding-agent";
@@ -25,6 +32,39 @@ import {
   collectImprovementNotes,
   formatImprovementNotes,
 } from "@/lib/improvement-notes";
+
+interface VerifyFailureDetail {
+  label: string;
+  detail: string;
+  file: string;
+}
+
+interface VerifyDetails {
+  phaseIndex: number;
+  phaseTitle: string;
+  verified: boolean;
+  passed: number;
+  total: number;
+  improvements: number;
+  improvementNotes: string[];
+  failures: VerifyFailureDetail[];
+  sparse: boolean;
+}
+
+/** 未核验（无文件 / 阶段不存在）时也给齐字段，避免联合类型缺字段。 */
+function emptyDetails(phaseIndex: number): VerifyDetails {
+  return {
+    phaseIndex,
+    phaseTitle: "",
+    verified: false,
+    passed: 0,
+    total: 0,
+    improvements: 0,
+    improvementNotes: [],
+    failures: [],
+    sparse: false,
+  };
+}
 
 export function createVerifyPhaseTool(
   collectedFiles: Record<string, string> | null,
@@ -54,13 +94,7 @@ export function createVerifyPhaseTool(
                 "选择你的项目文件夹，采集完成后再对我说「帮我验收 XX」。",
             },
           ],
-          details: {
-            phaseIndex: params.phaseIndex,
-            verified: false,
-            passed: 0,
-            total: 0,
-            improvements: 0,
-          },
+          details: emptyDetails(params.phaseIndex),
         };
       }
       // phaseHint 纠偏：页面下发的 ?phase=N 是唯一真值，模型传值缺失/超范围/
@@ -68,7 +102,7 @@ export function createVerifyPhaseTool(
       const phaseIndex = resolvePhaseIndex(params.phaseIndex, phaseHint);
       const report =
         phaseIndex === null ? null : verifyPhase(collectedFiles, phaseIndex);
-      if (!report) {
+      if (phaseIndex === null || !report) {
         return {
           content: [
             {
@@ -76,13 +110,7 @@ export function createVerifyPhaseTool(
               text: `阶段序号 ${params.phaseIndex} 不存在（有效范围 0-5）。`,
             },
           ],
-          details: {
-            phaseIndex: params.phaseIndex,
-            verified: false,
-            passed: 0,
-            total: 0,
-            improvements: 0,
-          },
+          details: emptyDetails(params.phaseIndex),
         };
       }
       // 全过之后补几条「可改进项」：规则只判讲义要求是否齐备，不判工程质量。
@@ -91,6 +119,14 @@ export function createVerifyPhaseTool(
         report.passed === report.total && !report.sparse
           ? collectImprovementNotes(collectedFiles)
           : [];
+      // 失败项直接给「改哪个文件 + 怎么改」，评语页据此渲染待修复清单。
+      const failures: VerifyFailureDetail[] = report.checks
+        .filter((check) => !check.ok)
+        .map((check) => ({
+          label: check.label.replace(/^\s*└\s*/, "").trim(),
+          detail: check.fix ?? check.detail.replace(/^未找到——/, ""),
+          file: check.file ?? "",
+        }));
       return {
         content: [
           {
@@ -99,12 +135,16 @@ export function createVerifyPhaseTool(
           },
         ],
         details: {
-          phaseIndex: params.phaseIndex,
+          phaseIndex,
+          phaseTitle: report.phaseTitle,
           verified: true,
           passed: report.passed,
           total: report.total,
           improvements: improvements.length,
-        },
+          improvementNotes: improvements,
+          failures,
+          sparse: report.sparse,
+        } satisfies VerifyDetails,
       };
     },
   });

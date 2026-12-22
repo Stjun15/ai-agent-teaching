@@ -26,6 +26,10 @@ export interface CheckResult {
   ok: boolean;
   /** 命中时给证据（哪个文件）；失败时给修复指引。 */
   detail: string;
+  /** 相关文件路径：失败时告诉学生去改哪个文件。 */
+  file?: string;
+  /** 失败时的修复指引（不含「未找到——」前缀，供结构化清单展示）。 */
+  fix?: string;
 }
 
 export interface VerifyReport {
@@ -66,11 +70,18 @@ function checkFileRule(
       label: rule.label,
       ok: false,
       detail: `未找到——${rule.fix}`,
+      file: rule.paths[0],
+      fix: rule.fix,
     });
     return results;
   }
   const [path, content] = hit;
-  results.push({ label: rule.label, ok: true, detail: `文件存在：${path}` });
+  results.push({
+    label: rule.label,
+    ok: true,
+    detail: `文件存在：${path}`,
+    file: path,
+  });
 
   if (rule.patterns) {
     for (const pattern of rule.patterns) {
@@ -79,6 +90,8 @@ function checkFileRule(
         label: `  └ ${pattern.label}`,
         ok: matched,
         detail: matched ? `已检测到（${path}）` : `未找到——${pattern.fix}`,
+        file: path,
+        ...(matched ? {} : { fix: pattern.fix }),
       });
     }
   }

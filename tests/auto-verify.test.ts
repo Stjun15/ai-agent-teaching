@@ -212,3 +212,34 @@ describe("resolvePhaseIndex（phaseHint 纠偏）", () => {
     expect(resolvePhaseIndex(5, undefined)).toBe(5);
   });
 });
+
+describe("verifyPhase 失败项带文件与修复指引", () => {
+  it("缺 stream: true 时指出文件与修复文案", () => {
+    const report = verifyPhase(
+      {
+        "src/app/api/chat/route.ts": [
+          "export async function POST() {",
+          "  const upstream = await fetch(url, { body: JSON.stringify({ stream: false }) });",
+          '  return new Response(upstream.body, { headers: { "Content-Type": "text/event-stream" } });',
+          "}",
+        ].join("\n"),
+      },
+      1,
+    )!;
+    const failed = report.checks.find(
+      (check) => !check.ok && check.label.includes("stream: true"),
+    );
+    expect(failed).toBeDefined();
+    expect(failed?.file).toBe("src/app/api/chat/route.ts");
+    expect(failed?.fix).toContain("stream: true");
+  });
+
+  it("整文件缺失时 file 指向首选候选路径", () => {
+    const report = verifyPhase({}, 1)!;
+    const missing = report.checks.find(
+      (check) => !check.ok && check.label.includes("route.ts"),
+    );
+    expect(missing?.file).toBe("src/app/api/chat/route.ts");
+    expect(missing?.fix).toBeTruthy();
+  });
+});
