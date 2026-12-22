@@ -187,7 +187,6 @@ export function ReviewAgent({
     { label: string; state: "running" | "done" }[]
   >([]);
   const sessionRef = useRef<string | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const autoRanRef = useRef(false);
 
@@ -221,11 +220,6 @@ export function ReviewAgent({
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [turns.length, busy]);
 
   const validateSubmission = useCallback(async () => {
     setError(null);
@@ -749,9 +743,8 @@ export function ReviewAgent({
 
       {/* 完整评语正文 */}
       <section
-        ref={scrollRef}
         aria-label="评语正文"
-        className="flex max-h-[640px] flex-col gap-4 overflow-y-auto rounded-xl border bg-card px-5 py-4"
+        className="flex flex-col gap-4 rounded-xl border bg-card px-5 py-4"
       >
         {turns.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
