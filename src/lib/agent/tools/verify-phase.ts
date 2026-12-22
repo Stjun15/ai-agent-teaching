@@ -59,6 +59,7 @@ export function createVerifyPhaseTool(
             verified: false,
             passed: 0,
             total: 0,
+            improvements: 0,
           },
         };
       }
@@ -80,6 +81,7 @@ export function createVerifyPhaseTool(
             verified: false,
             passed: 0,
             total: 0,
+            improvements: 0,
           },
         };
       }
@@ -101,6 +103,7 @@ export function createVerifyPhaseTool(
           verified: true,
           passed: report.passed,
           total: report.total,
+          improvements: improvements.length,
         },
       };
     },

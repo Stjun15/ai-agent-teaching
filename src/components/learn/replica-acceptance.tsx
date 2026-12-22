@@ -32,12 +32,13 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { useCodeStore } from "@/stores";
+import { useCodeStore, useFloatingChatStore } from "@/stores";
 import type { CollectResult } from "@/lib/collect-student-code";
 import {
   buildCodeEvidence,
   getCollectedSnapshot,
 } from "@/lib/collect-student-code";
+import { requestReplicaVerify } from "@/lib/replica-verify-bridge";
 import { isPhaseComplete, type CheckResult } from "@/lib/auto-verify";
 import { getPhaseRules } from "@/lib/verify-rules";
 import {
@@ -118,6 +119,7 @@ export function ReplicaAcceptance({
   const validationResult = useCodeStore((state) => state.validationResult);
 
   const [collecting, setCollecting] = useState(false);
+  const lastVerify = useFloatingChatStore((s) => s.lastVerifyResult);
   const [stoppedEarly, setStoppedEarly] = useState(false);
   const [collectError, setCollectError] = useState<string | null>(null);
 
@@ -266,18 +268,59 @@ export function ReplicaAcceptance({
             只读本阶段相关文件， 不执行你的代码
           </span>
         </p>
-        {report ? (
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            disabled={!check.fileCount || collecting}
+            onClick={() => requestReplicaVerify(phaseIndex)}
+          >
+            <Bot className="mr-1.5 size-3.5" aria-hidden />让 Agent 验收
+          </Button>
+          {report ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={collecting}
+              onClick={handleTopAction}
+            >
+              {collecting ? "采集中…" : topAction}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* ---- Agent 结论卡：与悬浮球评语共用工具结果，不埋在长文本里 ---- */}
+      {lastVerify &&
+      lastVerify.phaseIndex === phaseIndex &&
+      lastVerify.total > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <ShieldCheck
+              className="size-4 shrink-0 text-primary-ink"
+              aria-hidden
+            />
+            <p className="min-w-0 text-15 text-foreground">
+              Agent 核验：
+              <span className="font-semibold text-primary-ink">
+                {lastVerify.passed} / {lastVerify.total} 通过
+              </span>
+              <span className="ml-2 text-muted-foreground">
+                改进建议 {lastVerify.improvements} 条
+              </span>
+            </p>
+          </div>
           <Button
             type="button"
             size="sm"
             variant="outline"
-            disabled={collecting}
-            onClick={handleTopAction}
+            onClick={openModuleReview}
           >
-            {collecting ? "采集中…" : topAction}
+            查看完整评语
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {/* ---- 采集：唯一需要授权的地方 ---- */}
       <div className="rounded-lg border bg-card px-3.5 py-2.5">
@@ -333,6 +376,11 @@ export function ReplicaAcceptance({
                 : "选择项目文件夹"}
           </Button>
         </div>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          浏览器确认框显示的是目录内全部文件（演示项目为 11
+          个）；页面只读取源码/配置白名单文件，点开头的隐藏文件（.env.local、.gitignore）会跳过，实际采集{" "}
+          {check.fileCount > 0 ? check.fileCount : 9} 个。
+        </p>
       </div>
 
       {report?.sparse ? (
@@ -348,6 +396,14 @@ export function ReplicaAcceptance({
       {/* ---- 静态检查：按文件分组，失败项带修复指引 ---- */}
       {report && !report.sparse ? (
         <section aria-label="静态检查" className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <h3 className="text-sm font-medium text-muted-foreground">
+              本地速查（即时勾叉，不写报告）
+            </h3>
+            <span className="text-sm text-foreground tabular-nums">
+              {staticPassed} / {staticTotal}
+            </span>
+          </div>
           {groups.map((group) => (
             <div
               key={group.label}

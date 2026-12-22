@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/client-api";
 import { authHeaders } from "@/lib/client-identity";
 import { getCollectedFiles } from "@/lib/collect-student-code";
+import { consumeReplicaVerify } from "@/lib/replica-verify-bridge";
 import { handleSSE } from "@/lib/sse";
 import {
   submitValidation,
@@ -387,6 +388,7 @@ export function AgentView({
                       phaseIndex?: number;
                       passed?: number;
                       total?: number;
+                      improvements?: number;
                       verified?: boolean;
                     };
                   }
@@ -407,6 +409,14 @@ export function AgentView({
                     },
                   }),
                 );
+                // 页面验收区的结论卡与面板评语共用同一份工具结果。
+                useFloatingChatStore.getState().setLastVerifyResult({
+                  phaseIndex: details.phaseIndex,
+                  passed: details.passed ?? 0,
+                  total: details.total ?? 0,
+                  improvements: details.improvements ?? 0,
+                  at: Date.now(),
+                });
               }
             }
           },
@@ -492,6 +502,20 @@ export function AgentView({
     },
     [busy, runAutoVerify, setTurns, switchThread],
   );
+
+  // 页面验收区的主按钮只负责开面板 + 留下阶段；面板挂载后取走这次请求，
+  // 自动跑一遍当前阶段，学生不必在两处各点一次。
+  useEffect(() => {
+    // 在延时回调里消费：StrictMode 下 effect 会先挂载→卸载→再挂载，
+    // 若在 effect 体里就取走 pending，第一次的 timer 被清掉后第二次拿到的是 null。
+    const timer = window.setTimeout(() => {
+      const phase = consumeReplicaVerify();
+      if (phase !== null && phase >= 0 && phase < PHASES.length) {
+        runPhaseVerify(phase);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [runPhaseVerify]);
 
   const handleSend = useCallback(() => {
     const trimmed = text.trim();
