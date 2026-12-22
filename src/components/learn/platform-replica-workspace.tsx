@@ -100,6 +100,12 @@ export function PlatformReplicaWorkspace({
     useQaStore.getState().syncModule(teachingModule.id);
   }, [teachingModule.id]);
 
+  // 从评语页「去确认运行验证」带 view=accept 回来：直接打开本阶段验收视图。
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("view") === "accept") setView("accept");
+  }, []);
+
   /**
    * 按阶段拉取讲义。
    *
