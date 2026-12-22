@@ -10,10 +10,8 @@ import {
   History,
   Loader2,
   Maximize2,
-  MessageCircle,
   MessageSquarePlus,
   Minimize2,
-  ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
@@ -33,8 +31,6 @@ const SUGGESTED_QUESTIONS = [
   "RAG 是怎么工作的？",
   "System Prompt 怎么写才有效？",
 ];
-
-export type PanelMode = "chat" | "agent";
 
 export function HistoryView({
   sessions,
@@ -163,8 +159,6 @@ export function ChatView({
   onClose,
   inputRef,
   scrollRef,
-  mode,
-  onModeChange,
 }: {
   messages: FloatingMessage[];
   status: string;
@@ -179,8 +173,6 @@ export function ChatView({
   onClose: () => void;
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
   scrollRef: React.RefObject<HTMLDivElement | null>;
-  mode: PanelMode;
-  onModeChange: (mode: PanelMode) => void;
 }) {
   const handleAutoResize = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -252,8 +244,6 @@ export function ChatView({
         </div>
       </div>
 
-      <ModeTabs mode={mode} onChange={onModeChange} />
-
       <div
         ref={scrollRef}
         className="flex-1 space-y-4 overflow-y-auto px-4 py-3"
@@ -323,41 +313,6 @@ export function ChatView({
         </p>
       </div>
     </>
-  );
-}
-
-export function ModeTabs({
-  mode,
-  onChange,
-}: {
-  mode: PanelMode;
-  onChange: (mode: PanelMode) => void;
-}) {
-  const tabs = [
-    { key: "chat" as const, label: "答疑", icon: MessageCircle },
-    { key: "agent" as const, label: "验收", icon: ShieldCheck },
-  ];
-
-  return (
-    <div className="flex gap-1 border-b bg-muted/30 p-1.5">
-      {tabs.map(({ key, label, icon: Icon }) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={mode === key}
-          onClick={() => onChange(key)}
-          className={cn(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
-            mode === key
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          <Icon className="size-3.5" aria-hidden />
-          {label}
-        </button>
-      ))}
-    </div>
   );
 }
 

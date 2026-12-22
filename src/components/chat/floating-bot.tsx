@@ -17,7 +17,9 @@
  * - Enter 发送、Shift+Enter 换行
  *
  * 视图拆分（2026-12-15）：对话视图 / 历史视图 / 面板尺寸按钮在
- * ./floating/views.tsx，验收 Agent 视图在 ./floating/agent-view.tsx。
+ * ./floating/views.tsx。
+ *
+ * 验收 Agent 已于 2026-12-22 迁到独立的 `/review` 评语页，悬浮球只保留答疑。
  */
 
 import {
@@ -31,7 +33,6 @@ import { usePathname } from "next/navigation";
 import { Bot, GripVertical } from "lucide-react";
 
 import { authHeaders } from "@/lib/client-identity";
-import { getCollectedFiles } from "@/lib/collect-student-code";
 import { handleSSE, isAbortError, SSEHttpError } from "@/lib/sse";
 import { cn } from "@/lib/utils";
 import {
@@ -39,12 +40,10 @@ import {
   type FloatingMessage,
 } from "@/stores/floating-chat";
 
-import { AgentView } from "./floating/agent-view";
 import {
   ChatView,
   HistoryView,
   PANEL_TOGGLE_SIZE_EVENT,
-  type PanelMode,
 } from "./floating/views";
 
 /** 面板宽度：桌面固定 380px；窄屏由 --panel-w 的 min() 吃满视口减边距（见面板 style）。 */
@@ -72,7 +71,6 @@ export function FloatingChatBot() {
 
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<PanelView>("chat");
-  const [mode, setMode] = useState<PanelMode>("chat");
   const [text, setText] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -85,24 +83,6 @@ export function FloatingChatBot() {
     () => true,
     () => false,
   );
-
-  // 页面验收区的「去悬浮球验收」按钮会派发这个事件：开球 + 切到验收 Tab。
-  useEffect(() => {
-    const onOpenAcceptance = () => {
-      setOpen(true);
-      setView("chat");
-      setMode("agent");
-    };
-    window.addEventListener(
-      "replica:open-acceptance",
-      onOpenAcceptance as EventListener,
-    );
-    return () =>
-      window.removeEventListener(
-        "replica:open-acceptance",
-        onOpenAcceptance as EventListener,
-      );
-  }, []);
 
   /**
    * 悬浮球坐标：`null` = 还没被拖过，停在默认停靠位（由 CSS 类决定，随断点
@@ -225,8 +205,7 @@ export function FloatingChatBot() {
     originY: 0,
   });
 
-  // 标题栏全屏按钮（子组件拿不到这里的 state）→ 事件解耦，与
-  // replica:open-acceptance 同款既有模式。事件协议：
+  // 标题栏全屏按钮（子组件拿不到这里的 state）→ 事件解耦。事件协议：
   //   按钮 → 普通 Event（无 detail）=「请翻转」；面板翻转后 → CustomEvent
   //   带 detail =「当前态是 X」的回传，只给按钮换图标。回传事件必须被面板
   //   监听器忽略（instanceof CustomEvent 检查）—— 否则 Esc 路径的
@@ -463,9 +442,6 @@ export function FloatingChatBot() {
             // 悬浮球只在复刻页出现：把模块带进请求，答疑会读这一讲的教材。
             moduleId: "platform-replica",
             phaseContext: buildPhaseContext(),
-            // 学生点过「附带项目代码」后，把采集的项目文件随请求转发 ——
-            // 服务端的 verify_phase 工具据此跑自动核验。
-            collectedFiles: getCollectedFiles() ?? undefined,
           },
           (event) => {
             if (!mountedRef.current) return;
@@ -561,13 +537,13 @@ export function FloatingChatBot() {
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || !open || view !== "chat" || mode !== "chat") return;
+    if (!el || !open || view !== "chat") return;
     el.scrollTop = el.scrollHeight;
-  }, [messages.length, open, view, mode]);
+  }, [messages.length, open, view]);
 
   useEffect(() => {
-    if (open && view === "chat" && mode === "chat") inputRef.current?.focus();
-  }, [open, view, mode]);
+    if (open && view === "chat") inputRef.current?.focus();
+  }, [open, view]);
 
   if (!isReplicaPage) return null;
 
@@ -656,7 +632,7 @@ export function FloatingChatBot() {
               onDelete={handleDeleteSession}
               onNew={handleNewSession}
             />
-          ) : mode === "chat" ? (
+          ) : (
             <ChatView
               messages={messages}
               status={status}
@@ -671,14 +647,6 @@ export function FloatingChatBot() {
               onClose={() => setOpen(false)}
               inputRef={inputRef}
               scrollRef={scrollRef}
-              mode={mode}
-              onModeChange={setMode}
-            />
-          ) : (
-            <AgentView
-              mode={mode}
-              onModeChange={setMode}
-              onClose={() => setOpen(false)}
             />
           )}
           {/* 拉动把手（resize）：左下角，普通态可见；全屏态隐藏。 */}
