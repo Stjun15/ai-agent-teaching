@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DipperBackdrop } from "@/components/ui/dipper-backdrop";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { PLANS } from "@/lib/plans";
@@ -38,7 +39,8 @@ export const metadata: Metadata = {
  */
 export default function PricingPage() {
   return (
-    <main className="flex w-full flex-1 flex-col bg-background">
+    <main className="relative isolate flex w-full flex-1 flex-col bg-background">
+      <DipperBackdrop />
       <PageContainer size="reading" className="py-12 sm:py-16">
         <PageHeader
           eyebrow="Pricing · 定价"

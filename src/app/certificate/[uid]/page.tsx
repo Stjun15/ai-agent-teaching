@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { CertificateSheet } from "@/components/certificate/certificate-sheet";
+import { DipperBackdrop } from "@/components/ui/dipper-backdrop";
 import { PageContainer } from "@/components/ui/page-container";
 import { getCertificateByUid } from "@/lib/certificate/service";
 import { loadModules } from "@/lib/modules";
@@ -52,6 +53,7 @@ export default async function CertificateDetailPage({
 
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <DipperBackdrop />
       <PageContainer className="py-10 sm:py-14">
         <Link
           href="/certificate"

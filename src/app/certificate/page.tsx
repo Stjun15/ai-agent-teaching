@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { CertificateClaim } from "@/components/certificate/certificate-claim";
+import { DipperBackdrop } from "@/components/ui/dipper-backdrop";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 export default function CertificatePage() {
   return (
     <main className="relative isolate flex w-full flex-1 flex-col overflow-hidden bg-background">
+      <DipperBackdrop />
       <PageContainer className="py-10 sm:py-14">
         <PageHeader
           eyebrow="Certificate"

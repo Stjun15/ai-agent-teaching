@@ -535,34 +535,6 @@
   }
 }
 
-/* 论坛背景：暖纸之上极淡的「星图笔记」层。
-   颜色一律从 var 派生，浅色档是淡灰点与绿雾，深色档自动翻成淡白点与暗绿雾，
-   不需要为两个主题各写一套。两层的高度都收在首屏内并向下渐隐 —— 论坛是长文
-   阅读页，点阵若铺满整页，滚动时会和正文抢注意力。 */
-.forum-dot-grid {
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in oklch, var(--foreground) 15%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 22px 22px;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 26%,
-    transparent 76%
-  );
-  mask-image: linear-gradient(to bottom, #000 0%, #000 26%, transparent 76%);
-}
-
-.forum-soft-glow {
-  background: radial-gradient(
-    62% 100% at 84% 0%,
-    color-mix(in oklch, var(--primary) 10%, transparent) 0%,
-    transparent 72%
-  );
-}
-
 /* 首页 / 登录页 / 其余页面的背景底纹：统一的「星图笔记」视觉语言 ——
    暖纸上的极淡点阵 + 品牌绿柔光。颜色全部从主题变量派生，深浅档自动适配。
    点阵对比度压得比正文低得多、只铺首屏并向下渐隐，各页面共用同一组数值，
