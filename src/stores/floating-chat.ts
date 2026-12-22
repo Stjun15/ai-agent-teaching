@@ -76,15 +76,6 @@ export function toAgentHistory(
  */
 export const REVIEW_THREAD = -1;
 
-/** Agent 核验结论：页面验收区的结论卡与面板评语共用一份事实。 */
-export interface ReplicaVerifyResult {
-  phaseIndex: number;
-  passed: number;
-  total: number;
-  improvements: number;
-  at: number;
-}
-
 export interface FloatingChatState {
   sessions: Record<string, FloatingSession>;
   sessionOrder: string[];
@@ -98,10 +89,6 @@ export interface FloatingChatState {
    * 互不串台 —— 对话记忆（toAgentHistory）也只带本线程的 turns。
    */
   agentThreads: Record<number, AgentTurn[]>;
-
-  /** 最近一次 verify_phase 的结论；页面验收区的结论卡订阅它，不进持久化。 */
-  lastVerifyResult: ReplicaVerifyResult | null;
-  setLastVerifyResult: (result: ReplicaVerifyResult) => void;
 
   beginAgentTurn: (content: string, thread: number) => string;
   appendAgentTurn: (
@@ -284,9 +271,6 @@ export const useFloatingChatStore = create<FloatingChatState>()(
 
         // ---- Agent（验收）Tab：按阶段分桶的持久化对话线程 ----
         agentThreads: {},
-
-        lastVerifyResult: null,
-        setLastVerifyResult: (result) => set({ lastVerifyResult: result }),
 
         beginAgentTurn: (content: string, thread: number): string => {
           const turn: AgentTurn = {
@@ -503,7 +487,6 @@ export const useFloatingChatStore = create<FloatingChatState>()(
             status: "idle",
             errorMessage: null,
             agentThreads: {},
-            lastVerifyResult: null,
           }),
       };
     },
