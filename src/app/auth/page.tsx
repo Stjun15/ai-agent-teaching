@@ -26,8 +26,7 @@ type PasswordField = "login" | "register" | "confirm" | null;
 
 const DEMO_ACCOUNTS = [
   { username: "test", password: "test1234", label: "全部学完" },
-  { username: "demo1", password: "demo1234", label: "演示账号 1" },
-  { username: "demo2", password: "demo1234", label: "演示账号 2" },
+  { username: "demo1", password: "demo1234", label: "演示账号" },
 ] as const;
 
 function browserStorage() {
