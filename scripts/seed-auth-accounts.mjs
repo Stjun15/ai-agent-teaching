@@ -7,8 +7,8 @@
  * 做三件事：
  * 1. 把 test 这个固定评审账号写进 students 表（scrypt 密码哈希），
  *    登录走 /api/auth/login，不需要从 localStorage 读账号数组。
- *    另有 demo1 / demo2 两个**录制专用**账号（12 讲全通关、零提交记录），
- *    供两个人并行录制演示视频时各用各的，互不覆盖。
+ *    另有 demo1 一个**录制专用**账号（12 讲全通关 + 完整学习记录），
+ *    供演示视频录制使用；demo2 已下线，页面不再展示，重跑本脚本会连它的数据一起清掉。
  *    以及 tmp1~tmp6 六个**临时体验**账号（同样 12 讲全通关），给多人同时试用。
  * 2. 给 test 灌一份**全通关 + 完整记录**的演示数据（掌握度 / 答题记录 / 错题 /
  *    Prompt 历史 / 学习路径），它是评委的主账号：十二讲全部学完、报告页每一块都有内容。
@@ -30,31 +30,29 @@ import path from "node:path";
 
 const ACCOUNTS = [
   {
+    // seedIndex 固定演示数据 id 的第一位，不随账号增删变化；
+    // 否则删掉 demo2 后 tmp 账号的种子 id 会整体前移，旧行清不掉、数据翻倍。
+    seedIndex: 0,
     id: "aaaaaaaa-0000-4000-8000-000000000001",
     username: "test",
     nickname: "评审演示 (test)",
     password: "test1234",
     email: "test@demo.local",
   },
-  // 录制专用：两个人并行录演示视频时各用各的，互不覆盖。
-  // 数据形态见下方 `fullPassDemo()` —— 12 讲全通关，但零提交记录。
+  // 录制专用账号：12 讲全通关 + 完整学习记录（答题 / 错题 / Prompt 历史 / 路径调整），
+  // 演示时报告页、错题本、Prompt 历史都有内容可看。
   {
+    seedIndex: 1,
     id: "aaaaaaaa-0000-4000-8000-000000000003",
     username: "demo1",
     nickname: "录制演示 (demo1)",
     password: "demo1234",
     email: "demo1@demo.local",
   },
-  {
-    id: "aaaaaaaa-0000-4000-8000-000000000004",
-    username: "demo2",
-    nickname: "录制演示 (demo2)",
-    password: "demo1234",
-    email: "demo2@demo.local",
-  },
-  // 临时体验账号：给多人同时试用，数据形态与 demo1/demo2 一致
+  // 临时体验账号：给多人同时试用，数据形态与 demo1 一致
   // （12 讲全通关、零提交记录），互不覆盖进度。
   {
+    seedIndex: 3,
     id: "aaaaaaaa-0000-4000-8000-000000000005",
     username: "tmp1",
     nickname: "临时账号 (tmp1)",
@@ -62,6 +60,7 @@ const ACCOUNTS = [
     email: "tmp1@demo.local",
   },
   {
+    seedIndex: 4,
     id: "aaaaaaaa-0000-4000-8000-000000000006",
     username: "tmp2",
     nickname: "临时账号 (tmp2)",
@@ -69,6 +68,7 @@ const ACCOUNTS = [
     email: "tmp2@demo.local",
   },
   {
+    seedIndex: 5,
     id: "aaaaaaaa-0000-4000-8000-000000000007",
     username: "tmp3",
     nickname: "临时账号 (tmp3)",
@@ -76,6 +76,7 @@ const ACCOUNTS = [
     email: "tmp3@demo.local",
   },
   {
+    seedIndex: 6,
     id: "aaaaaaaa-0000-4000-8000-000000000008",
     username: "tmp4",
     nickname: "临时账号 (tmp4)",
@@ -83,6 +84,7 @@ const ACCOUNTS = [
     email: "tmp4@demo.local",
   },
   {
+    seedIndex: 7,
     id: "aaaaaaaa-0000-4000-8000-00000000000a",
     username: "tmp5",
     nickname: "临时账号 (tmp5)",
@@ -90,6 +92,7 @@ const ACCOUNTS = [
     email: "tmp5@demo.local",
   },
   {
+    seedIndex: 8,
     id: "aaaaaaaa-0000-4000-8000-00000000000b",
     username: "tmp6",
     nickname: "临时账号 (tmp6)",
@@ -151,19 +154,17 @@ const PROMPT_HISTORY = 3;
 const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14];
 
 /**
- * 录制专用账号的数据形态：**12 讲全部通关，但一条提交记录都没有**。
+ * 临时体验账号（tmp1~tmp6）的数据形态：**12 讲全部通关，但一条提交记录都没有**。
  *
  * 为什么这样造
  * ------------
- * 演示视频由两个人并行录制，各用一个账号（demo1 / demo2），谁也不会覆盖谁。
+ * 多个临时账号给多人同时试用，各用各的，互不覆盖。
  * 账号里的「提交记录」（`prompt_history` / `errors` / `question_results` /
- * `validation_results`）刻意留空：镜头里的那一次点评、那一条 Prompt 历史，
- * 必须是现场真交出来的，而不是提前摆在库里给人看的。
+ * `validation_results`）刻意留空，现场真交出来的记录才落库。
  *
  * 但掌握度必须先有：报告页的「六项子能力」「成长曲线」「掌握度」全部由
  * `mastery` 聚合而来，没有它整页会撞空态闸门（`report-view.tsx` 的
- * `hasAnything`）。分数取 4~5 分、状态一律 `mastered`，画面口径是
- * 「这门课已经学完，就差最后几次真实提交」。
+ * `hasAnything`）。分数取 4~5 分、状态一律 `mastered`。
  */
 const FULL_PASS_MASTERY = [
   ["vibe-coding", 5],
@@ -199,17 +200,10 @@ function fullPassDemo() {
   };
 }
 
-const DEMO = {
-  demo1: fullPassDemo(),
-  demo2: fullPassDemo(),
-  tmp1: fullPassDemo(),
-  tmp2: fullPassDemo(),
-  tmp3: fullPassDemo(),
-  tmp4: fullPassDemo(),
-  tmp5: fullPassDemo(),
-  tmp6: fullPassDemo(),
-  test: {
-    mastery: [
+// test 与 demo1 共用的完整演示数据：12 讲全通关 + 答题 / 错题 / Prompt 历史 / 路径调整，
+// 报告页、错题本、Prompt 历史、今日复习每一块都有内容。
+const FULL_DEMO = {
+  mastery: [
       ["vibe-coding", 5, 0, "mastered"],
       ["ts-basics", 5, 0, "mastered"],
       ["llm-api", 5, 0, "mastered"],
@@ -479,11 +473,21 @@ const DEMO = {
         },
       ],
     },
-  },
+};
+
+const DEMO = {
+  demo1: FULL_DEMO,
+  tmp1: fullPassDemo(),
+  tmp2: fullPassDemo(),
+  tmp3: fullPassDemo(),
+  tmp4: fullPassDemo(),
+  tmp5: fullPassDemo(),
+  tmp6: fullPassDemo(),
+  test: FULL_DEMO,
 };
 
 /**
- * 两个演示账号的 promptHistory 每条记录的 issues，扁平成一个记录列表
+ * 演示账号的 promptHistory 每条记录的 issues，扁平成一个记录列表
  * （每项是一条 `promptHistory` 条目的 `issues` 数组）。
  *
  * 给 `scripts/seed-contract-spec.ts` 用：这份数据手写、不经 Zod，
@@ -767,6 +771,26 @@ function main() {
       )
       .all();
     const purgeStudent = (studentId) => {
+      // 会话子表按 session_id 关联，先清掉再删 sessions，避免留下孤儿行。
+      const sessionIds = db
+        .prepare("SELECT id FROM sessions WHERE student_id = ?")
+        .all(studentId)
+        .map((row) => row.id);
+      for (const sessionId of sessionIds) {
+        const messageIds = db
+          .prepare("SELECT id FROM messages WHERE session_id = ?")
+          .all(sessionId)
+          .map((row) => row.id);
+        for (const messageId of messageIds) {
+          db.prepare("DELETE FROM citations WHERE message_id = ?").run(
+            messageId,
+          );
+        }
+        db.prepare("DELETE FROM messages WHERE session_id = ?").run(sessionId);
+        db.prepare("DELETE FROM agent_events WHERE session_id = ?").run(
+          sessionId,
+        );
+      }
       for (const { name } of tables) {
         const columns = db.prepare(`PRAGMA table_info("${name}")`).all();
         if (columns.some((column) => column.name === "student_id")) {
@@ -778,6 +802,11 @@ function main() {
       db.prepare("DELETE FROM students WHERE id = ?").run(studentId);
     };
     purgeStudent(RETIRED_STUDENT_ID);
+    // demo2 已下线：页面不再展示，旧库里的账号与数据一并清掉。
+    const retiredDemo2 = db
+      .prepare("SELECT id FROM students WHERE username = ?")
+      .get("demo2");
+    if (retiredDemo2) purgeStudent(retiredDemo2.id);
 
     const upsertStudent = db.prepare(
       `INSERT INTO students (id, nickname, username, password_hash, email, created_at, updated_at)
@@ -790,7 +819,8 @@ function main() {
          updated_at = excluded.updated_at`,
     );
 
-    ACCOUNTS.forEach((account, accountIndex) => {
+    ACCOUNTS.forEach((account) => {
+      const accountIndex = account.seedIndex;
       // 线上可能已有同名演示账号但用的是旧 id；先清掉旧行，
       // 否则 username 唯一索引会让重跑种子直接失败。
       const sameName = db
