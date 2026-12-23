@@ -38,6 +38,7 @@ const ACCOUNTS = [
     nickname: "评审演示 (test)",
     password: "test1234",
     email: "test@demo.local",
+    plan: "enterprise",
   },
   // 录制专用账号：12 讲全通关 + 完整学习记录（答题 / 错题 / Prompt 历史 / 路径调整），
   // 演示时报告页、错题本、Prompt 历史都有内容可看。
@@ -48,6 +49,7 @@ const ACCOUNTS = [
     nickname: "录制演示 (demo1)",
     password: "demo1234",
     email: "demo1@demo.local",
+    plan: "enterprise",
   },
   // 临时体验账号：给多人同时试用，数据形态与 demo1 一致
   // （12 讲全通关、零提交记录），互不覆盖进度。
@@ -58,6 +60,7 @@ const ACCOUNTS = [
     nickname: "临时账号 (tmp1)",
     password: "tmp1234",
     email: "tmp1@demo.local",
+    plan: "personal",
   },
   {
     seedIndex: 4,
@@ -66,6 +69,7 @@ const ACCOUNTS = [
     nickname: "临时账号 (tmp2)",
     password: "tmp1234",
     email: "tmp2@demo.local",
+    plan: "personal",
   },
   {
     seedIndex: 5,
@@ -74,6 +78,7 @@ const ACCOUNTS = [
     nickname: "临时账号 (tmp3)",
     password: "tmp1234",
     email: "tmp3@demo.local",
+    plan: "personal",
   },
   {
     seedIndex: 6,
@@ -82,6 +87,7 @@ const ACCOUNTS = [
     nickname: "临时账号 (tmp4)",
     password: "tmp1234",
     email: "tmp4@demo.local",
+    plan: "personal",
   },
   {
     seedIndex: 7,
@@ -90,6 +96,7 @@ const ACCOUNTS = [
     nickname: "临时账号 (tmp5)",
     password: "tmp1234",
     email: "tmp5@demo.local",
+    plan: "personal",
   },
   {
     seedIndex: 8,
@@ -98,6 +105,7 @@ const ACCOUNTS = [
     nickname: "临时账号 (tmp6)",
     password: "tmp1234",
     email: "tmp6@demo.local",
+    plan: "personal",
   },
 ];
 
@@ -808,14 +816,18 @@ function main() {
       .get("demo2");
     if (retiredDemo2) purgeStudent(retiredDemo2.id);
 
+    // 演示账号的档位也由种子固定：test / demo1 是企业档（报告导出、能力画像、
+    // 评估摘要都解锁），tmp1~tmp6 是个人档（现场体验免费档门控用）。
     const upsertStudent = db.prepare(
-      `INSERT INTO students (id, nickname, username, password_hash, email, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO students (id, nickname, username, password_hash, email, plan, activated_plan, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          nickname = excluded.nickname,
          username = excluded.username,
          password_hash = excluded.password_hash,
          email = excluded.email,
+         plan = excluded.plan,
+         activated_plan = excluded.activated_plan,
          updated_at = excluded.updated_at`,
     );
 
@@ -828,12 +840,15 @@ function main() {
         .get(account.username);
       if (sameName && sameName.id !== account.id) purgeStudent(sameName.id);
 
+      const activatedPlan = account.plan === "enterprise" ? "enterprise" : null;
       upsertStudent.run(
         account.id,
         account.nickname,
         account.username,
         hashPassword(account.password),
         account.email,
+        account.plan,
+        activatedPlan,
         now,
         now,
       );
