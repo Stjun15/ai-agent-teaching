@@ -18,7 +18,14 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { FileCode2, FileDown, FileText, LockKeyhole, X } from "lucide-react";
+import {
+  Download,
+  FileCode2,
+  FileDown,
+  FileText,
+  LockKeyhole,
+  X,
+} from "lucide-react";
 
 import { ACTIVATION_HREF } from "@/components/plan/activation-hint";
 import { Button } from "@/components/ui/button";
@@ -48,6 +55,9 @@ export function ReportExport({ report }: { report: ReportResponse }) {
   const [generatingPdf, setGeneratingPdf] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [upgradeOpen, setUpgradeOpen] = React.useState(false);
+  const [lastDownloaded, setLastDownloaded] = React.useState<string | null>(
+    null,
+  );
   const closeRef = React.useRef<HTMLButtonElement>(null);
 
   // 权益由服务端下发的 report.entitlements 决定，前端不自己判档位。
@@ -90,21 +100,25 @@ export function ReportExport({ report }: { report: ReportResponse }) {
   const exportMarkdown = React.useCallback(() => {
     if (!allowExport()) return;
     const now = new Date();
+    const filename = reportFileName("md", now);
     downloadText(
       buildReportMarkdown(report, now),
-      reportFileName("md", now),
+      filename,
       "text/markdown;charset=utf-8",
     );
+    setLastDownloaded(filename);
   }, [allowExport, report]);
 
   const exportHtml = React.useCallback(() => {
     if (!allowExport()) return;
     const now = new Date();
+    const filename = reportFileName("html", now);
     downloadText(
       buildReportHtml(report, now),
-      reportFileName("html", now),
+      filename,
       "text/html;charset=utf-8",
     );
+    setLastDownloaded(filename);
   }, [allowExport, report]);
 
   const exportPdf = React.useCallback(async () => {
@@ -119,6 +133,7 @@ export function ReportExport({ report }: { report: ReportResponse }) {
         now,
       );
       downloadBlob(blob, filename);
+      setLastDownloaded(filename);
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -185,6 +200,16 @@ export function ReportExport({ report }: { report: ReportResponse }) {
           Markdown
         </Button>
       </div>
+      {lastDownloaded ? (
+        <p
+          role="status"
+          className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-sm text-ok-ink"
+        >
+          <Download className="size-3.5 shrink-0" />
+          已生成并触发下载：
+          <code className="text-xs break-all">{lastDownloaded}</code>
+        </p>
+      ) : null}
       {error === null ? null : (
         <p role="alert" className="text-sm text-destructive-ink">
           {error}
