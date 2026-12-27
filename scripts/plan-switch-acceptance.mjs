@@ -326,7 +326,7 @@ try {
     (await page.locator("body").innerText()).includes("能力画像摘要"),
   );
 
-  // 定价页（企业档）：两个付费档都已激活，激活码入口关闭。
+  // 定价页（企业档）：只有企业档标「已激活」，机构档不标；激活码入口关闭。
   await gotoPricing();
   check(
     "当前企业档被标出",
@@ -342,10 +342,10 @@ try {
     ),
   );
   check(
-    "已激活档位显示已激活标记",
-    (await institutionChip.getAttribute("data-activated")) === "true" &&
+    "企业码只解锁企业档：企业档标已激活、机构档不标",
+    (await institutionChip.getAttribute("data-activated")) === "false" &&
+      !(await institutionChip.innerText()).includes("已激活") &&
       (await enterpriseChip.getAttribute("data-activated")) === "true" &&
-      (await institutionChip.innerText()).includes("已激活") &&
       (await enterpriseChip.innerText()).includes("已激活"),
   );
   check(

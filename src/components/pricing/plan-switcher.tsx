@@ -7,7 +7,8 @@
  * - 三个档位并列展示，账号实际所在档位用「当前档位」标出；
  * - 机构 / 企业档可点选为「待开通档位」，只切换激活码格式提示，
  *   不会把该档位显示成当前档位，也不会绕过激活码直接改账号档位；
- * - 已激活档位（含当前档及更低的历史档）显示「已激活」，不再收激活码；
+ * - 「已激活」徽章只标实际开通的那一档（企业码只解锁企业档，不标机构档）；
+ *   已开通最高付费档后关闭激活码入口，避免重复兑换；
  * - **个人档免费**：从未开通付费档时保持个人档，不提供切回入口；
  * - **机构 / 企业档**：后端拒绝直接 PUT，只能在这里输入一次性激活码，
  *   真实调用 POST /api/activation/redeem 写库；开通后账号固定停留在已开通的
@@ -73,11 +74,19 @@ function subscribeToken(onChange: () => void): () => void {
   };
 }
 
-/** 机构 < 企业：开通企业档意味着机构档也已激活（只升不降）。 */
+/** 机构 < 企业：只用于「已开通最高档后关闭激活码入口」与默认待开通档位推导。 */
 const ACTIVATION_RANK: Record<ActivatablePlanId, number> = {
   institution: 1,
   enterprise: 2,
 };
+
+/** 徽章口径：只标实际开通的那一档。企业码只解锁企业档，机构档不显示「已激活」。 */
+function isActivatedBadge(
+  plan: ActivatablePlanId,
+  activatedPlan: unknown,
+): boolean {
+  return normalizeActivatedPlan(activatedPlan) === plan;
+}
 
 function isActivatedTier(
   plan: ActivatablePlanId,
@@ -239,7 +248,6 @@ export function PlanSwitcher() {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-sans text-15 font-semibold">我的档位与激活</h3>
         <Badge variant="secondary">激活码已实现</Badge>
-        <Badge variant="muted">在线支付规划中</Badge>
         <Link
           href="#plans"
           className="text-15 text-primary-ink underline-offset-4 hover:underline"
@@ -270,7 +278,7 @@ export function PlanSwitcher() {
             activatableId !== null && selectedPlan === activatableId;
           const activated =
             activatableId !== null &&
-            isActivatedTier(activatableId, state.detail.activatedPlan);
+            isActivatedBadge(activatableId, state.detail.activatedPlan);
           // 个人档是默认档位：保留「当前档位」标记，但不用强调色高亮，
           // 避免看起来像被刻意选中的付费档；真正开通的付费档仍高亮。
           const tone =
@@ -361,7 +369,7 @@ export function PlanSwitcher() {
         >
           {selectedActivated
             ? "该档位已激活，激活码入口已关闭。若需开通更高档位，请点选上方未激活的档位。"
-            : "付款后由运营方发放一次性激活码，一码绑定一个账号、仅用一次。当前没有在线支付，这里只做「凭码开通」，不宣称已完成付款。"}
+            : "付款后由运营方发放一次性激活码，一码绑定一个账号、仅用一次，凭码即可开通。"}
         </p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input
@@ -402,12 +410,12 @@ export function PlanSwitcher() {
       </form>
 
       <p className="mt-3 text-15 leading-relaxed text-muted-foreground">
-        三个档位如上，当前档位带「当前档位」标记，已开通的付费档标「已激活」并关闭激活码入口；
+        三个档位如上，当前档位带「当前档位」标记，实际开通的那一档标「已激活」（企业码只解锁企业档）；已开通最高付费档后关闭激活码入口；
         点击未激活的机构 / 企业档只切换待开通档位与激活码格式提示，
         不会把该档位显示成当前档位，也不会绕过激活码改账号。个人档免费使用；
         机构 / 企业档凭激活码开通后，账号固定停留在已开通的最高档位。
         档位真实影响的是报告解锁范围：个人档看成长数据，机构 /
-        企业档额外解锁能力画像。模型档位由部署方环境变量决定，不随账号档位变化。
+        企业档额外解锁能力画像。模型接入阿里云百炼平台，由我们在上游统一控制、可随时切换替换。
       </p>
     </div>
   );
