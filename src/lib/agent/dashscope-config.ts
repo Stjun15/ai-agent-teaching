@@ -12,6 +12,8 @@
  * 密钥处理：本文件只读不存，任何函数与日志都不回显密钥内容。
  */
 
+import { getPlan } from "@/lib/plans";
+
 /** provider id。SDK 由它推导环境变量名（`dashscope` → `DASHSCOPE_API_KEY`），不要改动。 */
 export const DASHSCOPE_PROVIDER_ID = "dashscope";
 
@@ -22,10 +24,14 @@ export const DASHSCOPE_API_KEY_ENV = "DASHSCOPE_API_KEY";
 export const DASHSCOPE_DEFAULT_BASE_URL =
   "https://dashscope.aliyuncs.com/compatible-mode/v1";
 
-/** 主模型（文本推理）默认值；可被 `DASHSCOPE_TEXT_MODEL` 覆盖。 */
+/** 个人档主模型（文本推理）默认值；可被 `DASHSCOPE_TEXT_MODEL` 覆盖。 */
 export const DASHSCOPE_DEFAULT_TEXT_MODEL = "deepseek-v4.1-flash";
 
-/** 多模态模型（视觉理解）默认值——百练暂用同模型；可被 `DASHSCOPE_VISION_MODEL` 覆盖。 */
+/** 付费档（机构 / 企业）主模型默认值；可被 `DASHSCOPE_PAID_TEXT_MODEL` 覆盖。 */
+export const DASHSCOPE_DEFAULT_PAID_TEXT_MODEL = "deepseek-v4-pro";
+export const DASHSCOPE_PAID_TEXT_MODEL_ENV = "DASHSCOPE_PAID_TEXT_MODEL";
+
+/** 多模态模型（视觉理解）默认值——百练暂用 flash；可被 `DASHSCOPE_VISION_MODEL` 覆盖。 */
 export const DASHSCOPE_DEFAULT_VISION_MODEL = "deepseek-v4.1-flash";
 
 /**
@@ -49,6 +55,7 @@ export interface DashScopeEnv {
   DASHSCOPE_API_KEY?: string | undefined;
   DASHSCOPE_BASE_URL?: string | undefined;
   DASHSCOPE_TEXT_MODEL?: string | undefined;
+  DASHSCOPE_PAID_TEXT_MODEL?: string | undefined;
   DASHSCOPE_VISION_MODEL?: string | undefined;
 }
 
@@ -81,6 +88,27 @@ export function readDashScopeSettings(
     visionModel:
       trimmed(env.DASHSCOPE_VISION_MODEL) ?? DASHSCOPE_DEFAULT_VISION_MODEL,
   };
+}
+
+/**
+ * 按账号档位解析文本推理模型 ID。
+ *
+ * 个人档用 Flash，机构 / 企业档用 Pro；两档都允许部署方通过环境变量替换
+ * （`DASHSCOPE_TEXT_MODEL` / `DASHSCOPE_PAID_TEXT_MODEL`），但不允许客户端自带模型名。
+ * 非法档位一律按默认个人档处理，与 `getPlan` 的兜底口径一致。
+ */
+export function resolveTextModel(
+  plan: unknown,
+  env: DashScopeEnv = process.env,
+): string {
+  const tier = getPlan(plan).modelTier;
+  if (tier === "pro") {
+    return (
+      trimmed(env.DASHSCOPE_PAID_TEXT_MODEL) ??
+      DASHSCOPE_DEFAULT_PAID_TEXT_MODEL
+    );
+  }
+  return readDashScopeSettings(env).textModel;
 }
 
 /** 密钥是否已配置。只返回布尔值，调用方拿不到、也打印不出内容。 */

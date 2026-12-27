@@ -270,6 +270,8 @@ export interface AgentLoopOptions {
   preludeEvents?: readonly SSEEvent[] | (() => Promise<readonly SSEEvent[]>);
   /** 环境变量来源。默认 `process.env`；显式传入便于测试。 */
   env?: DashScopeEnv;
+  /** 学员档位；决定文本推理模型（个人档 Flash，机构 / 企业档 Pro）。 */
+  plan?: unknown;
   /** 客户端断开时中止。Route Handler 可传 `req.signal`。 */
   signal?: AbortSignal;
   /**
@@ -461,6 +463,7 @@ export function runAgentLoop(options: AgentLoopOptions): AgentLoop {
     history,
     preludeEvents,
     env,
+    plan,
     signal,
     extraTools = [],
     extraCustomTools = [],
@@ -494,6 +497,7 @@ export function runAgentLoop(options: AgentLoopOptions): AgentLoop {
         customTools: [calculatorTool, ...extraCustomTools],
         onEvent: translator.handle,
         env,
+        plan,
         signal,
       });
 

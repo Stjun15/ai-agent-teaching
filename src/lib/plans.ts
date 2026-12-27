@@ -6,7 +6,7 @@
  *
  * 纪律（与 `docs/商业价值*.md` 一致）：
  * - 个人档免费；机构 / 企业档价格是**建议价**（成本加成测算），不是标价、不是已实现收入；
- * - 能力项只写当前代码**真实具备**的：模型档位由部署方 env 配置、
+ * - 能力项只写当前代码**真实具备**的：模型档位接入阿里云百炼、上游可随时替换、
  *   图片上传仅机构 / 企业档支持、报告解锁是本档位真正实现的差异；
  * - 未实现能力（在线支付、班级管理、多租户）统一标「规划中」，不冒充已交付。
  *
@@ -129,6 +129,10 @@ export interface PlanDefinition {
    * 个人档免费但有成本上限，机构 / 企业档不限。
    */
   moduleFollowUpLimit: number | null;
+  /** 文本推理模型档位：个人档 flash，机构 / 企业档 pro。 */
+  modelTier: "flash" | "pro";
+  /** 定价页展示的模型档位名（不暴露具体模型型号）。 */
+  modelLabel: string;
   /** true = 不能自由点选，必须输入一次性激活码开通。 */
   requiresActivation: boolean;
 }
@@ -147,6 +151,8 @@ export const PLANS: readonly PlanDefinition[] = [
     canExportReport: false,
     supportsVision: false,
     moduleFollowUpLimit: 5,
+    modelTier: "flash",
+    modelLabel: "默认模型",
     requiresActivation: false,
   },
   {
@@ -162,6 +168,8 @@ export const PLANS: readonly PlanDefinition[] = [
     canExportReport: true,
     supportsVision: true,
     moduleFollowUpLimit: null,
+    modelTier: "pro",
+    modelLabel: "Pro 模型",
     requiresActivation: true,
   },
   {
@@ -177,6 +185,8 @@ export const PLANS: readonly PlanDefinition[] = [
     canExportReport: true,
     supportsVision: true,
     moduleFollowUpLimit: null,
+    modelTier: "pro",
+    modelLabel: "Pro 模型",
     requiresActivation: true,
   },
 ];
@@ -207,6 +217,10 @@ export interface PlanEntitlements {
   supportsVision: boolean;
   /** 每一讲 AI 追问上限；null = 不限次。 */
   moduleFollowUpLimit: number | null;
+  /** 该档位实际使用的文本推理模型档位。 */
+  modelTier: "flash" | "pro";
+  /** 该档位实际使用的文本推理模型展示名。 */
+  modelLabel: string;
 }
 
 export function entitlementsFor(id: unknown): PlanEntitlements {
@@ -220,6 +234,8 @@ export function entitlementsFor(id: unknown): PlanEntitlements {
     canExportReport: plan.canExportReport,
     supportsVision: plan.supportsVision,
     moduleFollowUpLimit: plan.moduleFollowUpLimit,
+    modelTier: plan.modelTier,
+    modelLabel: plan.modelLabel,
   };
 }
 
@@ -236,10 +252,10 @@ export interface FeatureRow {
 export const FEATURE_ROWS: readonly FeatureRow[] = [
   {
     name: "模型档位",
-    note: "部署时经环境变量选高 / 低级模型（非学员自助切换）",
-    cells: ["按部署配置", "按部署配置", "按部署配置"],
+    note: "个人档使用默认模型，机构 / 企业档升级 Pro 模型，均支持思考链",
+    cells: ["默认模型", "Pro 模型", "Pro 模型"],
     difference:
-      "三档共用同一套模型配置：档位本身不切换模型，部署方通过环境变量统一选择文本 / 视觉模型。",
+      "免费版：默认模型，覆盖讲解、点评、追问全流程；付费版：升级 Pro 模型，思考链更深入、复杂任务更稳。两档共用同一套接入层，开通后模型自动按账号档位切换，无需手动选择。",
     done: true,
   },
   {

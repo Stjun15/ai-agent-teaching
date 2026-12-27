@@ -39,13 +39,16 @@ import {
 import {
   DASHSCOPE_API_KEY_ENV,
   DASHSCOPE_DEFAULT_BASE_URL,
+  DASHSCOPE_DEFAULT_PAID_TEXT_MODEL,
   DASHSCOPE_DEFAULT_TEXT_MODEL,
   DASHSCOPE_DEFAULT_VISION_MODEL,
+  DASHSCOPE_PAID_TEXT_MODEL_ENV,
   DASHSCOPE_PROVIDER_ID,
   TEXT_MAX_TOKENS,
   VISION_MAX_TOKENS,
   assertDashScopeApiKey,
   readDashScopeSettings,
+  resolveTextModel,
   type DashScopeEnv,
   type DashScopeSettings,
 } from "./dashscope-config";
@@ -54,11 +57,14 @@ import {
 export {
   DASHSCOPE_API_KEY_ENV,
   DASHSCOPE_DEFAULT_BASE_URL,
+  DASHSCOPE_DEFAULT_PAID_TEXT_MODEL,
   DASHSCOPE_DEFAULT_TEXT_MODEL,
   DASHSCOPE_DEFAULT_VISION_MODEL,
+  DASHSCOPE_PAID_TEXT_MODEL_ENV,
   DASHSCOPE_PROVIDER_ID,
   assertDashScopeApiKey,
   readDashScopeSettings,
+  resolveTextModel,
 };
 export type { DashScopeEnv, DashScopeSettings };
 
@@ -90,10 +96,11 @@ export function buildDashScopeProviderConfig(
   env: DashScopeEnv = process.env,
 ): ProviderConfig {
   const { baseUrl, textModel, visionModel } = readDashScopeSettings(env);
+  const paidTextModel = resolveTextModel("institution", env);
 
   const text: ProviderModelConfig = {
     id: textModel,
-    name: "DeepSeek V4.1 Flash（百炼）",
+    name: "默认模型（百炼）",
     // 百炼默认开思考，且它没有「关掉」的默认值——不显式传参就一直推理。
     //
     // pi 只有在 reasoning:true 时才会走 `thinkingFormat: "qwen"` 这条兼容分支，
@@ -118,9 +125,17 @@ export function buildDashScopeProviderConfig(
     maxTokens: TEXT_MAX_TOKENS,
   };
 
+  // 付费档（机构 / 企业）推理模型：与个人档同一套 qwen 思考链兼容参数，
+  // 仅模型 id 不同；由 `resolveTextModel(plan)` 按账号档位选中。
+  const paidText: ProviderModelConfig = {
+    ...text,
+    id: paidTextModel,
+    name: "Pro 模型（百炼）",
+  };
+
   const vision: ProviderModelConfig = {
     id: visionModel,
-    name: "DeepSeek V4 Flash（百练-视觉）",
+    name: "默认视觉模型（百炼）",
     reasoning: false,
     input: ["text", "image"],
     cost: { ...ZERO_COST },
@@ -133,7 +148,7 @@ export function buildDashScopeProviderConfig(
     baseUrl,
     api: "openai-completions",
     apiKey: `$${DASHSCOPE_API_KEY_ENV}`,
-    models: [text, vision],
+    models: [text, paidText, vision],
   };
 }
 
@@ -175,14 +190,16 @@ export async function createDashScopeModelRuntime(
  */
 export async function createDashScopeModels(
   env: DashScopeEnv = process.env,
+  plan?: unknown,
 ): Promise<DashScopeModels> {
   const modelRuntime = await createDashScopeModelRuntime(env);
-  const { textModel, visionModel } = readDashScopeSettings(env);
+  const textModel = resolveTextModel(plan, env);
+  const { visionModel } = readDashScopeSettings(env);
 
   const text = modelRuntime.getModel(DASHSCOPE_PROVIDER_ID, textModel);
   if (!text) {
     throw new Error(
-      `百练文本模型 "${textModel}" 注册后无法解析，请检查 DASHSCOPE_TEXT_MODEL 的值。`,
+      `百练文本模型 "${textModel}" 注册后无法解析，请检查 DASHSCOPE_TEXT_MODEL / ${DASHSCOPE_PAID_TEXT_MODEL_ENV} 的值。`,
     );
   }
 

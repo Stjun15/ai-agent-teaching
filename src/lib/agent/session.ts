@@ -65,6 +65,8 @@ export interface CreateSessionOptions {
   onEvent?: (event: AgentSessionEvent) => void;
   /** 环境变量来源，便于测试。 */
   env?: DashScopeEnv;
+  /** 学员档位；决定文本推理模型（个人档 Flash，机构 / 企业档 Pro）。 */
+  plan?: unknown;
   /**
    * 思考档位。默认 "low"：教学聊天要把思考链当卖点展示。
    * 结构化点评（reviewer）传 "off" —— 它只产出 JSON，思考 token 直接变成
@@ -107,11 +109,12 @@ export async function createSession(
     customTools,
     onEvent,
     env,
+    plan,
     thinkingLevel = "low",
     signal,
   } = options;
 
-  const { modelRuntime, text } = await createDashScopeModels(env);
+  const { modelRuntime, text } = await createDashScopeModels(env, plan);
 
   const resourceLoader = new DefaultResourceLoader({
     cwd: process.cwd(),

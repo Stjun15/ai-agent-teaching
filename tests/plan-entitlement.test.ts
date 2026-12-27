@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { resolveTextModel } from "@/lib/agent/dashscope-config";
 import {
   FEATURE_ROWS,
   PLANS,
@@ -65,11 +66,13 @@ describe("识图档位权益", () => {
     expect(row?.note).toContain("个人档不支持识图");
   });
 
-  it("模型档位不是账号付费差异，避免定价页自相矛盾", () => {
+  it("付费档升级 Pro 模型，定价页与实际模型档位一致", () => {
     const row = FEATURE_ROWS.find((item) => item.name === "模型档位");
-    expect(new Set(row?.cells).size).toBe(1);
-    expect(row?.cells[0]).toBe("按部署配置");
-    expect(row?.difference).toContain("三档共用同一套模型配置");
+    expect(row?.cells).toEqual(["默认模型", "Pro 模型", "Pro 模型"]);
+    expect(row?.difference).toContain("Pro 模型");
+    expect(entitlementsFor("personal").modelTier).toBe("flash");
+    expect(entitlementsFor("institution").modelTier).toBe("pro");
+    expect(entitlementsFor("enterprise").modelTier).toBe("pro");
   });
 
   it("报告权益与定价页的企业档评估摘要口径一致", () => {
@@ -100,5 +103,22 @@ describe("每讲 AI 追问额度", () => {
     const row = FEATURE_ROWS.find((item) => item.name === "每讲 AI 追问");
     expect(row?.cells).toEqual(["5 次 / 讲", "不限次", "不限次"]);
     expect(row?.note).toContain("最多 5 次");
+  });
+});
+
+describe("模型档位解析", () => {
+  it("个人档用 Flash，付费档用 Pro，且允许部署方环境变量覆盖", () => {
+    expect(resolveTextModel("personal", {})).toBe("deepseek-v4.1-flash");
+    expect(resolveTextModel("institution", {})).toBe("deepseek-v4-pro");
+    expect(resolveTextModel("enterprise", {})).toBe("deepseek-v4-pro");
+    expect(resolveTextModel("invalid", {})).toBe("deepseek-v4.1-flash");
+    expect(
+      resolveTextModel("personal", { DASHSCOPE_TEXT_MODEL: "custom-flash" }),
+    ).toBe("custom-flash");
+    expect(
+      resolveTextModel("enterprise", {
+        DASHSCOPE_PAID_TEXT_MODEL: "custom-pro",
+      }),
+    ).toBe("custom-pro");
   });
 });

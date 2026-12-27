@@ -122,6 +122,8 @@ export interface RunAgentOptions<Id extends AgentId> {
    */
   trace?: TraceContext;
   env?: DashScopeEnv;
+  /** 学员档位；决定文本推理模型（个人档 Flash，机构 / 企业档 Pro）。 */
+  plan?: unknown;
   /**
    * 思考档位。省略时沿用会话默认 "low"。
    *
@@ -290,6 +292,7 @@ async function executeAgent<Id extends AgentId>(
     maxRetries = DEFAULT_MAX_RETRIES,
     fallback,
     env,
+    plan,
     thinkingLevel,
     signal,
   } = options;
@@ -340,6 +343,7 @@ async function executeAgent<Id extends AgentId>(
       systemPrompt,
       userMessage,
       env,
+      plan,
       thinkingLevel,
       signal,
     });
@@ -421,10 +425,11 @@ async function collectCompletion(options: {
   systemPrompt: string;
   userMessage: string;
   env?: DashScopeEnv;
+  plan?: unknown;
   thinkingLevel?: ThinkingLevel;
   signal?: AbortSignal;
 }): Promise<{ text: string; tokens: { input: number; output: number } }> {
-  const { systemPrompt, userMessage, env, thinkingLevel, signal } = options;
+  const { systemPrompt, userMessage, env, plan, thinkingLevel, signal } = options;
 
   let text = "";
   const tokens = { input: 0, output: 0 };
@@ -445,6 +450,7 @@ async function collectCompletion(options: {
       }
     },
     env,
+    plan,
     ...(thinkingLevel === undefined ? {} : { thinkingLevel }),
     signal,
   });
