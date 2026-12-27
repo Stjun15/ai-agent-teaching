@@ -40,6 +40,7 @@ export interface QuestionLoopInput {
   count?: number;
   maxRetries?: number;
   env?: DashScopeEnv;
+  plan?: unknown;
   signal?: AbortSignal;
   /**
    * Trace 上下文。由 HTTP 路由层构造（那里才知道学生身份），编排层只透传。
@@ -86,6 +87,7 @@ export async function runQuestionLoop(
     count = DEFAULT_QUESTION_COUNT,
     maxRetries,
     env,
+    plan,
     signal,
     trace,
   } = input;
@@ -122,6 +124,7 @@ export async function runQuestionLoop(
     ...(maxRetries === undefined ? {} : { maxRetries }),
     fallback: examinerFallback,
     env,
+    plan,
     signal,
     trace,
   });

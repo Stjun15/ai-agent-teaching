@@ -115,6 +115,7 @@ export interface ValidationLoopInput {
   attemptNumber?: number;
   maxRetries?: number;
   env?: DashScopeEnv;
+  plan?: unknown;
   signal?: AbortSignal;
   /** Trace 上下文。由 HTTP 路由层构造，编排层只透传；见 question-loop.ts 同名参数。 */
   trace?: TraceContext;
@@ -226,6 +227,7 @@ export async function runValidationLoop(
     attemptNumber = 1,
     maxRetries,
     env,
+    plan,
     signal,
     trace,
   } = input;
@@ -293,6 +295,7 @@ export async function runValidationLoop(
     // 历史最长一条 11.5k token → 126s。关掉思考是这条链路最大的一笔延迟开销。
     thinkingLevel: "off",
     env,
+    plan,
     signal,
     trace,
   });

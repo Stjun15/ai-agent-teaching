@@ -90,11 +90,12 @@ export async function runExplainStep(options: {
   /** 前置模块的掌握度；不传视为「无前置」。 */
   prerequisiteMastery?: number | null;
   env?: DashScopeEnv;
+  plan?: unknown;
   signal?: AbortSignal;
   /** Trace 上下文。由 HTTP 路由层构造（那里才知道学生身份），编排层只透传。 */
   trace?: TraceContext;
 }): Promise<TeachingStepResult> {
-  const { state, prerequisiteMastery, env, signal, trace } = options;
+  const { state, prerequisiteMastery, env, plan, signal, trace } = options;
 
   const needsReview =
     prerequisiteMastery !== undefined &&
@@ -119,6 +120,7 @@ export async function runExplainStep(options: {
     },
     fallback: () => teacherFallback(state.conceptId),
     env,
+    plan,
     signal,
     trace,
   });
@@ -170,11 +172,12 @@ export async function runPracticeStep(options: {
   state: TeachingState;
   existingQuestions?: readonly string[];
   env?: DashScopeEnv;
+  plan?: unknown;
   signal?: AbortSignal;
   /** Trace 上下文。见 runExplainStep 同名参数。 */
   trace?: TraceContext;
 }): Promise<TeachingStepResult> {
-  const { state, existingQuestions, env, signal, trace } = options;
+  const { state, existingQuestions, env, plan, signal, trace } = options;
 
   const questions = await runQuestionLoop({
     moduleId: state.moduleId,
@@ -184,6 +187,7 @@ export async function runPracticeStep(options: {
       : { mastery: state.mastery }),
     ...(existingQuestions ? { existingQuestions } : {}),
     env,
+    plan,
     signal,
     trace,
   });
@@ -203,11 +207,12 @@ export async function runValidateStep(options: {
   studentAnswer: string;
   previousAnswer?: string;
   env?: DashScopeEnv;
+  plan?: unknown;
   signal?: AbortSignal;
   /** Trace 上下文。见 runExplainStep 同名参数。 */
   trace?: TraceContext;
 }): Promise<TeachingStepResult> {
-  const { state, taskType, studentAnswer, previousAnswer, env, signal, trace } =
+  const { state, taskType, studentAnswer, previousAnswer, env, plan, signal, trace } =
     options;
 
   const validation = await runValidationLoop({
@@ -218,6 +223,7 @@ export async function runValidateStep(options: {
     ...(previousAnswer ? { previousAnswer } : {}),
     attemptNumber: state.attemptNumber,
     env,
+    plan,
     signal,
     trace,
   });
