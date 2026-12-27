@@ -36,9 +36,6 @@ import {
   ADVICE_DOC_TITLES,
   type DigestArea,
   type DigestEntry,
-  type DigestFeedbackRecord,
-  type DigestFeedbackResponse,
-  type DigestFeedbackSummary,
   type DigestHighlight,
   type ForumAdviceResponse,
   type ForumDigestResponse,
@@ -73,13 +70,6 @@ export function DigestView() {
   const [adviceError, setAdviceError] = React.useState<string | null>(null);
   const [refreshing, setRefreshing] = React.useState(false);
   const [refreshError, setRefreshError] = React.useState<string | null>(null);
-  const [feedback, setFeedback] = React.useState<
-    Partial<Record<DigestArea, DigestFeedbackRecord>>
-  >({});
-  const [archived, setArchived] = React.useState<
-    Partial<Record<DigestArea, string>>
-  >({});
-  const [feedbackError, setFeedbackError] = React.useState<string | null>(null);
 
   const run = React.useCallback(
     (signal: AbortSignal, refresh: boolean): Promise<void> => {
@@ -140,49 +130,12 @@ export function DigestView() {
         { kind },
       );
       setAdvice((current) => ({ ...current, [kind]: result }));
-      // 生成即下载：文档不落到页面上，直接交给浏览器保存成 .md。
-      if (result.document) {
-        downloadMarkdown(result.document.filename, result.document.markdown);
-      }
+      // 文档生成后不自动下载：回执里给出可点击的文件名，由用户点击下载
+      // （视频演示也据此展示「点击下载这份刚生成的文档」的动作）。
     } catch (cause) {
       setAdviceError(toApiError(cause).message);
     } finally {
       setAdvising(null);
-    }
-  };
-
-  const submitFeedback = async (
-    kind: DigestArea,
-    status: "adopted" | "rejected",
-    entry: DigestEntry,
-    advice: ForumAdviceResponse,
-  ): Promise<void> => {
-    setFeedbackError(null);
-    const first = advice.advice?.suggestions[0];
-    try {
-      const result = await apiPost<DigestFeedbackResponse>(
-        "/api/forum/digest/feedback",
-        {
-          kind,
-          answerId: entry.id,
-          questionId: entry.questionId,
-          status,
-          suggestionTitle: first?.title ?? ADVICE_DOC_TITLES[kind],
-          target: first?.target ?? entry.questionTitle,
-        },
-      );
-      setFeedback((current) => ({ ...current, [kind]: result.record }));
-      if (result.archive) {
-        setArchived((current) => ({
-          ...current,
-          [kind]: result.archive!.target,
-        }));
-      }
-      // 服务端已清缓存，重新拉一次预览：统计、规则回显与同赞判据都要刷新。
-      // refresh=false 保留已生成的建议，不会把下载回执清掉。
-      void run(new AbortController().signal, false);
-    } catch (cause) {
-      setFeedbackError(toApiError(cause).message);
     }
   };
 
@@ -259,43 +212,17 @@ export function DigestView() {
           digest={digest}
           kind="course"
           highlight={digest.highlights.course}
-          archivedAt={archived.course}
           advice={advice.course}
           advising={advising === "course"}
           onAdvise={() => void advise("course")}
-          feedback={feedback.course}
-          feedbackSummary={digest.feedback.course}
-          onFeedback={(status) =>
-            advice.course && digest.highlights.course.entry
-              ? void submitFeedback(
-                  "course",
-                  status,
-                  digest.highlights.course.entry,
-                  advice.course,
-                )
-              : undefined
-          }
         />
         <HighlightCard
           digest={digest}
           kind="platform"
           highlight={digest.highlights.platform}
-          archivedAt={archived.platform}
           advice={advice.platform}
           advising={advising === "platform"}
           onAdvise={() => void advise("platform")}
-          feedback={feedback.platform}
-          feedbackSummary={digest.feedback.platform}
-          onFeedback={(status) =>
-            advice.platform && digest.highlights.platform.entry
-              ? void submitFeedback(
-                  "platform",
-                  status,
-                  digest.highlights.platform.entry,
-                  advice.platform,
-                )
-              : undefined
-          }
         />
       </div>
 
@@ -303,12 +230,6 @@ export function DigestView() {
         <p className="flex items-start gap-2 text-15 text-destructive-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           生成建议文档失败：{adviceError}
-        </p>
-      ) : null}
-      {feedbackError ? (
-        <p className="flex items-start gap-2 text-15 text-destructive-ink">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          记录采纳反馈失败：{feedbackError}
         </p>
       ) : null}
     </div>
@@ -435,24 +356,16 @@ function HighlightCard({
   digest,
   kind,
   highlight,
-  archivedAt,
   advice,
   advising,
   onAdvise,
-  feedback,
-  feedbackSummary,
-  onFeedback,
 }: {
   digest: ForumDigestResponse;
   kind: DigestArea;
   highlight: DigestHighlight;
-  archivedAt?: string;
   advice?: ForumAdviceResponse;
   advising: boolean;
   onAdvise: () => void;
-  feedback?: DigestFeedbackRecord;
-  feedbackSummary: DigestFeedbackSummary;
-  onFeedback: (status: "adopted" | "rejected") => void;
 }) {
   const isCourse = kind === "course";
   const icon = isCourse ? (
@@ -463,8 +376,8 @@ function HighlightCard({
   const label = isCourse ? "课程进化" : "平台进化";
   const docTitle = ADVICE_DOC_TITLES[kind];
   const note = isCourse
-    ? "采纳后写入知识库，标记为教学文档备选；需人工审阅才会进入正式讲稿。"
-    : "采纳后作为平台改进参考归档；不进入教学文档。";
+    ? "这是一份修改建议文档，不直接改动教学文档：下载后交给编码 Agent 按建议逐条修改，人工审核后再更新正式讲稿。"
+    : "这是一份修改建议文档：下载后交给编码 Agent 按建议修改平台代码，人工审核后再合入。";
 
   return (
     <Card className="px-5">
@@ -548,15 +461,23 @@ function HighlightCard({
             className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ok-ink"
           >
             <Download className="size-3.5 shrink-0" />
-            已生成并触发下载：
-            <code className="text-xs break-all">
+            已生成，点击下载：
+            <button
+              type="button"
+              onClick={() => {
+                const doc = advice.document;
+                if (doc) downloadMarkdown(doc.filename, doc.markdown);
+              }}
+              title="点击下载这份刚生成的建议文档"
+              className="cursor-pointer text-xs break-all underline decoration-dotted underline-offset-4 hover:text-ok-ink/80"
+            >
               {advice.document.filename}
-            </code>
+            </button>
           </p>
         ) : (
           <p className="mt-2 text-sm text-muted-foreground">
-            点击下面按钮，Agent 会阅读这条入选回复，直接生成《{docTitle}
-            》文件并触发浏览器下载（不在页面内展示正文）。
+            点击下面按钮，Agent 会阅读这条入选回复，生成《{docTitle}
+            》修改建议文档；生成后在回执里点击文件名下载，交给编码 Agent 按建议修改（不在页面内展示正文）。
           </p>
         )}
 
@@ -578,48 +499,10 @@ function HighlightCard({
                 : "生成平台修改建议文档"}
         </Button>
 
-        <div className="mt-3 border-t border-rule pt-3">
-          <p className="text-sm font-medium">这份建议被采纳了吗？</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            采纳反馈会在下次抓取时影响同赞候选的排序——这是数据飞轮的回流信号。
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={feedback?.status === "adopted" ? "default" : "outline"}
-              disabled={!advice || !highlight.entry}
-              onClick={() => onFeedback("adopted")}
-            >
-              已采纳
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={feedback?.status === "rejected" ? "default" : "outline"}
-              disabled={!advice || !highlight.entry}
-              onClick={() => onFeedback("rejected")}
-            >
-              未采纳
-            </Button>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              累计 {feedbackSummary.total} 条 · 采纳 {feedbackSummary.adopted} ·
-              未采纳 {feedbackSummary.rejected}
-            </span>
-          </div>
-        </div>
       </div>
 
       <div className="mt-auto flex flex-col gap-2 border-t border-rule pt-4">
         <p className="text-sm leading-relaxed text-muted-foreground">{note}</p>
-        {archivedAt ? (
-          <p
-            role="status"
-            className="flex items-center gap-1.5 text-sm text-ok-ink"
-          >
-            已采纳的条目已归档至 <code className="text-xs">{archivedAt}</code>
-          </p>
-        ) : null}
         <span className="text-xs text-muted-foreground">
           窗口 {digest.windowHours / 24} 天 · 抓取于{" "}
           {digest.fetchedAt.slice(0, 16).replace("T", " ")} UTC

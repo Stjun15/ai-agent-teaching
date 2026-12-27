@@ -19,7 +19,6 @@ import { MasteryIndicator } from "@/components/learn/mastery-indicator";
 import { MasteryCheck } from "@/components/learn/mastery-check";
 import { NextLessonTeaser } from "@/components/learn/next-lesson-teaser";
 import { ObservePanel } from "@/components/learn/observe-panel";
-import { PathAdjustmentList } from "@/components/learn/path-adjustment-list";
 import { PracticePanel } from "@/components/learn/practice-panel";
 import { StepNav, StepNavCompact } from "@/components/learn/step-nav";
 import { ChatPanel } from "@/components/chat/chat-panel";
@@ -397,7 +396,6 @@ export function ModuleWorkspace({
                 currentStepId={currentStepId}
               />
             </div>
-            <PathAdjustmentList />
           </aside>
 
           {/* 左拖拽手柄（xl+ 可见） */}

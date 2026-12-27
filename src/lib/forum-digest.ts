@@ -118,7 +118,7 @@ export function digestRules(
     selectionRule: signals.length
       ? SELECTION_RULE_WITH_FEEDBACK
       : SELECTION_RULE_PLAIN,
-    courseLabel: "课程进化 · 知识库教学文档备选",
+    courseLabel: "课程进化 · 教学文档优化建议",
     platformLabel: "平台进化",
     chatPolicy: "闲聊区不参与进化",
   };
@@ -313,11 +313,11 @@ export function renderDigestMarkdown(
   lines.push("");
   if (isCourse) {
     lines.push(
-      "> **用途：知识库教学文档备选。** 以下内容只作为下一轮讲稿的候选素材，需人工审阅后才能进入正式教学文档。",
+      "> **用途：教学文档修改建议。** 以下内容是给编码 Agent 的修改建议，按条修改教学文档，人工审核后合入正式讲稿。",
     );
     lines.push("");
   } else {
-    lines.push("> **用途：平台改进参考。** 不进入教学文档。");
+    lines.push("> **用途：平台修改建议。** 以下内容是给编码 Agent 的修改建议，按条修改平台代码，人工审核后合入。");
     lines.push("");
   }
 
@@ -362,7 +362,7 @@ export function renderDigestMarkdown(
     lines.push(`- 命中判据：${entry.criteria.join("；")}`);
     lines.push("");
     if (isCourse) {
-      lines.push("- 教学文档备选：是（待人工审阅，未纳入正式讲稿）");
+      lines.push("- 用途：教学文档修改建议（交给编码 Agent 按建议修改）");
       lines.push("");
     }
   }

@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 export const metadata: Metadata = {
   title: "平台进化",
   description:
-    "按固定规则扫描最近七天的论坛回复，按讨论区选出最高赞回复；课程进化作为知识库教学文档备选，平台进化作为平台改进参考。",
+    "按固定规则扫描最近七天的论坛回复，按讨论区选出最高赞回复；课程进化与平台进化各自生成修改建议文档，交给编码 Agent 按建议修改。",
 };
 
 /**
@@ -29,7 +29,7 @@ export default async function DigestPage() {
         <PageHeader
           eyebrow="Evolving by agent"
           title="平台进化"
-          description="按固定规则扫描最近七天的论坛回复：课程讨论区与平台讨论区各取赞数最高的一条——前者进入知识库作为教学文档备选，后者作为平台改进参考；闲聊区不参与进化。"
+          description="按固定规则扫描最近七天的论坛回复：课程讨论区与平台讨论区各取赞数最高的一条——两者都生成修改建议文档，交给编码 Agent 按建议修改教学文档与平台；闲聊区不参与进化。"
           actions={
             <Button asChild variant="outline" size="sm">
               <Link href="/forum">
