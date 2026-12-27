@@ -302,14 +302,15 @@ export function FloatingChatBot() {
       // resize 把手上的 up 属于拉动手势，面板拖动不处理（不依赖事件顺序，
       // 直接按目标判断）。
       if ((e.target as HTMLElement).closest("[data-panel-resize-grip]")) return;
+      const wasDragging = panelDragRef.current.dragging;
       panelDragRef.current.dragging = false;
+      if (!wasDragging) return; // 纯点击面板内按钮/输入框时不重定位，避免 style.left/top 为空被解析成 0 弹到左上角
       releasePointer(e.currentTarget as HTMLElement, e.pointerId);
       // 拖动结束才走 React state（供重渲染与全屏切换恢复使用）。
       const panel = e.currentTarget;
-      setPanelPos({
-        x: parseFloat(panel.style.left) || 0,
-        y: parseFloat(panel.style.top) || 0,
-      });
+      const x = parseFloat(panel.style.left);
+      const y = parseFloat(panel.style.top);
+      if (!Number.isNaN(x) && !Number.isNaN(y)) setPanelPos({ x, y });
     },
     [],
   );
