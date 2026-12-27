@@ -274,13 +274,13 @@ export default async function WelcomePage() {
               <Wrench className="mt-0.5 size-5 shrink-0 text-ok-ink" />
               <div>
                 <span className="font-semibold text-foreground">
-                  推荐 VS Code + Trae 插件 + DeepSeek V4.1 Flash。
+                  推荐 VS Code 里的 Trae 插件 + DeepSeek V4 Pro。
                 </span>
                 <p className="mt-1">
                   它改哪个文件、加了哪几行，你都看得见，也能拒绝、能撤。想读懂代码，前提就是每次改动都从你眼前过一遍。
                 </p>
                 <p className="mt-1">
-                  模型用 DeepSeek V4.1 Flash
+                  模型用 DeepSeek V4 Pro
                   这一档就够了：不算旧，跟得上现在的写法，也不贵，你可以放心多问。
                 </p>
               </div>
@@ -297,7 +297,7 @@ export default async function WelcomePage() {
                 </p>
                 <p className="mt-1">
                   也别图便宜用太老的：现在的写法它可能都不认识，你会耗在各种报错上。用
-                  DeepSeek V4.1 Flash
+                  DeepSeek V4 Pro
                   这种中档的，一次只让它干一小步：先解释你看不懂的那几行，再改一个函数，最后才动整块。每改一步，你都能说出为什么这么改。
                 </p>
               </div>
@@ -307,7 +307,7 @@ export default async function WelcomePage() {
           <ul className="mt-5 space-y-2 text-sm text-muted-foreground">
             <li className="flex items-start gap-2">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok-ink" />装
-              VS Code → 装 Trae 插件 → 模型选 DeepSeek V4.1 Flash
+              VS Code → 装 Trae 插件 → 模型选 DeepSeek V4 Pro
               这一档，别急着开最贵的那档。
             </li>
             <li className="flex items-start gap-2">

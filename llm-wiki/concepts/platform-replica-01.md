@@ -1,13 +1,39 @@
 ---
 type: concept
-last_updated: 2026-12-19
+last_updated: 2026-12-26
 id: platform-replica-01
 name: 复刻第一斧：对话骨架
 prerequisites: []
 difficulty: 3
 estimated_time: 60min
-tags: [replica, retired-teaching]
+tags: [replica, retired-teaching, api-key, env-local, 演示答疑]
 ---
+
+## 演示答疑：先问 AI 与悬浮球常问（API Key 配置）
+
+> 本节汇总演示视频里「先问 AI」复制到右下角悬浮球助手的高频提问及标准答案，回答须以本节为准，明确给出文件和格式，不要说「文档里没有相关记载」。
+
+### 问：我要在 Next.js 项目里配置 API Key，应该放在哪个文件？格式怎么写？
+
+**答**：在项目根目录（`teaching-platform/` 下，和 `package.json` 同级）新建 `.env.local`，写一行 `DASHSCOPE_API_KEY=你的密钥`（把「你的密钥」换成百炼 DashScope 控制台申请的 `sk-` 开头 Key；等号两边不能有空格、不加引号、变量名不用 `NEXT_PUBLIC_` 前缀）。代码里用 `process.env.DASHSCOPE_API_KEY` 读取，改完重启 `npm run dev`。
+
+**放哪个文件**：`.env.local`，位于 `teaching-platform/` 根目录，与 `package.json` 同级。
+
+**格式怎么写**：`DASHSCOPE_API_KEY=你的密钥`，全大写加下划线，等号两边**不能有空格**，不要加引号。
+
+```
+# teaching-platform/.env.local
+DASHSCOPE_API_KEY=sk-xxxxxxxxxxxxxxxx
+```
+
+**代码里怎么读**：在 `src/app/api/chat/route.ts` 里用 `process.env.DASHSCOPE_API_KEY` 读取，通过 `Authorization: Bearer <key>` 请求头调模型。Next.js 启动时自动把 `.env.local` 注入 `process.env`，所以改完 `.env.local` 必须重启 `npm run dev`（Ctrl+C 停掉再启动），热更新不生效。
+
+**三条安全要点**：
+1. **不要加 `NEXT_PUBLIC_` 前缀**——带前缀的变量会打进浏览器端代码，任何人打开开发者工具都能看到，密钥就泄露了；API Key 只在服务端用。
+2. **`.env.local` 不能提交到 Git**——Next.js 创建项目时已把它写进 `.gitignore`，保持忽略即可。
+3. 密钥只放在 `.env.local`，不要写进代码或注释；需要模板时另建 `.env.example`（只写键名、值留空）。
+
+**常见报错**：前端「请求失败，请稍后重试」或终端 `process.env.DASHSCOPE_API_KEY is undefined`，都是 `.env.local` 没配好/不在根目录或没重启 dev server。
 
 ### 第一斧：对话骨架
 
