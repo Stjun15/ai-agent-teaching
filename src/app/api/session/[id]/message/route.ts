@@ -222,6 +222,7 @@ export async function POST(
     history,
     preludeEvents,
     signal,
+    plan: auth.student.plan,
   };
   if (stepAgent.systemPrompt !== "") {
     loopOptions.systemPrompt = stepAgent.systemPrompt;

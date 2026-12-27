@@ -325,6 +325,10 @@ export async function POST(req: Request): Promise<Response> {
   const citations = await citationsPromise;
   const citationScript = formatCitationBlock(citations);
 
+  // 演练场 / 自动开讲可不登录；能解析到身份就按账号档位选模型，匿名按个人档。
+  const planAuth = await resolveStudent(req);
+  const studentPlan = planAuth.ok ? planAuth.student.plan : "personal";
+
   const loopOptions: AgentLoopOptions = {
     prompt: parsed.data.content,
     code: parsed.data.code,
@@ -333,6 +337,7 @@ export async function POST(req: Request): Promise<Response> {
     signal: req.signal,
     history: parsed.data.history,
     preludeEvents: toCitationEvents(citations),
+    plan: studentPlan,
   };
   // 身份层系统提示词 + 概念页教学脚本 + 本轮检索资料拼接。
   // 概念脚本在前：让模型先看到「怎么教」，再看「身份是什么」，最后看材料。

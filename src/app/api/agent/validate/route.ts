@@ -132,6 +132,7 @@ export async function POST(request: Request): Promise<Response> {
       ...(questionText === undefined ? {} : { questionText }),
       ...(demoText === undefined ? {} : { demoContent: demoText }),
       attemptNumber,
+      plan: auth.student.plan,
       trace: { studentId: auth.student.id, sessionId: body.sessionId },
     });
 

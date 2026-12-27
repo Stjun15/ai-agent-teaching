@@ -98,6 +98,7 @@ export async function POST(request: Request): Promise<Response> {
       studentAnswer: body.studentAnswer,
       moduleId: body.moduleId,
       conceptId: body.conceptId,
+      plan: auth.student.plan,
       // 客观题走规则判分、不调模型，此时不会产生 trace；主观题透传给点评 Agent。
       trace: { studentId: body.studentId, sessionId: body.sessionId },
     });

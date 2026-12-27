@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { CostSection } from "@/components/pricing/cost-section";
 import { FeatureComparison } from "@/components/pricing/feature-comparison";
 import { PlanSwitcher } from "@/components/pricing/plan-switcher";
 import {
@@ -75,10 +76,12 @@ export default function PricingPage() {
           </div>
         </section>
 
+        <CostSection />
+
         {/*
-          功能对比四行来自 `lib/plans.ts` 的 FEATURE_ROWS 单一真源：
-            - 模型档位：DASHSCOPE_TEXT_MODEL / DASHSCOPE_VISION_MODEL 可被环境变量覆盖，
-              即「部署时可选高 / 低级模型」已实现；但这是部署配置，不是学员自助切换。
+          功能对比各行来自 `lib/plans.ts` 的 FEATURE_ROWS 单一真源：
+            - 模型档位：个人档默认模型，机构 / 企业档 Pro 模型；
+              由 `dashscope-config.ts` 的 resolveTextModel(plan) 按账号档位选中。
             - 图片上传：composer.tsx 接 vision-review.ts 视觉评审管线，
               仅机构 / 企业档开放（PNG/JPG/WebP、单张 ≤2MB）。
             - 学习报告解锁：016 迁移给 students 加了 plan 列，/api/report 按档位
@@ -87,18 +90,18 @@ export default function PricingPage() {
         <section aria-label="功能对比" className="mt-12">
           <h2 className="text-lg font-semibold">按功能区分</h2>
           <p className="mt-2 text-15 leading-relaxed text-muted-foreground">
-            三档共用同一套教学引擎，差别在交付形态与可配置项。
+            三档共用同一套教学引擎，差别在模型档位、交付形态与可配置项。
             默认先看免费版和付费版的差异；点开任意一行看具体怎么用，
             「规划中」不代表已实现。
           </p>
 
           <FeatureComparison />
           <p className="mt-3 text-15 leading-relaxed text-muted-foreground">
-            「模型档位」由部署方在环境变量里配置文本 / 视觉模型， 当前默认
-            deepseek-v4.1-flash，不随账号档位变化。账号档位真实影响的是报告解锁范围：
+            「模型档位」：个人档使用默认模型，机构 / 企业档升级 Pro 模型，
+            开通后由服务端按账号档位自动切换，无需手动选择。账号档位还真实影响报告解锁范围：
             个人档看自己的成长数据，机构 / 企业档额外看到六维能力画像。
             开通方式也已落地：个人档免费；机构 / 企业档凭一次性激活码开通，
-            付款后由运营方发码，在线支付本身仍在规划中。
+            付款后由运营方发码，一码一次。
           </p>
         </section>
       </PageContainer>
