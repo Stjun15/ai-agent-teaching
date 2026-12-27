@@ -41,14 +41,12 @@ import {
   ArrowLeft,
   CheckCircle2,
   CircleCheck,
-  CornerDownLeft,
   Loader2,
   ShieldCheck,
   XCircle,
 } from "lucide-react";
 
 import { MarkdownView } from "@/components/chat/markdown-view";
-import { Button } from "@/components/ui/button";
 import {
   usePhaseCheck,
   useReplicaProgress,
@@ -83,7 +81,7 @@ import {
 import { cn } from "@/lib/utils";
 import { randomUuid } from "@/lib/uuid";
 import type { ValidateResponse } from "@/lib/validation-response";
-import { parsePhaseIndex, VERIFY_RULES } from "@/lib/verify-rules";
+import { VERIFY_RULES } from "@/lib/verify-rules";
 import { useCodeStore } from "@/stores";
 import {
   REVIEW_THREAD,
@@ -99,12 +97,6 @@ import {
 } from "./review-verdict";
 
 const AGENT_MODULE_ID = "platform-replica";
-const ACCEPT_INTENT = /验收|批改|点评|评一下|过没过|通过吗|能不能过/;
-const VERIFY_INTENT =
-  /帮我验收|核验|自动核验|验收第?[一二三四五]节|验收第?[一二三四五]斧|验收(启动台|龙骨|结算)|验证.*(阶段|启动台|第一斧|第二斧|第三斧|龙骨|结算)/;
-const AFFIRMATIVE =
-  /^(要|好|好的|可以|嗯|行|是的|对|麻烦|麻烦了|请|OK|ok|好呀|好啊|需要|验吧|验一下)[吧呢啊呀。！!！]?$/;
-const VERIFY_OFFER = /(帮你|来)?(自动)?(验收|核验)|要不要.*验|说一声.*验/;
 
 const PIPELINE_STEPS = [
   { key: "identity", label: "身份确认", desc: "读取当前学生身份" },
@@ -242,7 +234,6 @@ export function ReviewAgent({
   );
   // 水合首屏与服务端一致（空），挂载后再展示持久化线程里的评语。
   const visibleTurns = hydrated ? turns : [];
-  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pipelineStep, setPipelineStep] = useState<PipelineKey | null>(null);
@@ -254,7 +245,6 @@ export function ReviewAgent({
   const [collecting, setCollecting] = useState(false);
   const [collectError, setCollectError] = useState<string | null>(null);
   const sessionRef = useRef<string | null>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const autoRanRef = useRef(false);
   const runningRef = useRef(false);
@@ -323,12 +313,6 @@ export function ReviewAgent({
       url.searchParams.delete("autorun");
     }
     window.history.replaceState(null, "", url);
-  }, []);
-
-  useEffect(() => {
-    // preventScroll：评语页再次进入时底部输入框会被 focus，若不阻止滚动会把
-    // 整页拽到最底部，结论卡与下一步被顶出屏幕。
-    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   // 直接打开/刷新 /review 时 CodeStore 是空的：从会话里的采集快照还原证据，
@@ -701,100 +685,6 @@ export function ReviewAgent({
     event.target.value = "";
   };
 
-  const handleSend = useCallback(() => {
-    const trimmed = text.trim();
-    if (trimmed === "" || busy) return;
-    setText("");
-    setTurns(
-      (prev) => [
-        ...prev,
-        { id: randomUuid(), role: "student", content: trimmed },
-      ],
-      activeThread,
-    );
-    const lastAssistant = [...turns]
-      .reverse()
-      .find((t) => t.role === "assistant");
-    const offeredPhase =
-      lastAssistant &&
-      (VERIFY_OFFER.test(lastAssistant.content) ||
-        /继续|下一/.test(lastAssistant.content))
-        ? parsePhaseIndex(lastAssistant.content)
-        : null;
-    if (/^(继续|下一[个步])?$/.test(trimmed) && offeredPhase !== null) {
-      const instruction =
-        offeredPhase === 0
-          ? "帮我验收启动台"
-          : `帮我验收${PHASES[offeredPhase].title}`;
-      setCurrentPhase(offeredPhase);
-      setActiveThread(offeredPhase);
-      syncUrl(offeredPhase, offeredPhase);
-      void runAutoVerify(instruction, offeredPhase, offeredPhase);
-      return;
-    }
-    if (AFFIRMATIVE.test(trimmed) && offeredPhase !== null) {
-      const instruction =
-        offeredPhase === 0
-          ? "帮我验收启动台"
-          : `帮我验收${PHASES[offeredPhase].title}`;
-      setCurrentPhase(offeredPhase);
-      setActiveThread(offeredPhase);
-      syncUrl(offeredPhase, offeredPhase);
-      void runAutoVerify(instruction, offeredPhase, offeredPhase);
-      return;
-    }
-    if (VERIFY_INTENT.test(trimmed)) {
-      const phaseIdx = parsePhaseIndex(trimmed);
-      const target = phaseIdx ?? currentPhase;
-      const instruction =
-        phaseIdx !== null ? `${trimmed}（阶段序号：${phaseIdx}）` : trimmed;
-      if (phaseIdx !== null) {
-        setCurrentPhase(phaseIdx);
-        setActiveThread(phaseIdx);
-        syncUrl(phaseIdx, phaseIdx);
-      }
-      void runAutoVerify(instruction, target, target);
-      return;
-    }
-    if (!ACCEPT_INTENT.test(trimmed)) {
-      setTurns(
-        (prev) => [
-          ...prev,
-          {
-            id: randomUuid(),
-            role: "assistant",
-            content:
-              "想让我自动核验项目，点上面的阶段按钮或说「帮我验收启动台」这类句子；要按已采集证据正式点评，切到「整模块点评」说「评一下我的提交」。",
-          },
-        ],
-        activeThread,
-      );
-      return;
-    }
-    void validateSubmission();
-  }, [
-    text,
-    setText,
-    busy,
-    activeThread,
-    currentPhase,
-    turns,
-    validateSubmission,
-    runAutoVerify,
-    setTurns,
-    syncUrl,
-  ]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleSend();
-      }
-    },
-    [handleSend],
-  );
-
   const selectPhase = (index: number) => {
     setCurrentPhase(index);
     switchThread(index);
@@ -1163,49 +1053,6 @@ export function ReviewAgent({
           </div>
         ) : null}
       </section>
-
-      {/* 继续追问 */}
-      <div className="rounded-xl border bg-card px-4 py-3">
-        <div className="flex items-end gap-2">
-          <textarea
-            ref={inputRef}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              activeThread === REVIEW_THREAD
-                ? "例如：评一下我的提交、哪里还能改进？"
-                : "例如：帮我验收第一斧、这一项怎么改？"
-            }
-            rows={1}
-            disabled={busy || collecting}
-            spellCheck={false}
-            className={cn(
-              "max-h-[120px] min-h-[44px] flex-1 resize-none rounded-lg border border-rule bg-background/60",
-              "px-3 py-2 text-15 placeholder:text-muted-foreground",
-              "focus:ring-1 focus:ring-ring focus:outline-none",
-              "disabled:opacity-50",
-            )}
-          />
-          <Button
-            size="icon"
-            variant="default"
-            aria-label="发送"
-            className="size-11 shrink-0"
-            disabled={text.trim() === "" || busy || collecting}
-            onClick={handleSend}
-          >
-            {busy ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <CornerDownLeft className="size-4" />
-            )}
-          </Button>
-        </div>
-        <p className="mt-1.5 text-right text-sm text-muted-foreground">
-          Enter 发送 · Shift + Enter 换行
-        </p>
-      </div>
 
       <input
         ref={fileInputRef}
